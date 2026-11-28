@@ -1674,12 +1674,16 @@ G.module({
     // 点怪物：显示这场战斗怪物的准确属性（再点一次关闭）
     btMobInfo(who) {
       const el = document.getElementById("bt-info"), b = this._bp && this._bp.b; if (!el || !b) return;
+      if (!DATA._admin) return;   // 点图片查看属性：只有管理员可以（用户定 2026-11-28）
+      // 实时命中率：按双方命中 / 闪避算（DATA.hitChance，k 0 普攻 / 1 法术 / 2 法宝）；有「必中」天赋时 100%
+      const hitRow = (A, D, tf) => { const bz = tf && tf.includes("bizhong"), h = k => bz ? 100 : DATA.hitChance(A && A.hit, D && D.dodge, k);
+        return A && D ? `<p>普攻命中几率 ${U.num(h(0))}%　法术命中几率 ${U.num(h(1))}%　法宝命中几率 ${U.num(h(2))}%</p>` : ""; };
       if (who === undefined || el.style.display !== "none" && el.dataset.who === String(who)) { el.style.display = "none"; return; }
       el.dataset.who = String(who);
       if (who === 0) {   // 点人物：你的属性
         const p = b.pst, f = U.fmt; if (!p) { el.innerHTML = "<p>没有这场战斗的人物属性</p>"; el.style.display = ""; return; }
         el.innerHTML = `<b>你</b><p>生命 ${f(p.hp)}　攻击 ${f(p.atk)}　防御 ${f(p.def)}</p><p>速度 ${f(p.speed)}　命中 ${f(p.hit)}　闪避 ${f(p.dodge)}</p>
-          <p>法力 ${f(p.mana)}　暴击 ${U.num(p.crit)}%</p><p>抗性：${DATA.elements.map(e => `${e.name}${f(p.res[e.id] || 0)}`).join("　")}</p>
+          <p>法力 ${f(p.mana)}　暴击 ${U.num(p.crit)}%</p>${hitRow(p, b.ms, p.tf)}<p>抗性：${DATA.elements.map(e => `${e.name}${f(p.res[e.id] || 0)}`).join("　")}</p>
           ${b.sp && b.sp.length ? `<p>法术 / 法宝：${b.sp.join("、")}</p>` : ""}${b.pasN && b.pasN.length ? `<p>被动神通：${b.pasN.join("、")}</p>` : ""}<small>点击关闭</small>`;
         el.style.display = ""; return;
       }
@@ -1688,7 +1692,7 @@ G.module({
       const im = document.querySelector("#bt-u1 img"), imName = (CFG.rates || {}).MOB_IMG_NAME !== 0 && im ? `　<small style="color:#9ab">${String(im.src).split("?")[0].split("/").pop()}</small>` : "";   // config/rates.js MOB_IMG_NAME：1 显示图片文件名，0 关闭
       el.innerHTML = `<b>${b.name}${b.el && DATA.elById[b.el] ? `（${DATA.elById[b.el].name}属性）` : ""}</b>${imName}
         <p>生命 ${f(m.hp)}　攻击 ${f(m.atk)}　防御 ${f(m.def)}</p><p>速度 ${f(m.speed)}　命中 ${f(m.hit)}　闪避 ${f(m.dodge)}</p>
-        <p>法力 ${f(m.mana)}　暴击 ${U.num(m.crit)}%</p><p>抗性：${rs}</p>
+        <p>法力 ${f(m.mana)}　暴击 ${U.num(m.crit)}%</p>${hitRow(m, b.pst, b.tf)}<p>抗性：${rs}</p>
         ${m.sp ? `<p>法术：攻击×${m.sp[1]}%</p>` : ""}${m.fb ? `<p>法宝：攻击×${m.fb[1]}%</p>` : ""}
         ${b.mStl && b.mStl.length ? `<p>神通：${b.mStl.map(([n, lv, ps]) => `${n}（${ps ? "被动" : "主动"} ${lv} 级）`).join("、")}</p>` : ""}${b.mf && b.mf.length ? `<p>秘法：${b.mf.map(k => (DATA.mifaKindById[k] || {}).name || k).join("、")}</p>` : ""}
         <p>天赋：${b.tf && b.tf.length ? b.tf.map(k => this.tfName(k)).join("、") : "无"}</p><small>点击关闭</small>`;
