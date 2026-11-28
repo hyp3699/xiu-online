@@ -28,14 +28,14 @@ CFG.battle = {
   TEST_ROUNDS: 100,  // 宗门「实力测试」最多回合
   // 命中率% = HIT_BASE ± 档数：相对差 = (命中 − 对方闪避) ÷ (对方闪避 + HIT_PAD) × 100
   //   高于对方每满 HIT_UP_STEP% 加 HIT_UP_ADD%；低于对方每满 HIT_DN_STEP% 减 HIT_DN_ADD%；结果限制在 HIT_MIN ~ HIT_MAX
-  HIT_BASE: 85, HIT_UP_STEP: 6, HIT_UP_ADD: 1, HIT_DN_STEP: 2, HIT_DN_ADD: 1.43, HIT_MAX: 99, HIT_MIN: 35, HIT_PAD: 0,
-  SPELL_HIT_ADD: 15,   // 法术命中率额外 +%（加完仍不超过 HIT_MAX）
+  HIT_BASE: 70, HIT_UP_STEP: 2, HIT_UP_ADD: 1, HIT_DN_STEP: 1.5, HIT_DN_ADD: 1, HIT_MAX: 95, HIT_MIN: 10, HIT_PAD: 0,
+  SPELL_HIT_ADD: 12,   // 法术命中率额外 +%（加完仍不超过 HIT_MAX）
   FABAO_HIT_ADD: 10,   // 法宝命中率额外 +%（同上）
   SPEED_RAND: [95, 105],   // 每场人物速度 × 随机[最小, 最大]%，速度高者先手（怪物不随机）
 };
 
 // 属性抗性（法术 / 法宝减免，双方相同）
-CFG.battle.RES_RATE = 0.599;      // 对方防御 × 此值
+CFG.battle.RES_RATE = 0.569;      // 对方防御 × 此值
 CFG.battle.RES_EL_RATE = 1.168;   // 对方该系抗性 × 此值
 // 以上 DEF_RATE / RES_RATE / RES_EL_RATE 只在 FORMULA: "sub"（直接相减）时用
 
