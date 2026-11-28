@@ -148,13 +148,15 @@ DATA.cutEl = (p, def, res, L, ign) => { const C = DATA.ratioCfg(), v = (def || 0
 // 人物属性：base = 凡人基础（再加修为突破合计，见 DATA.realmStat）；fixed 不随境界
 DATA.playerFixed = _P.fixed;
 // 命中率：见 config/battle.js 的 HIT_*（按整档加减）
-DATA.hitChance = (hit, dodge, k) => { const B = CFG.battle, d = Math.max(0, dodge || 0), diff = ((hit || 0) - d) / Math.max(1, d + (B.HIT_PAD || 0)) * 100;   // 相对差 = (命中 − 闪避) ÷ (闪避 + HIT_PAD)
+// aL / dL：出手方、对方的总层序（大境界 × LAYERS + 层），给了才算境界命中
+DATA.hitChance = (hit, dodge, k, aL, dL) => { const B = CFG.battle, d = Math.max(0, dodge || 0), diff = ((hit || 0) - d) / Math.max(1, d + (B.HIT_PAD || 0)) * 100;   // 相对差 = (命中 − 闪避) ÷ (闪避 + HIT_PAD)
   // 按整档算：高 每满 HIT_UP_STEP % +HIT_UP_ADD %；低 每满 HIT_DN_STEP % −HIT_DN_ADD %（不满一档不变）
   const add = diff >= 0 ? Math.floor(diff / B.HIT_UP_STEP + 1e-9) * B.HIT_UP_ADD : -Math.floor(-diff / B.HIT_DN_STEP + 1e-9) * B.HIT_DN_ADD;
   // k：0 普通攻击 / 1 法术（+ SPELL_HIT_ADD）/ 2 法宝（+ FABAO_HIT_ADD），加完仍不超过 HIT_MAX
   const bonus = k === 1 ? (B.SPELL_HIT_ADD || 0) : k === 2 ? (B.FABAO_HIT_ADD || 0) : 0;
-  return Math.min(B.HIT_MAX, Math.max(B.HIT_MIN, B.HIT_BASE + add) + bonus); };
-DATA.dodgeChance = (hit, dodge, k) => 100 - DATA.hitChance(hit, dodge, k);   // 闪避几率 = 100 − 命中率
+  let rp = 0; if (aL >= 0 && dL > aL) { const LY = DATA.LAYERS; rp = (dL - aL) * (B.HIT_LAYER_SUB || 0) + Math.max(0, Math.floor(dL / LY) - Math.floor(aL / LY)) * (B.HIT_REALM_SUB || 0); }   // 境界命中：低 1 层 −1%，低 1 个大境界再 −5%
+  return Math.min(B.HIT_MAX, Math.max(B.HIT_MIN, B.HIT_BASE + add - rp) + bonus); };
+DATA.dodgeChance = (hit, dodge, k, aL, dL) => 100 - DATA.hitChance(hit, dodge, k, aL, dL);   // 闪避几率 = 100 − 命中率
 DATA.CRIT_CAP = _P.CRIT_CAP;
 
 

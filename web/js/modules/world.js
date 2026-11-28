@@ -1228,7 +1228,7 @@ G.module({
       const roll = (A, D, rawFn, k, sp, stHit) => {
         act = { k, sp, f: 0 };
         const pre = rawFn.length >= 2, raw = pre ? rawFn(D, 1) : rawFn(D); if (altD && raw > 0) act.altR = (pre ? rawFn(altD, 1) : rawFn(altD)) / raw;
-        if (stHit ? Math.random() * 100 < 1 : (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k))) { act.f = 1; return 0; } // 主动神通：固定 99% 命中，不看命中 / 闪避；其他：闪避看命中与闪避之比（法术 / 法宝另加命中率）
+        if (stHit ? Math.random() * 100 < 1 : (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k, A === st ? myL : mL, A === st ? mL : myL))) { act.f = 1; return 0; } // 主动神通：固定 99% 命中，不看命中 / 闪避；其他：闪避看命中与闪避之比（法术 / 法宝另加命中率）
         let c = rnd();
         if (!tfOf(D, "xingyun") && Math.random() * 100 < Math.min(DATA.CRIT_CAP, A.crit + (k === 0 && tfOf(A, "baoji") ? TL.BAOJI || 0 : 0))) { c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; } // 暴击（天赋：幸运不被暴击、暴击加普攻暴击率）；锤：critMul 暴击伤害 % 代替普通倍率
         return pre ? rawFn(D, c) : raw * c;   // 法术 / 神通 / 法宝：浮动、暴击先乘进自身伤害，再减对方防御抗性（用户定）
@@ -1598,10 +1598,10 @@ G.module({
       const detail = { pasN: PAS.map(x => x.name), mPasN: mPas.map(x => x.name), mSt: mStA.map(x => ({ id: x.d.id, el: x.d.el, name: x.d.name })), mStl: mStl.map(x => [x.d.name, x.lv, x.d.type === "pas" ? 1 : 0]), name: m.name, el: m.el || "", a: m.a, img: m.img, glow: m.glow ? 1 : 0, zf: this.zfAOn ? (CFG.zhenfa && CFG.zhenfa.ACTIVE || []).filter(f => this.zfAOn(f.id)).map(f => f.el) : [], sp: spNames, spEl: spells.map(sp => sp.el.name), vfx: [...spells.map(sp => sp.el.id), ...fabaos.map((fb, i) => fbSlots[i] === "bm" ? [fb.el, fb.ft, 1] : [fb.el, fb.ft]), ...stns.map(sp => ["st", sp.stn.id, sp.el.id])], stI: spells.length + fabaos.length, first: meFirst ? 0 : 1, log, ps: Object.fromEntries(Object.entries(psG).map(([k, v]) => [k, R(v)])), mf: m.mf.slice(), tf: m.tf.slice(),
         me: [R(hp0), R(st.hp), R(mana0), R(st.mana)], mob: [R(m.hp), R(m.hp), R(m.maxMana || 0), R(m.maxMana || 0)],
         // 这场战斗怪物的准确属性（战斗画面点怪物查看）
-        ms: { hp: m.hp, atk: m.atk, def: m.def, speed: m.speed, hit: m.hit, dodge: m.dodge, mana: m.maxMana || 0, crit: m.crit || 0, res: Object.assign({}, m.res || {}),
+        ms: { L: mL, hp: m.hp, atk: m.atk, def: m.def, speed: m.speed, hit: m.hit, dodge: m.dodge, mana: m.maxMana || 0, crit: m.crit || 0, res: Object.assign({}, m.res || {}),
           sp: m.spell ? [m.spell.chance, m.spell.pct] : null, fb: m.fabao ? [m.fabao.chance, m.fabao.pct] : null },
         // 战斗画面点人物：你进这场战斗时的属性（用户定）
-        pst: { hp: st0.hp, atk: st0.atk, def: st0.def, speed: st0.speed, hit: st0.hit, dodge: st0.dodge, mana: st0.mana, crit: st0.crit || 0, res: Object.assign({}, st0.res || {}) } };
+        pst: { L: myL, hp: st0.hp, atk: st0.atk, def: st0.def, speed: st0.speed, hit: st0.hit, dodge: st0.dodge, mana: st0.mana, crit: st0.crit || 0, res: Object.assign({}, st0.res || {}) } };
       if (!TEST && php <= 0 && opt.syDie) { const who = String(m.name || "").replace(/^精英·/, ""); if (this.syCut) this.syCut(+(((CFG.origin || {}).SY || {}).DIE_CUT ?? 0.3), `被${who}击杀`); if (this.dieLoss) this.dieLoss(who); }   // 死亡惩罚：扣修为气血、不够跌落境界（config/battle.js DEATH，用户定）；寿元：地图 / 秘境 / 神界小世界探索、灵矿首领、宗门特殊任务战死扣（opt.syDie），晋升考核、试炼塔、天将星君等不扣（用户定）
       const win = mhp <= 0 && php > 0;   // 打满 MAX_ROUNDS 回合没击败对方也算失败（timeout）
       return { win, lose: !win, timeout: !win && php > 0, rounds, why, detail };
@@ -1675,8 +1675,8 @@ G.module({
     btMobInfo(who) {
       const el = document.getElementById("bt-info"), b = this._bp && this._bp.b; if (!el || !b) return;
       if (!DATA._admin) return;   // 点图片查看属性：只有管理员可以（用户定 2026-11-28）
-      // 实时命中率：按双方命中 / 闪避算（DATA.hitChance，k 0 普攻 / 1 法术 / 2 法宝）；有「必中」天赋时 100%
-      const hitRow = (A, D, tf) => { const bz = tf && tf.includes("bizhong"), h = k => bz ? 100 : DATA.hitChance(A && A.hit, D && D.dodge, k);
+      // 实时命中率：按双方命中 / 闪避、境界算（DATA.hitChance，k 0 普攻 / 1 法术 / 2 法宝）；有「必中」天赋时 100%
+      const hitRow = (A, D, tf) => { const bz = tf && tf.includes("bizhong"), h = k => bz ? 100 : DATA.hitChance(A && A.hit, D && D.dodge, k, A && A.L, D && D.L);
         return A && D ? `<p>普攻命中几率 ${U.num(h(0))}%　法术命中几率 ${U.num(h(1))}%　法宝命中几率 ${U.num(h(2))}%</p>` : ""; };
       if (who === undefined || el.style.display !== "none" && el.dataset.who === String(who)) { el.style.display = "none"; return; }
       el.dataset.who = String(who);

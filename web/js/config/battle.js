@@ -31,6 +31,8 @@ CFG.battle = {
   HIT_BASE: 70, HIT_UP_STEP: 2, HIT_UP_ADD: 1, HIT_DN_STEP: 1.5, HIT_DN_ADD: 1, HIT_MAX: 95, HIT_MIN: 10, HIT_PAD: 0,
   SPELL_HIT_ADD: 12,   // 法术命中率额外 +%（加完仍不超过 HIT_MAX）
   FABAO_HIT_ADD: 10,   // 法宝命中率额外 +%（同上）
+  // 境界命中（2026-11-28 用户定）：出手方比对方每低 1 层 −HIT_LAYER_SUB%，每低 1 个大境界再 −HIT_REALM_SUB%；比对方高不加。先扣再限制在 HIT_MIN 以上
+  HIT_LAYER_SUB: 1, HIT_REALM_SUB: 5,
   SPEED_RAND: [95, 105],   // 每场人物速度 × 随机[最小, 最大]%，速度高者先手（怪物不随机）
 };
 
