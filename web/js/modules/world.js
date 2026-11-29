@@ -1413,6 +1413,11 @@ G.module({
       // 怪物法术 / 法宝出手（mCast）：伤害按 防御×RES_RATE + 该系抗性×RES_EL_RATE 减免；选哪种出手见下面 mobHit
       let mSp = 0, mFb = 0;
       const mUpK = (el, up = 1) => Math.max(0, up + (tf("lingxing") ? (TL.LINGXING || 0) / 100 : 0) + (tf(el + "ling") ? (TL.EL_LING ?? 18) / 100 : 0) + jmDn(el) - 1);   // 灵性、X灵、经脉腿部减伤 % 相加（用户定）
+      // 伤害构成用：把 mUpK 拆开写（怪物灵性 / X灵、你的经脉、主神纹、出身灵体各占多少 %）
+      const upLbl = (el, up = 1) => { const P = [], f = (n, v) => { if (v) P.push(`${n} ${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 10) / 10}%`); };
+        f("神通增伤", (up - 1) * 100); if (tf("lingxing")) f("怪物灵性", TL.LINGXING || 0); if (tf(el + "ling")) f(`怪物${(DATA.elById[el] || {}).name || ""}灵`, TL.EL_LING ?? 18);
+        f("经脉", -((this.jmEl ? this.jmEl("elCut")[el] : 0) || 0)); f("主神纹", -((this.sjSwBonus ? this.sjSwBonus().elCut[el] : 0) || 0)); f("出身灵体", -(this.oriEl ? this.oriEl("Cut", el) : 0));
+        return P.join("、") || "属性增减"; };
       const mCast = (k, el, force) => {
         const c = m[k], mA = mE().atk, P = c && c.mana || [0, 1], cost = c ? (m.manaBr || 0) * P[0] * (P[1] === undefined ? 1 : P[1]) * (m.manaK ?? 1) : 0;   // 耗法力 = 修为突破法力 × 比例 × 倍率 × 境界倍率
         if (!c || m.mana < cost || (!force && Math.random() * 100 >= c.chance)) return -1;
@@ -1420,7 +1425,7 @@ G.module({
         if (!el) el = (U.pick(DATA.elements) || {}).id;   // 怪物没有本属性：每次随机一系（用户定）
         const d = roll(mE(), st, X => Math.max(MIN(m), el ? EL(mA * c.pct / 100, X, el, mL) : ATK(mA * c.pct / 100, X, mL)), k === "spell" ? 1 : 2);
         act.e = el;
-        if (!el || d <= 0) return d; const uk = mUpK(el), dd = d * uk, dr = Math.max(0, dd - lgR(el, dd)); bdC(`灵性 / X灵 / 经脉 ×${uk.toFixed(3)}`, d, dd); bdC("灵果减伤 −", dd, dr); return dr;   // 天赋灵性 / 金灵等、经脉腿部按 mUpK 相加；灵果减伤最后直接减，不吃任何加成
+        if (!el || d <= 0) return d; const uk = mUpK(el), dd = d * uk, dr = Math.max(0, dd - lgR(el, dd)); bdC(`${upLbl(el)} ×${uk.toFixed(3)}`, d, dd); bdC("灵果减伤 −", dd, dr); return dr;   // 天赋灵性 / 金灵等、经脉腿部按 mUpK 相加；灵果减伤最后直接减，不吃任何加成
       };
       // 怪物主动神通：还有没用完的就先放（按配置顺序，每种每场 USES 次），sp = 第几种（战斗过程里怪物法术 sp 是 -1，靠这个区分）
       const mStCast = () => {
@@ -1429,7 +1434,7 @@ G.module({
         const D = mStA[j].d, F = D.fx || {}, el = D.el, A = mE(), pct = (SC.PCT || 100) + mStA[j].lv * (SC.LV_PCT || 0);
         const up = F.t === "pshield" && shield ? 1 + F.p / 100 : F.t === "hp50" && php > st.hp * 0.5 ? 1 + F.p / 100 : 1;
         let d = roll(A, st, X => Math.max(MIN(m), EL(A.atk * pct / 100, X, el, mL)), 1, j, true);
-        if (d > 0) { const uk = mUpK(el, up), dd = d * uk, d0 = d; d = Math.max(0, dd - lgR(el, dd)); bdC(`神通增伤 / 灵性 / X灵 / 经脉 ×${uk.toFixed(3)}`, d0, dd); bdC("灵果减伤 −", dd, d); }   // 同怪物法术：天赋灵性、X灵（该系神通也算）、经脉腿部；灵果减伤最后直接减
+        if (d > 0) { const uk = mUpK(el, up), dd = d * uk, d0 = d; d = Math.max(0, dd - lgR(el, dd)); bdC(`${upLbl(el, up)} ×${uk.toFixed(3)}`, d0, dd); bdC("灵果减伤 −", dd, d); }   // 同怪物法术：天赋灵性、X灵（该系神通也算）、经脉腿部；灵果减伤最后直接减
         if (act.f !== 1) mStFx(D, d, up > 1);
         return d;
       };
