@@ -19,6 +19,7 @@ function newPlayer() {
 function bossMob(G) {
   const m = G.makeMob(0, 0, "boss");
   m.hp = 1e13; m.atk = 1; m.mf = []; m.tf = []; m.shield = null;
+  m.speed = G.stats().speed;   // 速度多次出手（2026-11-29）：新号速度很低，不压速度会被怪物一回合连打几十次，测不到要测的东西
   return m;
 }
 

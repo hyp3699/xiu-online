@@ -17,7 +17,7 @@ test("灵果：防御、法力生效；属性伤害真的加进法术伤害", ()
   const src = Object.keys(D.gfSrcById)[0], el = D.gfSrcById[src].el, sp = D.spellId(src, el);
   s.gongfa[sp] = 1; s.spellSlots = [sp]; s.mana = 1e9;
   const elId = el.id || el, k = D.LG().list.findIndex(x => x.k === "dmg_" + elId);
-  const run = () => seeded(() => { const m = G.makeMob(0, 0, "boss"); m.hp = 1e13; m.atk = 1; m.def = 0; m.mf = []; m.tf = []; m.shield = null; m.dodge = 0; m.res = {}; s.mana = 1e9; s.hp = G.stats().hp;
+  const run = () => seeded(() => { const m = G.makeMob(0, 0, "boss"); m.hp = 1e13; m.atk = 1; m.def = 0; m.mf = []; m.tf = []; m.shield = null; m.dodge = 0; m.res = {}; m.speed = G.stats().speed; s.mana = 1e9; s.hp = G.stats().hp;
     const r = G.battle(m, {}); return r.detail.log.filter(x => x[1] === 0 && x[2] === 1).map(x => x[5]); });
   const a = run();
   s.lgEat[k] = 40;   // +1000 该系属性伤害
