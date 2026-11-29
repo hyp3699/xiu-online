@@ -1221,17 +1221,26 @@ G.module({
       // 某系抗性 = 防御 × RES_RATE + 该系抗性 × RES_EL_RATE（config/battle.js，sub 公式用）
       const RR = BT.RES_RATE === undefined ? BT.DEF_RATE : BT.RES_RATE, ER = BT.RES_EL_RATE === undefined ? 1 : BT.RES_EL_RATE, resOf = (D, el) => D.def * RR + ((D.res || {})[el] || 0) * ER;
       // 伤害减免（config/battle.js FORMULA）：ratio 按比例，sub 直接相减；L = 攻击方层序
-      const RAT = DATA.ratioOn(), ATK = (p, D, L) => RAT ? DATA.cutAtk(p, D.def, L) : p - D.def * BT.DEF_RATE,
-        EL = (p, D, el, L, ign = 0) => RAT ? DATA.cutEl(p, D.def, (D.res || {})[el] || 0, L, ign) : p - Math.max(0, resOf(D, el) - ign);   // sub：法术 / 法宝减免 = 防御 × RES_RATE + 该系抗性 × RES_EL_RATE（resOf），无视抗性 ign 从中扣
+      // 伤害构成（管理员点战斗过程里的伤害数字查看，2026-11-29 用户定）：BDON 只在管理员客户端记，act.bd = [[说明, 这一步后的伤害], …]，存进战斗记录 [14]
+      const BDON = !!DATA._admin; let lastCut = null;
+      const bdC = (t, a, b) => { if (BDON && act && act.bd && Math.round(a) !== Math.round(b)) act.bd.push([t, Math.round(b)]); };   // 这一步改了伤害才记
+      const RAT = DATA.ratioOn(), ATK = (p, D, L) => { const o = RAT ? DATA.cutAtk(p, D.def, L) : p - D.def * BT.DEF_RATE; lastCut = [p, o]; return o; },
+        EL = (p, D, el, L, ign = 0) => { const o = RAT ? DATA.cutEl(p, D.def, (D.res || {})[el] || 0, L, ign) : p - Math.max(0, resOf(D, el) - ign); lastCut = [p, o]; return o; };   // sub：法术 / 法宝减免 = 防御 × RES_RATE + 该系抗性 × RES_EL_RATE（resOf），无视抗性 ign 从中扣
       // 护盾破碎时溢出的伤害要按本身防御算：rawFn 是「按某个防御方算的基础伤害」，altD = 不带盾的防御方，act.altR = 不带盾 / 带盾 的伤害比
       let altD = null;
       const roll = (A, D, rawFn, k, sp, stHit) => {
         act = { k, sp, f: 0 };
-        const pre = rawFn.length >= 2, raw = pre ? rawFn(D, 1) : rawFn(D); if (altD && raw > 0) act.altR = (pre ? rawFn(altD, 1) : rawFn(altD)) / raw;
+        lastCut = null; const pre = rawFn.length >= 2, raw = pre ? rawFn(D, 1) : rawFn(D), lc0 = lastCut; if (altD && raw > 0) act.altR = (pre ? rawFn(altD, 1) : rawFn(altD)) / raw;
         if (stHit ? Math.random() * 100 < 1 : (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k, A === st ? myL : mL, A === st ? mL : myL))) { act.f = 1; return 0; } // 主动神通：固定 99% 命中，不看命中 / 闪避；其他：闪避看命中与闪避之比（法术 / 法宝另加命中率）
         let c = rnd();
         if (!tfOf(D, "xingyun") && Math.random() * 100 < Math.min(DATA.CRIT_CAP, A.crit + (k === 0 && tfOf(A, "baoji") ? TL.BAOJI || 0 : 0))) { c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; } // 暴击（天赋：幸运不被暴击、暴击加普攻暴击率）；锤：critMul 暴击伤害 % 代替普通倍率
-        return pre ? rawFn(D, c) : raw * c;   // 法术 / 神通 / 法宝：浮动、暴击先乘进自身伤害，再减对方防御抗性（用户定）
+        if (!BDON) return pre ? rawFn(D, c) : raw * c;
+        const B = act.bd = [], r0 = Math.round, cs = act.f === 2 ? `暴击 ×${(c).toFixed(3)}` : `浮动 ×${c.toFixed(3)}`;
+        if (pre) { lastCut = null; const v = rawFn(D, c), lc = lastCut;
+          if (lc) { B.push([`威力（已含加成、${cs}）`, r0(lc[0])], ["减防御 / 抗性后", r0(lc[1])]); if (r0(v) !== r0(lc[1])) B.push(["保底伤害", r0(v)]); } else B.push([`伤害（${cs}）`, r0(v)]);
+          return v; }
+        const v = raw * c; if (lc0) { B.push(["威力（已含加成）", r0(lc0[0])], ["减防御 / 抗性后", r0(lc0[1])]); if (r0(raw) !== r0(lc0[1])) B.push(["保底伤害", r0(raw)]); } else B.push(["基础伤害", r0(raw)]);
+        B.push([cs, r0(v)]); return v;   // 法术 / 神通 / 法宝：浮动、暴击先乘进自身伤害，再减对方防御抗性（用户定）
       };
       const hit = (A, D) => roll(A, D, X => Math.max(MIN(A), ATK(A.atk, X, A === st ? myL : mL)), 0);
       // 鼎 → 对方速度 / 命中 / 闪避降低（m.deb，剩 left 回合）；印 → 对方眩晕（m.stun 回合）；盾 → 护盾（shield，打光为止）
@@ -1300,7 +1309,7 @@ G.module({
         s.mana -= cost;
         if (a.k === 1) { const sp = a.sp, F = sp.stn && sp.stn.fx || {}, up = sp.stn ? (F.t === "pshield" && mShield ? 1 + F.p / 100 : F.t === "hp50" && mhp > m.hp * 0.5 ? 1 + F.p / 100 : 1) : 1;   // 神通：破盾 / 对手生命高于一半 增伤
           let d = roll(st, mE(), (X, c) => Math.max(MIN(st), EL((((sp.stn ? st.atk : sp.atk * atkK()) * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul + (sp.jyDmg || 0)) * dmgAdd(jmUp(sp.el.id), swSp, lgSp(sp.el), ssSp, up)) * c, X, sp.el.id, myL)), 1, j, !!sp.stn);
-          if (d > 0) d += lgD(sp.el.id);   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通固定 99% 命中）
+          if (d > 0) { const d0 = d; d += lgD(sp.el.id); bdC("灵果属性伤害 +", d0, d); }   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通固定 99% 命中）
           if (sp.stn) { if (act.f !== 1) stFx(sp.stn, d, up > 1); return d; }   // 神通附加效果（没闪避才触发）
           if (!opt.test && !opt.noXd) { const xd = CFG.gongfa.XD_GAIN === undefined ? 1 : CFG.gongfa.XD_GAIN; if (xd > 0) { const X = this.s.spXd = this.s.spXd || {}; X[sp.el.id] = (X[sp.el.id] || 0) + xd; act.x = (act.x || 0) | 256; } }   // 法术心得
           return d; }
@@ -1310,7 +1319,7 @@ G.module({
         if (fb.shield) { shield = Object.assign({ el: fb.el }, fb.shield, { def: st.def * (fb.shield.defPct || 0) / 100, hp: st.hp * (fb.shield.hpPct || 0) / 100 + (fb.shield.hpAdd || 0) });   // 盾防御 = 祭盾时全部防御 × %
           act = { k: 3, sp: j, f: 0 }; return 0; }
         let d = roll(fb.hit || fb.critAdd || fb.crit ? Object.assign({}, st, { hit: st.hit + (fb.hit || 0), crit: st.crit + (fb.critAdd || 0), critMul: fb.crit || 0 }) : st, mE(), (X, c) => fabaoDmg(fb, X, dmgAdd(pjK, jmUp(fb.el), ssFb, swSp, lgSp(fb.el)), c), 2, j);   // 主神纹、灵根的伤害加成对法宝（含本命）也有效（用户定）；经脉该系属性伤害 +%；刀 / 锤专属：本次攻击额外命中、暴击
-        if (d > 0) d += lgD(fb.el);   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减
+        if (d > 0) { const d0 = d; d += lgD(fb.el); bdC("灵果属性伤害 +", d0, d); }   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减
         if (act.f !== 1) {
           if (fb.ding) { m.deb = { speed: fb.ding.speed, hit: fb.ding.hit, dodge: fb.ding.dodge, left: fb.ding.rounds }; act.x = 2; }
           if (fb.yin && Math.random() * 100 < fb.yin.chance) { m.stun = Math.max(m.stun || 0, fb.yin.rounds); act.x = (act.x || 0) | 1; }
@@ -1411,7 +1420,7 @@ G.module({
         if (!el) el = (U.pick(DATA.elements) || {}).id;   // 怪物没有本属性：每次随机一系（用户定）
         const d = roll(mE(), st, X => Math.max(MIN(m), el ? EL(mA * c.pct / 100, X, el, mL) : ATK(mA * c.pct / 100, X, mL)), k === "spell" ? 1 : 2);
         act.e = el;
-        if (!el || d <= 0) return d; const dd = d * mUpK(el); return Math.max(0, dd - lgR(el, dd));   // 天赋灵性 / 金灵等、经脉腿部按 mUpK 相加；灵果减伤最后直接减，不吃任何加成
+        if (!el || d <= 0) return d; const uk = mUpK(el), dd = d * uk, dr = Math.max(0, dd - lgR(el, dd)); bdC(`灵性 / X灵 / 经脉 ×${uk.toFixed(3)}`, d, dd); bdC("灵果减伤 −", dd, dr); return dr;   // 天赋灵性 / 金灵等、经脉腿部按 mUpK 相加；灵果减伤最后直接减，不吃任何加成
       };
       // 怪物主动神通：还有没用完的就先放（按配置顺序，每种每场 USES 次），sp = 第几种（战斗过程里怪物法术 sp 是 -1，靠这个区分）
       const mStCast = () => {
@@ -1420,7 +1429,7 @@ G.module({
         const D = mStA[j].d, F = D.fx || {}, el = D.el, A = mE(), pct = (SC.PCT || 100) + mStA[j].lv * (SC.LV_PCT || 0);
         const up = F.t === "pshield" && shield ? 1 + F.p / 100 : F.t === "hp50" && php > st.hp * 0.5 ? 1 + F.p / 100 : 1;
         let d = roll(A, st, X => Math.max(MIN(m), EL(A.atk * pct / 100, X, el, mL)), 1, j, true);
-        if (d > 0) { const dd = d * mUpK(el, up); d = Math.max(0, dd - lgR(el, dd)); }   // 同怪物法术：天赋灵性、X灵（该系神通也算）、经脉腿部；灵果减伤最后直接减
+        if (d > 0) { const uk = mUpK(el, up), dd = d * uk, d0 = d; d = Math.max(0, dd - lgR(el, dd)); bdC(`神通增伤 / 灵性 / X灵 / 经脉 ×${uk.toFixed(3)}`, d0, dd); bdC("灵果减伤 −", dd, d); }   // 同怪物法术：天赋灵性、X灵（该系神通也算）、经脉腿部；灵果减伤最后直接减
         if (act.f !== 1) mStFx(D, d, up > 1);
         return d;
       };
@@ -1447,7 +1456,7 @@ G.module({
       // 每一下记一条：[回合, 谁(0 你 / 1 对方), 方式, 法术名序号, 结果, 伤害, 你的生命, 你的法力, 对方生命, 对方法力]
       const log = [], R = Math.round;
       // [10] 标记（1 眩晕对方 2 鼎减益 4 护盾破碎）、[11] 护盾抵挡的伤害；方式 3 = 祭起护盾（伤害格 = 护盾值）、4 = 被眩晕
-      const rec = (w, d) => { const L = [rounds, w, act.k, act.sp === undefined ? -1 : act.sp, act.f, R(d), R(Math.max(0, php)), R(s.mana), R(Math.max(0, mhp)), R(m.mana || 0), act.x || 0, R(act.ab || 0)]; if (act.st) L[12] = act.st; if (act.e) L[13] = act.e; log.push(L); };   // [12] 神通附加效果说明，[13] 怪物法术 / 法宝这一下的属性
+      const rec = (w, d) => { const L = [rounds, w, act.k, act.sp === undefined ? -1 : act.sp, act.f, R(d), R(Math.max(0, php)), R(s.mana), R(Math.max(0, mhp)), R(m.mana || 0), act.x || 0, R(act.ab || 0)]; if (act.st) L[12] = act.st; if (act.e) L[13] = act.e; if (BDON && act.bd && act.bd.length && act.f !== 1 && act.k < 3) L[14] = act.bd; log.push(L); };   // [12] 神通附加效果说明，[13] 怪物法术 / 法宝这一下的属性
       // 出手前：护盾不在、盾还有次数、法力够 → 先免费祭起护盾（不占这次出手，只算盾的使用次数）
       const freeShield = () => {
         if (meSeal || shield || onlyAtk) return;
@@ -1472,8 +1481,8 @@ G.module({
         const pj = ch(pMe.pj), def0 = m.def; if (mShield) m.def = mShield.def;   // 有护盾：按盾防御算（代替怪物本身防御）
         if (pj) m.def = m.def * (1 - pMe.pjI / 100);   // 破军：这一下无视部分防御
         altD = mShield ? Object.assign({}, mE(), { def: def0 * (pj ? 1 - pMe.pjI / 100 : 1) }) : null;
-        let d = myHit(); m.def = def0; altD = null;
-        if (psG.eld && (act.k === 1 || act.k === 2) && d > 0) d += psG.eld;   // 被动神通：属性伤害 +点
+        let d = myHit(); m.def = def0; altD = null; let b0;
+        if (psG.eld && (act.k === 1 || act.k === 2) && d > 0) { b0 = d; d += psG.eld; bdC("被动神通属性伤害 +", b0, d); }   // 被动神通：属性伤害 +点
         let dK = 0;
         if ((act.k === 1 || act.k === 2) && act.f !== 1 && d > 0) {   // 天赋 X系吸收：该系法术 / 法宝伤害 −XISHOU%（用户定）
           const a = acts[act.sp], el = a ? (act.k === 1 ? a.sp.el.id : a.fb.el) : "";
@@ -1484,22 +1493,22 @@ G.module({
           if (el && m.elRed && m.elRed[el]) dK -= m.elRed[el] / 100;   // 试炼塔守关者：某几系伤害减少（config/mobs.js tower.EL_RED）
         }
         if (act.k <= 2 && act.f !== 1 && d > 0) { const rv = act.k === 0 ? CFG.mobs.普通伤害减免 : CFG.mobs.属性伤害减免, r = +(rv && typeof rv === "object" ? rv[m.wn || "凡界"] ?? rv["凡界"] : rv) || 0; if (r) dK -= r / 100; }   // 怪物普通 / 属性伤害减免（负数 = 增伤，config/mobs.js）
-        if (dK) d *= Math.max(0, 1 + dK);   // 吸收、克制、同系减、试炼塔、怪物减免 % 相加（用户定）
+        if (dK) { b0 = d; d *= Math.max(0, 1 + dK); bdC(`吸收 / 克制 / 同系 / 怪物减免 ${dK > 0 ? "+" : ""}${Math.round(dK * 1000) / 10}%`, b0, d); }   // 吸收、克制、同系减、试炼塔、怪物减免 % 相加（用户定）
         if (lx) act.x = (act.x || 0) | 8;
         if (txF) act.x = (act.x || 0) | 4096;   // 通玄：上一下本命法宝没占回合
-        d = after(d, pMe, php, st.hp, meJc, mobJc);
+        b0 = d; d = after(d, pMe, php, st.hp, meJc, mobJc); bdC((act.x || 0) & 128 ? "被金蝉挡下" : "血煞 / 金蝉增减", b0, d);
         // 境界压制：人物比怪物低时，人物每次命中减（低几层 × LOW_DMG + 低几个大境界 × LOW_BIG_DMG），在怪物护盾前算，最低 0
-        if (act.k < 3 && act.f !== 1 && d > 0 && mL > myL && (BT.LOW_DMG || BT.LOW_BIG_DMG)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS); d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) : 0)); }
+        if (act.k < 3 && act.f !== 1 && d > 0 && mL > myL && (BT.LOW_DMG || BT.LOW_BIG_DMG)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS); b0 = d; d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) : 0)); bdC(`境界压制（低 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}）−`, b0, d); }
         if (pj && act.k < 3 && act.f !== 1 && !(act.x & 640)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下 / 吸收化解时不显示（和镇魂的 640 检查一致）
         if (act.k < 3 && act.f !== 1 && !(act.x & 640) && !mobSeal && cnt.me.zh < pMe.zhT && ch(pMe.zh)) { mobSeal = pMe.zhR; sealR.mob = rounds; cnt.me.zh++; act.x = (act.x || 0) | 64; }
         if (mShield && act.k < 3 && act.f !== 1 && d > 0) {   // 怪物护盾
           const dSo = d;   // 减伤%之前（盾碎后溢出部分不再吃盾的减伤%）
-          if (mShield.red) d = Math.max(Math.min(MIN(st), d), d * (1 - mShield.red / 100));   // 盾防御已在出手时代替本身防御，这里只算额外减伤%；压制已把伤害压到保底以下时不再垫回保底
-          const ab = Math.min(mShield.hp, d), dS = d; mShield.hp -= ab; d -= ab; act.ab = ab;
-          if (mShield.hp <= 0) { mShield = null; act.x = (act.x || 0) | 4; if (d > 0 && act.altR) d = d / dS * dSo * act.altR; }   // 盾碎：溢出部分按怪物本身防御算
+          if (mShield.red) { d = Math.max(Math.min(MIN(st), d), d * (1 - mShield.red / 100)); bdC(`护盾减伤 −${mShield.red}%`, dSo, d); }   // 盾防御已在出手时代替本身防御，这里只算额外减伤%；压制已把伤害压到保底以下时不再垫回保底
+          const ab = Math.min(mShield.hp, d), dS = d; mShield.hp -= ab; d -= ab; act.ab = ab; bdC("护盾抵挡 −", dS, d);
+          if (mShield.hp <= 0) { mShield = null; act.x = (act.x || 0) | 4; if (d > 0 && act.altR) { b0 = d; d = d / dS * dSo * act.altR; bdC("护盾破碎，溢出按本身防御重算", b0, d); } }   // 盾碎：溢出部分按怪物本身防御算
         }
         if (act.healP && d > 0) { const v = Math.max(0, Math.min(st.hp - php, d * act.healP / 100)); if (v >= 1) { php += v; act.st = (act.st ? act.st + "，" : "") + `恢复生命 ${U.fmt(v)}`; } }   // 神通回血：按最终伤害算（金蝉挡下/护盾全挡时 d 为 0，不回血）
-        if (GOD && act.k !== 4 && (d > 0 || act.f === 1)) { d = m.hp * (BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT) / 100; if (act.f === 1) act.f = 0; }   // 测试号：固定打对方最大生命 30%
+        if (GOD && act.k !== 4 && (d > 0 || act.f === 1)) { if (act.bd) act.bd.push(["测试号固定伤害", 0]); d = m.hp * (BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT) / 100; if (act.f === 1) act.f = 0; }   // 测试号：固定打对方最大生命 30%
         const mhpBefore = mhp;
         mhp -= d; dealt += d;
         if (mhp <= 0 && php > 0 && cnt.mob.yt < pMob.ytT && ch(pMob.yt)) { dealt -= 1 - mhp; mhp = 1; cnt.mob.yt++; act.x = (act.x || 0) | 16; }   // 对方御天保命
@@ -1519,26 +1528,27 @@ G.module({
         if (pj) st.def = st.def * (1 - pMob.pjI / 100);
         altD = shield ? Object.assign({}, st, { def: def0 * (pj ? 1 - pMob.pjI / 100 : 1) }) : null;
         zfEl = null;
-        let d = mobSeal || lj ? hit(mE(), st) : mobSt(); st.def = def0; altD = null;   // 被镇魂 / 连击：只能普通攻击
-        if (mG.eld && (act.k === 1 || act.k === 2) && d > 0) d += mG.eld;   // 怪物被动神通：属性伤害 +点
+        let d = mobSeal || lj ? hit(mE(), st) : mobSt(); st.def = def0; altD = null; let b0;   // 被镇魂 / 连击：只能普通攻击
+        if (mG.eld && (act.k === 1 || act.k === 2) && d > 0) { b0 = d; d += mG.eld; bdC("怪物被动神通属性伤害 +", b0, d); }   // 怪物被动神通：属性伤害 +点
         if (lx) act.x = (act.x || 0) | 8;
         if (lj) act.x = (act.x || 0) | 1024;
-        d = after(d, pMob, mhp, m.hp, mobJc, meJc);
+        b0 = d; d = after(d, pMob, mhp, m.hp, mobJc, meJc); bdC((act.x || 0) & 128 ? "被金蝉挡下" : "血煞 / 金蝉增减", b0, d);
         if (pj && act.f !== 1 && !(act.x & 128)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下时不显示（和镇魂的 128 检查一致）
         // 境界伤害：（层数项 每比人物高 1 层 REALM_DMG + 大境界项 每比人物高 1 个大境界 REALM_BIG_DMG）× 怪物大境界序号（从 1 起，用户定）；不吃加成，无视防御、抗性；之后和正常伤害一样过护盾；人物打怪物没有
         if (act.f !== 1 && !((act.x || 0) & 128) && mL > myL && (BT.REALM_DMG || BT.REALM_BIG_DMG || BT.REALM_PCT || BT.REALM_BIG_PCT)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS);
-          d = Math.floor(Math.max(0, d) * (1 + ((mL - myL) * (BT.REALM_PCT || 0) + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) : 0)) / 100));   // 境界百分比伤害：本次伤害 × (1 + 高几层 × REALM_PCT% + 高几个大境界 × REALM_BIG_PCT%)，先乘再加点数（2026-11-29 用户定）
-          d += ((mL - myL) * (BT.REALM_DMG || 0) + (rd > 0 ? rd * (BT.REALM_BIG_DMG || 0) : 0)) * (Math.floor(mL / DATA.LAYERS) + 1); }
-        if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); d = r > 0 ? Math.max(1, d - r) : d - r; }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
+          const rp = (mL - myL) * (BT.REALM_PCT || 0) + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) : 0); b0 = d;
+          d = Math.floor(Math.max(0, d) * (1 + rp / 100)); bdC(`境界百分比伤害（高 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}）+${rp}%`, b0, d); b0 = d;   // 境界百分比伤害：本次伤害 × (1 + 高几层 × REALM_PCT% + 高几个大境界 × REALM_BIG_PCT%)，先乘再加点数（2026-11-29 用户定）
+          d += ((mL - myL) * (BT.REALM_DMG || 0) + (rd > 0 ? rd * (BT.REALM_BIG_DMG || 0) : 0)) * (Math.floor(mL / DATA.LAYERS) + 1); bdC(`境界伤害（× 怪物大境界序号 ${Math.floor(mL / DATA.LAYERS) + 1}）+`, b0, d); }
+        if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); b0 = d; d = r > 0 ? Math.max(1, d - r) : d - r; bdC("主动阵法 −", b0, d); }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
         if (act.f !== 1 && !(act.x & 128) && !meSeal && cnt.mob.zh < pMob.zhT && ch(pMob.zh)) { meSeal = pMob.zhR; sealR.me = rounds; cnt.mob.zh++; act.x = (act.x || 0) | 64; }
         if (shield && act.f !== 1 && d > 0) {   // 人物护盾：伤害按盾防御算（代替本身防御），再减「受到伤害减少%」，剩下先扣护盾值
           const dSo = d;   // 减伤%之前（盾碎后溢出部分不再吃盾的减伤%）
-          if (shield.red) d = Math.max(Math.min(MIN(m), d), d * (1 - shield.red / 100));   // 盾防御已在出手时代替本身防御，这里只算额外减伤%；已被压到保底以下（主动阵法、金蝉自降）时不再垫回保底
-          const ab = Math.min(shield.hp, d), dS = d; shield.hp -= ab; d -= ab; act.ab = ab;
-          if (shield.hp <= 0) { shield = null; act.x = (act.x || 0) | 4; if (d > 0 && act.altR) d = d / dS * dSo * act.altR; }   // 盾碎：溢出部分按人物本身防御算
+          if (shield.red) { d = Math.max(Math.min(MIN(m), d), d * (1 - shield.red / 100)); bdC(`护盾减伤 −${shield.red}%`, dSo, d); }   // 盾防御已在出手时代替本身防御，这里只算额外减伤%；已被压到保底以下（主动阵法、金蝉自降）时不再垫回保底
+          const ab = Math.min(shield.hp, d), dS = d; shield.hp -= ab; d -= ab; act.ab = ab; bdC("护盾抵挡 −", dS, d);
+          if (shield.hp <= 0) { shield = null; act.x = (act.x || 0) | 4; if (d > 0 && act.altR) { b0 = d; d = d / dS * dSo * act.altR; bdC("护盾破碎，溢出按本身防御重算", b0, d); } }   // 盾碎：溢出部分按人物本身防御算
         }
         if (act.healP && d > 0) { const v = Math.max(0, Math.min(m.hp - mhp, d * act.healP / 100)); if (v >= 1) { mhp += v; act.st = (act.st ? act.st + "，" : "") + `恢复生命 ${U.fmt(v)}`; } }   // 怪物神通回血
-        if (GOD) d = 0;   // 测试号无敌：不掉血
+        if (GOD) { if (act.bd && d) act.bd.push(["测试号无敌", 0]); d = 0; }   // 测试号无敌：不掉血
         php -= d; taken += d;
         if (php <= 0 && mhp > 0 && cnt.me.yt < pMe.ytT && ch(pMe.yt)) { taken -= 1 - php; php = 1; cnt.me.yt++; act.x = (act.x || 0) | 16; }   // 御天保命
         rec(1, d);
@@ -1611,7 +1621,7 @@ G.module({
 
     // 战斗过程每一下的文字（b = battle() 返回的 detail）
     battleRow(b, x) {
-      const [r, w, k, sp, f, d, ph, pm, mh, mm, fx, ab, stx, xe] = x, el = (xe || b.el) && DATA.elById[xe || b.el] ? DATA.elById[xe || b.el].name : "";
+      const [r, w, k, sp, f, d, ph, pm, mh, mm, fx, ab, stx, xe, bd] = x, el = (xe || b.el) && DATA.elById[xe || b.el] ? DATA.elById[xe || b.el].name : "";
       const P = `<span class="bt-p">你</span>`, M = `<span class="bt-m">${b.name}</span>`, who = w ? M : P, tgt = w ? P : M;
       const S = t => `<span class="bt-s">${t}</span>`, D = n => `<span class="bt-d">${U.fmt(n)}</span>`;
       const pre = (fx & 4096 ? `${S("通玄")}发动，` : "") + (fx & 8 ? `发动${S("连星秘法")}，` : "") + (fx & 1024 ? `发动${S("连击")}，` : "") + (fx & 32 ? `发动${S("破军秘法")}，` : "");
@@ -1619,7 +1629,7 @@ G.module({
       const isSt = !w && k === 1 && b.stI !== undefined && sp >= b.stI, isMSt = w && k === 1 && sp >= 0 && b.mSt && b.mSt[sp];   // 怪物神通：w = 1、sp ≥ 0（怪物法术 sp = -1）
       const how = isSt ? `施展神通${S(`「${b.sp[sp] || "神通"}」`)}` : isMSt ? `施展神通${S(`「${b.mSt[sp].name}」`)}` : k === 1 ? `施放${S(w ? `${el ? el + "系" : ""}法术` : `《${b.sp[sp] || "法术"}》`)}` : k === 2 ? `祭出${S(w ? `${el ? el + "系" : ""}法宝` : !b.sp[sp] ? "法宝" : `「${b.sp[sp]}」`)}`
         : k === 3 ? `祭起${S(`「${b.sp[sp] || "护盾"}」`)}` : k === 4 ? "被眩晕" : k === 5 ? `发动${S("金蝉秘法")}` : "发动普通攻击";
-      let res = k === 3 ? `，护盾值 ${D(d)}` : k === 4 ? "，无法行动" : k === 5 ? `，${CFG.wudao.JINCHAN && CFG.wudao.JINCHAN.ROUNDS || 3} 回合内免疫攻击` : fx & 128 ? `，被${tgt}的金蝉秘法挡下` : f === 1 ? `，被${tgt}闪避` : `，${f === 2 ? `<span class="bt-c">暴击</span>` : ""}对${tgt}造成 ${D(d)} 点伤害`;
+      let res = k === 3 ? `，护盾值 ${D(d)}` : k === 4 ? "，无法行动" : k === 5 ? `，${CFG.wudao.JINCHAN && CFG.wudao.JINCHAN.ROUNDS || 3} 回合内免疫攻击` : fx & 128 ? `，被${tgt}的金蝉秘法挡下` : f === 1 ? `，被${tgt}闪避` : `，${f === 2 ? `<span class="bt-c">暴击</span>` : ""}对${tgt}造成 ${DATA._admin && Array.isArray(bd) && bd.length ? `<span class="bt-d" style="text-decoration:underline;cursor:pointer" onclick='G.btDmgInfo(${JSON.stringify([w, bd, d]).replace(/'/g, "&#39;")})'>${U.fmt(d)}</span>` : D(d)} 点伤害`;
       if (ab) res += `（护盾抵挡 ${U.fmt(ab)}）`;
       if (fx & 4) res += `，${tgt}的护盾破碎`;
       if (fx & 2) res += `，${tgt}速度、命中、闪避降低`;
@@ -1674,6 +1684,14 @@ G.module({
     //   结果提示（log）等战斗播放完才出：logs = [[文字, 颜色], …]，不传则用 txt（胜 gold / 败 bad）
     //   opt.test（实力测试）：不自动结束，SKIP_SEC 秒后可跳过，跳过或播完显示结果后才能关闭，显示累计伤害
     // 点怪物：显示这场战斗怪物的准确属性（再点一次关闭）
+    // 管理员：点战斗过程里的伤害数字，显示这一下的伤害构成（act.bd，每步后的伤害）
+    btDmgInfo(a) {
+      if (!DATA._admin || !Array.isArray(a)) return;
+      const [w, bd, d] = a, f = U.fmt, el = document.getElementById("bt-info");
+      const rows = bd.map(([t, v], i) => `<p>${i ? "→ " : ""}${t}${/[+−-]$/.test(t) && i ? ` ${f(Math.abs(v - bd[i - 1][1]))}` : ""}：<b>${f(v)}</b></p>`).join("");
+      const html = `<b>伤害构成（${w ? "对方打你" : "你打对方"}）</b>${rows}<p>最终造成：<b>${f(d)}</b></p><small>点击关闭</small>`;
+      if (el) { el.dataset.who = "dmg"; el.innerHTML = html; el.style.display = ""; } else this.modal(html);
+    },
     btMobInfo(who) {
       const el = document.getElementById("bt-info"), b = this._bp && this._bp.b; if (!el || !b) return;
       if (!DATA._admin) return;   // 点图片查看属性：只有管理员可以（用户定 2026-11-28）
