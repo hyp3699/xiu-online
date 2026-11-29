@@ -1222,7 +1222,9 @@ G.module({
       const RR = BT.RES_RATE === undefined ? BT.DEF_RATE : BT.RES_RATE, ER = BT.RES_EL_RATE === undefined ? 1 : BT.RES_EL_RATE, resOf = (D, el) => D.def * RR + ((D.res || {})[el] || 0) * ER;
       // 伤害减免（config/battle.js FORMULA）：ratio 按比例，sub 直接相减；L = 攻击方层序
       // 伤害构成（管理员点战斗过程里的伤害数字查看，2026-11-29 用户定）：BDON 只在管理员客户端记，act.bd = [[说明, 这一步后的伤害], …]，存进战斗记录 [14]
-      const BDON = !!DATA._admin; let lastCut = null, bdPre = null;   // bdPre：出手前先算好的「威力」各组成 [[说明, 累计值], …]，roll 用掉后清空
+      const BDON = !!DATA._admin; let lastCut = null, bdPre = null;
+      // jmUp 里含经脉手部和出身灵体，伤害构成里分开写
+      const jmParts = el => [["经脉", 1 + ((this.jmEl ? this.jmEl("elDmg")[el] : 0) || 0) / 100], ["出身灵体", 1 + (this.oriEl ? this.oriEl("Dmg", el) : 0) / 100]];   // bdPre：出手前先算好的「威力」各组成 [[说明, 累计值], …]，roll 用掉后清空
       // 威力里相加的几项 %（经脉 / 神纹 / 灵根…）：每项一行，值 = 基础 × (1 + 前面合计%)
       const bdAdd = (rows, base, parts) => { let t = 0; for (const [n, m] of parts) { const v = (m - 1) * 100; if (Math.abs(v) < 1e-9) continue; t += v; rows.push([`${n} ${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 10) / 10}%`, Math.round(base * Math.max(0, 1 + t / 100))]); } return base * Math.max(0, 1 + t / 100); };
       const bdC = (t, a, b) => { if (BDON && act && act.bd && Math.round(a) !== Math.round(b)) act.bd.push([t, Math.round(b)]); };   // 这一步改了伤害才记
@@ -1312,7 +1314,7 @@ G.module({
         s.mana -= cost;
         if (a.k === 1) { const sp = a.sp, F = sp.stn && sp.stn.fx || {}, up = sp.stn ? (F.t === "pshield" && mShield ? 1 + F.p / 100 : F.t === "hp50" && mhp > m.hp * 0.5 ? 1 + F.p / 100 : 1) : 1;   // 神通：破盾 / 对手生命高于一半 增伤
           if (BDON) { const R0 = [], b = sp.stn ? st.atk : sp.atk * atkK(), p = b * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul; R0.push(["攻击", Math.round(b)], [`伤害 ${Math.round((sp.pct + (sp.fuPct || 0)) * 10) / 10}%${sp.mul !== 1 ? ` × 倍率 ${Math.round(sp.mul * 1000) / 1000}` : ""}`, Math.round(p)]);
-            if (sp.jyDmg) R0.push(["精研附加 +", Math.round(p + sp.jyDmg)]); bdAdd(R0, p + (sp.jyDmg || 0), [["经脉", jmUp(sp.el.id)], ["主神纹", swSp], ["灵根", lgSp(sp.el)], ["神识功法", ssSp], ["神通增伤", up]]); bdPre = R0; }
+            if (sp.jyDmg) R0.push(["精研附加 +", Math.round(p + sp.jyDmg)]); bdAdd(R0, p + (sp.jyDmg || 0), [...jmParts(sp.el.id), ["主神纹", swSp], ["灵根", lgSp(sp.el)], ["神识功法", ssSp], ["神通增伤", up]]); bdPre = R0; }
           let d = roll(st, mE(), (X, c) => Math.max(MIN(st), EL((((sp.stn ? st.atk : sp.atk * atkK()) * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul + (sp.jyDmg || 0)) * dmgAdd(jmUp(sp.el.id), swSp, lgSp(sp.el), ssSp, up)) * c, X, sp.el.id, myL)), 1, j, !!sp.stn);
           if (d > 0) { const d0 = d; d += lgD(sp.el.id); bdC("灵果属性伤害 +", d0, d); }   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通固定 99% 命中）
           if (sp.stn) { if (act.f !== 1) stFx(sp.stn, d, up > 1); return d; }   // 神通附加效果（没闪避才触发）
@@ -1324,7 +1326,7 @@ G.module({
         if (fb.shield) { shield = Object.assign({ el: fb.el }, fb.shield, { def: st.def * (fb.shield.defPct || 0) / 100, hp: st.hp * (fb.shield.hpPct || 0) / 100 + (fb.shield.hpAdd || 0) });   // 盾防御 = 祭盾时全部防御 × %
           act = { k: 3, sp: j, f: 0 }; return 0; }
         if (BDON) { const R0 = [], b = fb.atk * atkK(), raw = b * fb.pct / 100; let exP = 0; for (const x of fb.extra) exP += x.pct / 100;
-          R0.push(["攻击", Math.round(b)], [`伤害 ${fb.pct}%`, Math.round(raw)]); const v = bdAdd(R0, raw, [["破禁", pjK], ["经脉", jmUp(fb.el)], ["神识功法", ssFb], ["主神纹", swSp], ["灵根", lgSp(fb.el)]]);
+          R0.push(["攻击", Math.round(b)], [`伤害 ${fb.pct}%`, Math.round(raw)]); const v = bdAdd(R0, raw, [["破禁", pjK], ...jmParts(fb.el), ["神识功法", ssFb], ["主神纹", swSp], ["灵根", lgSp(fb.el)]]);
           if (exP) R0.push([`附加词条 ${Math.round(exP * 1000) / 10}% +`, Math.round(v + raw * exP)]); if (fb.addDmg) R0.push(["强化附加伤害 +", Math.round(v + raw * exP + fb.addDmg)]); bdPre = R0; }
         let d = roll(fb.hit || fb.critAdd || fb.crit ? Object.assign({}, st, { hit: st.hit + (fb.hit || 0), crit: st.crit + (fb.critAdd || 0), critMul: fb.crit || 0 }) : st, mE(), (X, c) => fabaoDmg(fb, X, dmgAdd(pjK, jmUp(fb.el), ssFb, swSp, lgSp(fb.el)), c), 2, j);   // 主神纹、灵根的伤害加成对法宝（含本命）也有效（用户定）；经脉该系属性伤害 +%；刀 / 锤专属：本次攻击额外命中、暴击
         if (d > 0) { const d0 = d; d += lgD(fb.el); bdC("灵果属性伤害 +", d0, d); }   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减
