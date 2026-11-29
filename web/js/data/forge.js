@@ -51,7 +51,7 @@ DATA.ssI = g => (+g || 0) % 100;
 DATA.ssOK = g => { g = +g; if (!Number.isInteger(g) || g < 0) return false; const q = DATA.ssQ(g), i = DATA.ssI(g); return q === 0 ? i < _FG.stone.mats.length : q <= 2 && i < ((q === 1 ? _FG.stone.xianMats : _FG.stone.shenMats) || []).length; };
 DATA.stoneName = g => (DATA.JIE[DATA.ssI(g)] || "未知") + (DATA.SS_Q[DATA.ssQ(g)] || "") + DATA.SS;   // 非法等级不出 undefined
 DATA.stoneMats = g => { const q = DATA.ssQ(g), i = DATA.ssI(g); const m = ((q === 1 ? _FG.stone.xianMats : q === 2 ? _FG.stone.shenMats : _FG.stone.mats) || [])[i]; return m ? DATA.parseMats(m) : []; };   // 已去掉的凡品 11、12 阶：旧存档背包里的还能用，没有配方
-DATA.stoneTime = g => (+_FG.stone.time[DATA.ssI(g)] || 0) * 60000;
+DATA.stoneTime = g => (+_FG.stone.time[DATA.ssQ(g) * 10 + DATA.ssI(g)] || 0) * 60000;   // stone.time 30 级：凡 0~9、仙 10~19、神 20~29
 DATA.stoneSm = g => (_FG.stone.special || [])[DATA.ssI(g)] || 0;
 // 宗门炼器室学图纸要几星：凡品 1~10 阶每星两阶（1 星起），仙品每星两阶（XIAN_STAR 星起）；其它（凡品 11、12 阶、神品）不在宗门学 → 0
 DATA.ssStar = g => { const q = DATA.ssQ(g), i = DATA.ssI(g); if (!DATA.ssOK(g) || i >= 10) return 0; return q === 0 ? Math.floor(i / 2) + 1 : q === 1 ? (_FG.stone.XIAN_STAR || 5) + Math.floor(i / 2) : 0; };
