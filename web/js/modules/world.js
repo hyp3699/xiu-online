@@ -1517,7 +1517,10 @@ G.module({
         if (txF) act.x = (act.x || 0) | 4096;   // 通玄：上一下本命法宝没占回合
         b0 = d; d = after(d, pMe, php, st.hp, meJc, mobJc); if ((act.x || 0) & 128) bdC("被金蝉挡下", b0, d);
         // 境界压制：人物比怪物低时，人物每次命中减（低几层 × LOW_DMG + 低几个大境界 × LOW_BIG_DMG），在怪物护盾前算，最低 0
-        if (act.k < 3 && act.f !== 1 && d > 0 && mL > myL && (BT.LOW_DMG || BT.LOW_BIG_DMG)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS); b0 = d; d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) : 0)); bdC(`境界压制（低 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}）−`, b0, d); }
+        if (act.k < 3 && act.f !== 1 && d > 0 && mL > myL && (BT.LOW_DMG || BT.LOW_BIG_DMG || BT.LOW_PCT || BT.LOW_BIG_PCT)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS), lp = (mL - myL) * (BT.LOW_PCT || 0), bp = rd > 0 ? rd * (BT.LOW_BIG_PCT || 0) : 0;
+          b0 = d; d = d * Math.max(0, 1 - (lp + bp) / 100);   // 境界压制百分比：先乘（低几层 × LOW_PCT% + 低几个大境界 × LOW_BIG_PCT%），再减点数（2026-11-29 用户定）
+          if (BDON && act.bd && (lp || bp)) { const R0 = []; bdAdd(R0, b0, [[`境界压制（低 ${mL - myL} 层）`, 1 - lp / 100], [`境界压制（低 ${rd} 个大境界）`, 1 - bp / 100]]); if (R0.length) R0[R0.length - 1][1] = Math.round(d); act.bd.push(...R0); }
+          b0 = d; d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) : 0)); bdC(`境界压制点数（低 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}）−`, b0, d); }
         if (pj && act.k < 3 && act.f !== 1 && !(act.x & 640)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下 / 吸收化解时不显示（和镇魂的 640 检查一致）
         if (act.k < 3 && act.f !== 1 && !(act.x & 640) && !mobSeal && cnt.me.zh < pMe.zhT && ch(pMe.zh)) { mobSeal = pMe.zhR; sealR.mob = rounds; cnt.me.zh++; act.x = (act.x || 0) | 64; }
         if (mShield && act.k < 3 && act.f !== 1 && d > 0) {   // 怪物护盾
