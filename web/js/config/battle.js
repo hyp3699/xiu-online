@@ -37,8 +37,8 @@ CFG.battle = {
 };
 
 // 属性抗性（法术 / 法宝减免，双方相同）
-CFG.battle.RES_RATE = 0.569;      // 对方防御 × 此值
-CFG.battle.RES_EL_RATE = 1.168;   // 对方该系抗性 × 此值
+CFG.battle.RES_RATE = 0.509;      // 对方防御 × 此值
+CFG.battle.RES_EL_RATE = 1.198;   // 对方该系抗性 × 此值
 // 以上 DEF_RATE / RES_RATE / RES_EL_RATE 只在 FORMULA: "sub"（直接相减）时用
 
 /* 伤害公式（FORMULA: "ratio" 按比例减免，"sub" 直接相减）
