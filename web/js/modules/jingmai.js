@@ -95,6 +95,7 @@ G.module({
       const R = (CFG.jingmai || {}).LY_RATE || {}; this._jmSwapOn = true;
       const rows = Object.keys(R).filter(n => (DATA.matByName[n] && DATA.matByName[n].kind === "herb") || this.jmSwapSm(n)).map(n => { const sm = this.jmSwapSm(n), h = sm ? this.smCount(sm) : this.countMat("herb", DATA.matByName[n].g);
         return `<div class="line${h ? "" : " dimrow"}"><div>${n}<small>拥有 ${U.fmt(h)} · 每个 ${R[n]} 灵液</small></div><div>${(CFG.jingmai.SWAP_N || [1, 100, 1000]).map(k => `<button class="sm" onclick="G.jmSwap('${n}',${k})" ${h ? "" : "disabled"}>${U.fmt(k)}</button>`).join(" ")}</div></div>`; });
+      this._jmSwapMk = true;   // 别的弹窗打开 / 关闭时清掉换地块状态（core/game.js modal、closeModal）
       this.modal(`<h2>灵液兑换</h2><p class="desc" style="text-align:center">当前灵液 <b>${U.fmt(this.smCount("lingye"))}</b></p><div class="runlist">${rows.join("")}</div>
         <div class="btns"><button onclick="G._jmSwapOn=false;${this._jmSwapLand !== undefined ? `G.openLandUp(${this._jmSwapLand})` : "G.closeModal()"}">关闭</button></div>`);
     },

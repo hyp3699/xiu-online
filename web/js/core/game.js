@@ -407,7 +407,8 @@ const G = {
   renderLog() { $("#log").innerHTML = this.s.log.map(l => `<p class="${this.logCls(l.c)}">${this.safeLog(l.m)}</p>`).join(""); },
   // 进度条（叠在“学习中 / 剩余时间”文字下面）：left 剩余毫秒，total 总毫秒；外层元素加 class="pg"
   pgFill(left, total) { const p = total > 0 ? Math.min(100, Math.max(0, (1 - left / total) * 100)) : 0; return `<i class="pgf" style="width:${p.toFixed(1)}%"></i>`; },
-  modal(html, cls) { const b = $("#modal-box"), m = $("#modal"); b.className = "modal-box" + (cls ? " " + cls : ""); m.classList.toggle("fs", cls === "fs"); m.classList.toggle("ofs", cls === "ori-fs"); b.innerHTML = html; m.classList.remove("hidden"); },   // cls = "fs"：全屏弹窗（神纹点亮图）
+  modal(html, cls) { if (this._jmSwapMk) this._jmSwapMk = false; else { this._jmSwapOn = false; this._jmSwapLand = undefined; }   // 灵液兑换弹窗被别的弹窗换掉：清状态
+    const b = $("#modal-box"), m = $("#modal"); b.className = "modal-box" + (cls ? " " + cls : ""); m.classList.toggle("fs", cls === "fs"); m.classList.toggle("ofs", cls === "ori-fs"); b.innerHTML = html; m.classList.remove("hidden"); },   // cls = "fs"：全屏弹窗（神纹点亮图）
   // 游戏风格确认框（代替浏览器 confirm，不显示「网址为…的网页显示」）：返回 Promise<true/false>；叠在其它弹窗上面
   ask(text, title = "确认", okText = "确定") {
     if (typeof document === "undefined" || !document.body || !document.createElement) return Promise.resolve(true);
@@ -422,7 +423,7 @@ const G = {
       el.onclick = e => { const b = e.target.closest ? e.target.closest("button[data-a]") : null; if (b) { e.stopPropagation(); done(b.dataset.a === "1"); } else if (e.target === el) done(false); };
     });
   },
-  closeModal() { $("#modal").classList.add("hidden");   // 出身页被确认框等盖掉，关闭后回到出身页（intro(true)）
+  closeModal() { $("#modal").classList.add("hidden"); this._jmSwapOn = false; this._jmSwapLand = undefined; this._jmSwapMk = false;   // 出身页被确认框等盖掉，关闭后回到出身页（intro(true)）
     if (!this.s && this._introOn) setTimeout(() => { if (!this.s && this._introOn && $("#modal").classList.contains("hidden")) this.intro(true); }, 0); if (this._lockModal && this._bp && !this._cfgOpen && !this._restoring && !this._stopped && !this._restartLock && !document.body.classList.contains("nologin")) this._lockModal = false; },
 
   /* ---------- 启动 ---------- */

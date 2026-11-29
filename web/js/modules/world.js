@@ -1477,7 +1477,7 @@ G.module({
       // 每一下记一条：[回合, 谁(0 你 / 1 对方), 方式, 法术名序号, 结果, 伤害, 你的生命, 你的法力, 对方生命, 对方法力]
       const log = [], R = Math.round;
       // [10] 标记（1 眩晕对方 2 鼎减益 4 护盾破碎）、[11] 护盾抵挡的伤害；方式 3 = 祭起护盾（伤害格 = 护盾值）、4 = 被眩晕
-      const rec = (w, d) => { const L = [rounds, w, act.k, act.sp === undefined ? -1 : act.sp, act.f, R(d), R(Math.max(0, php)), R(s.mana), R(Math.max(0, mhp)), R(m.mana || 0), act.x || 0, R(act.ab || 0)]; if (act.st) L[12] = act.st; if (act.e) L[13] = act.e; if (BDON && act.bd && act.bd.length && act.f !== 1 && act.k < 3) L[14] = act.bd; log.push(L); };   // [12] 神通附加效果说明，[13] 怪物法术 / 法宝这一下的属性
+      const rec = (w, d) => { const L = [rounds, w, act.k, act.sp === undefined ? -1 : act.sp, act.f, R(d), R(Math.max(0, php)), R(s.mana), R(Math.max(0, mhp)), R(m.mana || 0), act.x || 0, R(act.ab || 0)]; if (act.st) L[12] = act.st; if (act.e) L[13] = act.e; if (BDON && act.bd && act.bd.length && act.f !== 1 && act.k < 3) { const lb = act.bd[act.bd.length - 1]; if (lb[1] !== R(d)) act.bd.push(["合计（取整等）", R(d)]); L[14] = act.bd; /* 最后一行一定等于实际伤害 */ } log.push(L); };   // [12] 神通附加效果说明，[13] 怪物法术 / 法宝这一下的属性
       // 出手前：护盾不在、盾还有次数、法力够 → 先免费祭起护盾（不占这次出手，只算盾的使用次数）
       const freeShield = () => {
         if (meSeal || shield || onlyAtk) return;
@@ -1532,7 +1532,7 @@ G.module({
           if (mShield.hp <= 0) { mShield = null; act.x = (act.x || 0) | 4; if (d > 0 && act.altR) { b0 = d; d = d / dS * dSo * act.altR; bdC("护盾破碎，溢出按本身防御重算", b0, d); } }   // 盾碎：溢出部分按怪物本身防御算
         }
         if (act.healP && d > 0) { const v = Math.max(0, Math.min(st.hp - php, d * act.healP / 100)); if (v >= 1) { php += v; act.st = (act.st ? act.st + "，" : "") + `恢复生命 ${U.fmt(v)}`; } }   // 神通回血：按最终伤害算（金蝉挡下/护盾全挡时 d 为 0，不回血）
-        if (GOD && act.k !== 4 && (d > 0 || act.f === 1)) { if (act.bd) act.bd.push(["测试号固定伤害", 0]); d = m.hp * (BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT) / 100; if (act.f === 1) act.f = 0; }   // 测试号：固定打对方最大生命 30%
+        if (GOD && act.k !== 4 && (d > 0 || act.f === 1)) { d = m.hp * (BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT) / 100; if (act.bd) act.bd.push([`测试号固定伤害（对方生命 ${BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT}%）`, Math.round(d)]); if (act.f === 1) act.f = 0; }   // 测试号：固定打对方最大生命 30%
         const mhpBefore = mhp;
         mhp -= d; dealt += d;
         if (mhp <= 0 && php > 0 && cnt.mob.yt < pMob.ytT && ch(pMob.yt)) { dealt -= 1 - mhp; mhp = 1; cnt.mob.yt++; act.x = (act.x || 0) | 16; }   // 对方御天保命

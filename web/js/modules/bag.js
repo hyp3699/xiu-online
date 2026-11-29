@@ -121,7 +121,7 @@ G.module({
     MAILBOX_MAX: 300,   // 传音最多几件
     mailboxDue(it) { return this.MAILBOX_DAYS > 0 ? (it && it.at || 0) + this.MAILBOX_DAYS * 86400000 : Infinity; },
     mailboxList() { return Array.isArray(this.s.mailbox) ? this.s.mailbox : (this.s.mailbox = []); },
-    // 清掉已过期（暂存满 30 天）的条目，返回清掉数；只在确实有过期项时才遍历
+    // 清掉已过期（暂存满 MAILBOX_DAYS 天；0 = 无期限，只按 MAILBOX_MAX 件数清最早的）的条目，返回清掉数
     mailboxPrune(now) {
       const list = this.mailboxList(); if (!list.length) return 0;
       now = now || this.now(); let n = 0;
@@ -130,7 +130,7 @@ G.module({
       if (n && !this.silent) this.log(this.MAILBOX_DAYS > 0 ? `传音里 ${n} 件物品超过 ${this.MAILBOX_DAYS} 天未领，已自动清除。` : `传音超过 ${this.MAILBOX_MAX} 件，最早的 ${n} 件已清除。`, "sys");
       return n;
     },
-    // 自动产出进传音：同来源同物品、还没领也没过期的合并成一件（数量相加、重新计 30 天）
+    // 自动产出进传音：同来源同物品、还没领也没过期的合并成一件（数量相加、重新计时）
     mailMerge(it, src) {
       if (!it || !(it.n > 0)) return; const now = this.now(), key = x => [x.t, x.k, x.name, x.g, x.ft, x.type].join("|"), kk = key(it);
       const e = this.mailboxList().find(x => x && x.src === src && x.it && key(x.it) === kk && now < this.mailboxDue(x));

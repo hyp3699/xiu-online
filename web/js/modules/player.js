@@ -33,7 +33,7 @@ G.module({
     const R = this.regen(false);   // 平时恢复：每 10 秒 % 上限
     if (s.hp < st.hp) s.hp = Math.min(st.hp, s.hp + st.hp * R.hp / 100);
     if (s.mana < st.mana) s.mana = Math.min(st.mana, s.mana + st.mana * R.mana / 100);
-    if (Array.isArray(s.mailbox) && s.mailbox.length && this.mailboxPrune) this.mailboxPrune();   // 传音 30 天到期清理
+    if (Array.isArray(s.mailbox) && s.mailbox.length && this.mailboxPrune) this.mailboxPrune();   // 传音清理（MAILBOX_DAYS 0 = 无期限，只按件数上限）
     this.realmRwCheck();   // 境界奖励（含以前没发的补发）
     this.yearRwCheck();    // 修炼年数奖励
     if (!s.oriSs && this.oriSsFix) this.oriSsFix();   // 出身「残魂附体」神识强度

@@ -695,9 +695,9 @@ G.module({
       if (kind === "eq" && !DATA.forgeSlots.includes(sub)) return; if (kind === "ring" && !DATA.ringOK(sub)) return; if (!["eq", "ring", "fu"].includes(kind)) return;   // 空间石 11、12 阶已去掉（2026-11-28）
       const st = this.ysBpState(kind, g, sub); if (st) return this.log(st === 1 ? "已学会。" : "已在背包或学习中。", "sys");
       const c = this.ysBpCost(g, ysId); if (this.ysFav(ysId) < c) return this.log(`好感度不足，需要 ${U.fmt(c)}。`, "sys");
-      if (kind === "eq" || kind === "ss") {
+      if (kind === "eq") {
         const key = this.forgeKey(kind, g, sub); if (!this.lqCan("forge", key)) return;
-        this.ysFavPay(ysId, c); this.lqAdd("forge", { key, k: "forge", ms: (kind === "eq" ? CFG.forge.equip : CFG.forge.stone).learnTime[g] * 60000 });
+        this.ysFavPay(ysId, c); this.lqAdd("forge", { key, k: "forge", ms: CFG.forge.equip.learnTime[g] * 60000 });
         this.log(`好感度 −${U.fmt(c)}，开始学习${this.forgeKeyName(key)}。`, "good");
       } else {
         const it = kind === "ring" ? { t: "rbp", r: sub, g } : { t: "bp", kind: "qi", g };
@@ -1208,9 +1208,9 @@ G.sectForgeView = function () {
   // N 星宗门显示一阶~N 阶图谱
   for (let g = 0; g < Math.min(star, DATA.DAN_JIE_N); g++) {
   const line = (kind, sl, name, tag, desc) => {
-    const key = this.forgeKey(kind, g, sl), has = s.forgeKnown.includes(key), C = kind === "eq" ? CFG.forge.equip : CFG.forge.stone, c = C.learnCost[g];
+    const key = this.forgeKey(kind, g, sl), has = s.forgeKnown.includes(key), L = this.forgeLearnOf(kind, g), c = L.c;
     const img = kind === "ss" ? DATA.iconImg("ss") : DATA.iconImg(sl === "fabao" ? "fbs0_0" : "eq_" + sl);
-    return [has, `<div class="line"><div>${kind === "eq" ? DATA.eqTierIco(img, g) : DATA.li(img)}${name}<span class="tag">${tag}</span><small>${kind === "ss" ? desc + "<br>" : ""}${U.fmt(c)} 贡献 · 学习 ${U.dur(C.learnTime[g] * 60)}</small></div>
+    return [has, `<div class="line"><div>${kind === "eq" ? DATA.eqTierIco(img, g) : DATA.li(img)}${name}<span class="tag">${tag}</span><small>${kind === "ss" ? desc + "<br>" : ""}${U.fmt(c)} 贡献 · 学习 ${U.dur(L.min * 60)}</small></div>
       ${has ? `<button class="sm" disabled>已学会</button>` : this.lqBtn("forge", key, `G.learnForge('${kind}',${g}${sl ? `,'${sl}'` : ""})`, s.contrib < c)}</div>`];
   };
   cards.push({ head: `<h3>${DATA.nmPick(CFG.names.sectHall, "forge", "炼器室")} · ${DATA.XING[g]}图谱</h3>`, rows:
