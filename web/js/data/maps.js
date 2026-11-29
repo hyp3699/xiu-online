@@ -107,6 +107,8 @@ DATA.mapPool = a => {
   return o;
 };
 DATA.mapReq = a => { const v = (CFG.monster.MAP_REALM || [])[a]; return v === undefined ? a : v; }; // 该地图需要的境界
+// 进地图的境界限制：凡界地图不限境界（2026-11-29 用户定），其他界按 mapReq；mapReq 仍用于排序、怪物等
+DATA.mapLockReq = a => ((DATA.maps[a] || {}).w || "fan") === "fan" ? -1 : DATA.mapReq(a);
 // 凡界地图会掉的全部药材、矿石名字（坊市只卖这些）
 DATA.fanMats = () => {
   const set = new Set();

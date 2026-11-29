@@ -58,11 +58,11 @@ G.module({
     },
     // 一个域的图片格子（历练 / 探索按钮）；出窍不在这里开：统一用六界图左上「元婴出窍」（openRunList）
     rgTile(sel, r, cls, spot) {   // spot：凡界整图上的一块（不放域图片，整块可点进格子图）
-      const s = this.s, map = DATA.maps[sel], lock = !this.realmOK(DATA.mapReq(sel)), unl = this.mapUnlocked(sel), tile = true, d = DATA.regionDirs[r];
+      const s = this.s, map = DATA.maps[sel], lock = !this.realmOK(DATA.mapLockReq(sel)), unl = this.mapUnlocked(sel), tile = true, d = DATA.regionDirs[r];
       const RG = ["dong", "xi", "nan", "bei"];   // 东西南北四域图 img/map/rg_*.webp
       {
         const ok = this.isTrained(sel, r), x = s.explore && s.explore.map === sel && (s.explore.reg || 0) === r ? s.explore : null, q = s.cq && s.cq.map === sel && (s.cq.reg || 0) === r ? s.cq : null;
-        const btns = lock ? `<button class="sm" disabled>需${DATA.realmLabel(DATA.mapReq(sel))}</button>` : !unl || !this.regionOpen(sel, r) ? `<button class="sm" disabled>未开启</button>` : `<div><button class="sm ${x && x.once ? "on" : ""}" onclick="G.toggleExplore(${sel},${r},true)">${x && x.once ? "停止" : "历练"}</button>
+        const btns = lock ? `<button class="sm" disabled>需${DATA.realmLabel(DATA.mapLockReq(sel))}</button>` : !unl || !this.regionOpen(sel, r) ? `<button class="sm" disabled>未开启</button>` : `<div><button class="sm ${x && x.once ? "on" : ""}" onclick="G.toggleExplore(${sel},${r},true)">${x && x.once ? "停止" : "历练"}</button>
               <button class="sm ${x && !x.once ? "on" : ""}" onclick="G.toggleExplore(${sel},${r})" ${ok ? "" : "disabled"}>${x && !x.once ? "停止" : "探索"}</button></div>`;
         const info = `${ok ? "已通过历练" : "未历练"}${q ? " · 出窍中" : ""}`;   // 不显示首领名
         const gk = this.gridOpen(sel, r) ? ` class="rg-go" onclick="G.openGrid(${sel},${r})"` : "";   // 点区域图进地图格子（独立玩法）
@@ -82,7 +82,7 @@ G.module({
     gridJie(r) { return r >= DATA.regionCount; },   // 神界界格子：用小世界令牌走，不算每日游历次数、没有快速游历和已获机缘
     gridDaily() { const d = this.gridCfg().DAILY; return d === undefined ? 30 : d; },
     gridOpen(a, r) { if (r >= DATA.regionCount) return !!DATA.maps[a] && DATA.maps[a].w === "shen" && r < DATA.regionCount + 8 && this.gridOpen(a, (r - DATA.regionCount) >> 1);   // 神界每域 2 界（shenjie.js sjGr）：本域开了就能进
-      return !!DATA.maps[a] && r >= 0 && r < DATA.regionCount && this.realmOK(DATA.mapReq(a)) && this.mapUnlocked(a) && this.regionOpen(a, r); },
+      return !!DATA.maps[a] && r >= 0 && r < DATA.regionCount && this.realmOK(DATA.mapLockReq(a)) && this.mapUnlocked(a) && this.regionOpen(a, r); },
     gridName(a, r) { return r >= DATA.regionCount && this.sjGrName ? this.sjGrName(a, r) : DATA.regionName(a, r); },   // 神界界格子名
     gridToday() {
       const s = this.s, day = this.bjDay();
@@ -1051,7 +1051,7 @@ G.module({
       const s = this.s, cq = k === "cq", hid = this.runHidden(k), rows = [];
       DATA.worlds.forEach(w => { if (!this.worldOpen(w.id)) return;
         (DATA.worldMapIdx[w.id] || []).slice().sort((a, b) => DATA.mapReq(a) - DATA.mapReq(b) || a - b).forEach(a => {
-          if (!this.realmOK(DATA.mapReq(a)) || !this.mapUnlocked(a)) return;
+          if (!this.realmOK(DATA.mapLockReq(a)) || !this.mapUnlocked(a)) return;
           const m = DATA.maps[a];
           DATA.regionDirs.forEach((d, r) => { if (!this.regionOpen(a, r) || !this.isTrained(a, r)) return;
             const run = cq ? s.cq && s.cq.map === a && (s.cq.reg || 0) === r : s.explore && !s.explore.once && s.explore.mj === undefined && s.explore.map === a && (s.explore.reg || 0) === r;
@@ -1076,7 +1076,7 @@ G.module({
       if (o.map) { const a = (DATA.worldMapIdx[o.map[0]] || [])[o.map[1] - 1]; if (a === undefined || !this.isTrained(a, 3)) return false; }
       return true;
     },
-    mapOpen(a) { return this.worldOpen(DATA.maps[a].w || "fan") && this.realmOK(DATA.mapReq(a)) && this.mapUnlocked(a); },
+    mapOpen(a) { return this.worldOpen(DATA.maps[a].w || "fan") && this.realmOK(DATA.mapLockReq(a)) && this.mapUnlocked(a); },
     // 同一界上一张地图（按境界从低到高）北域通关后才开启下一张
     mapPrev(a) {
       const idx = (DATA.worldMapIdx[DATA.maps[a].w || "fan"] || []).slice().sort((x, y) => DATA.mapReq(x) - DATA.mapReq(y) || x - y), i = idx.indexOf(a);
@@ -2986,8 +2986,8 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       const fan = wid === "fan";
       const rows = idx.map((a, i) => {
         const m = DATA.maps[a], img = fan ? "fan" + Math.min(8, i) : wid + (i % 3), flip = !fan && Math.floor(i / 3) % 2;
-        const lockR = !this.realmOK(DATA.mapReq(a)), lockU = !lockR && !this.mapUnlocked(a), run = ex === a;
-        const sub = lockR ? "需" + DATA.realmLabel(DATA.mapReq(a)) : lockU ? "未开启" : run ? "探索中" : "";   // 不显示「第几重」
+        const lockR = !this.realmOK(DATA.mapLockReq(a)), lockU = !lockR && !this.mapUnlocked(a), run = ex === a;
+        const sub = lockR ? "需" + DATA.realmLabel(DATA.mapLockReq(a)) : lockU ? "未开启" : run ? "探索中" : "";   // 不显示「第几重」
         return `<div class="wsi ${i % 2 ? "r" : "l"}${lockR || lockU ? " lock" : ""}${run ? " cur" : ""}" onclick="G.setMapSel(${a})">
           <img src="img/map/is_${img}.webp" alt=""${this.isWH(img)}${flip ? ` style="transform:scaleX(-1)"` : ""}><div class="wsn"><b style="height:${[...m.name].length * 1.45 + 1.2}em">${m.name}</b>${sub ? `<small>${sub}</small>` : ""}</div></div>`; });
       const mj = fan ? (n => `<div class="wsi ${idx.length % 2 ? "r" : "l"}${ex === "mj" ? " cur" : ""}" onclick="G.setMapSel('mj')"><img src="img/map/is_mj.webp" alt=""><div class="wsn"><b style="height:${[...this.mjLabel("mj")].length * 1.45 + 1.2}em">${this.mjLabel("mj")}</b><small>${ex === "mj" ? "探索中" : n ? `已发现 ${n} 处` : "未发现"}</small></div></div>`)(this.mjState().found.length) : "";
