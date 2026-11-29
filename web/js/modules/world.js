@@ -1611,17 +1611,18 @@ G.module({
         jcTry(0); jcTry(1);
         // 连星秘法：这回合有几率再出手一次（[10] 标记 8）
         const meX = lx => { txGo = false; me(lx); for (let n = 0; txGo && mhp > 0 && php > 0 && n < 20; n++) { txGo = false; me(lx, true); } };   // 通玄：本命法宝不占回合就再出手
-        const meT = () => { if (meStun > 0) { meStun--; act = { k: 4, f: 0 }; rec(0, 0); return; }   // 被怪物神通眩晕：这次不能出手
-          meX(); if (mhp > 0 && php > 0 && Math.random() * 100 < lxMe) meX(true); };
-        const himT = () => {
-          him(); if (act.k === 0 && mhp > 0 && php > 0 && tf("lianji") && ch(TL.LIANJI || 0)) him(false, true);   // 天赋连击：普通攻击后再普通攻击一次
+        // ex = 速度额外出手：不触发连星秘法、连击（2026-11-29 用户定）
+        const meT = ex => { if (meStun > 0) { meStun--; act = { k: 4, f: 0 }; rec(0, 0); return; }   // 被怪物神通眩晕：这次不能出手
+          meX(); if (!ex && mhp > 0 && php > 0 && Math.random() * 100 < lxMe) meX(true); };
+        const himT = ex => {
+          him(); if (ex) return; if (act.k === 0 && mhp > 0 && php > 0 && tf("lianji") && ch(TL.LIANJI || 0)) him(false, true);   // 天赋连击：普通攻击后再普通攻击一次
           if (act.k !== 4 && mhp > 0 && php > 0 && Math.random() * 100 < lxMob) him(true);
         };
         // 速度多次出手（2026-11-29 用户定）：快的一方比慢的每多快 SPEED_EXTRA_STEP 倍（(快 − 慢) ÷ 慢），这回合额外出手一次；先手照旧，额外的几次在慢的一方出手之后
         const vMe = st.speed * spMe, vMob = mE().speed * spMob, XS_ = BT.SPEED_EXTRA_STEP || 0, XM = BT.SPEED_EXTRA_MAX || 0;
         const xN = (f, w) => { if (!(XS_ > 0) || !(w > 0) || f <= w) return 0; const n = Math.floor((f - w) / (w * XS_) + 1e-9); return XM > 0 ? Math.min(XM, n) : n; };
-        if (vMe >= vMob) { meT(); if (mhp > 0) himT(); for (let n = xN(vMe, vMob); n > 0 && mhp > 0 && php > 0; n--) meT(); }   // 每回合按当前速度定先手（鼎会降低对方速度）
-        else { himT(); if (php > 0) meT(); for (let n = xN(vMob, vMe); n > 0 && mhp > 0 && php > 0; n--) himT(); }
+        if (vMe >= vMob) { meT(); if (mhp > 0) himT(); for (let n = xN(vMe, vMob); n > 0 && mhp > 0 && php > 0; n--) meT(true); }   // 每回合按当前速度定先手（鼎会降低对方速度）
+        else { himT(); if (php > 0) meT(); for (let n = xN(vMob, vMe); n > 0 && mhp > 0 && php > 0; n--) himT(true); }
         if (m.deb && --m.deb.left <= 0) m.deb = null;
         for (const k in mD) if (--mD[k].left <= 0) delete mD[k];   // 神通减益 / 增益到期
         let chg = 0; for (const k in meB) if (--meB[k].left <= 0) { delete meB[k]; chg = 1; } for (const k in pD) if (--pD[k].left <= 0) { delete pD[k]; chg = 1; } if (chg) applyMe();
