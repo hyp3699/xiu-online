@@ -37,6 +37,9 @@ CFG.battle = {
   FABAO_HIT_ADD: 10,   // 法宝命中率额外 +%（同上）
   // 境界命中（2026-11-28 用户定）：出手方比对方每低 1 层 −HIT_LAYER_SUB%，每低 1 个大境界再 −HIT_REALM_SUB%；比对方高不加。先扣再限制在 HIT_MIN 以上
   HIT_LAYER_SUB: 1, HIT_REALM_SUB: 5,
+  // 速度多次出手（2026-11-29 用户定）：快的一方每比对方快 SPEED_EXTRA_STEP 倍（(快 − 慢) ÷ 慢），每回合额外出手一次；例：100 对 220 → 2 次，100 对 340 → 3 次
+  SPEED_EXTRA_STEP: 1.2,   // 0 = 关闭
+  SPEED_EXTRA_MAX: 0,      // 每回合最多额外几次，0 = 不限
   SPEED_RAND: [95, 105],   // 每场人物速度 × 随机[最小, 最大]%，速度高者先手（怪物不随机）
 };
 
