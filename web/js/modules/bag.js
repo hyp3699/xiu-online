@@ -777,7 +777,7 @@ G.module({
         h += `<p>${DATA.cropName(it.g)}的种子。洞府灵药园每种一季（含自动续种）消耗 ${this.plantSeedN ? this.plantSeedN() : 1} 颗。</p><div class="btns">${sell}</div>`;
       } else if (it.t === "sm") {
         const ysv = /^ysd[1-5]$/.test(it.k) ? +it.k.slice(3) - 1 : -1;   // 延寿丹：服用按钮（sect.js eatYsd）
-        h += `<p>${(CFG.mijing.items[it.k] || {}).desc || ""}${ysv >= 0 ? `<br>已服用 ${this.syAteN(ysv)}/${this.syPillMax()}` : ""}</p>${it.k === "zq" && this.zqTxt ? `<p class="c-green">${this.zqTxt(it.ft || 0)}</p>` : ""}<div class="btns">${ysv >= 0 ? `<button class="primary" onclick="G.eatYsd(${i})" ${!this.syOn() || this.syAteN(ysv) >= this.syPillMax() ? "disabled" : ""}>服用</button>` : ""}${sell}</div>`;
+        h += `<p>${(CFG.mijing.items[it.k] || {}).desc || ""}${it.k === "jx" ? this.jxMergeTxt(it) : ""}${ysv >= 0 ? `<br>已服用 ${this.syAteN(ysv)}/${this.syPillMax()}` : ""}</p>${it.k === "zq" && this.zqTxt ? `<p class="c-green">${this.zqTxt(it.ft || 0)}</p>` : ""}<div class="btns">${it.k === "jx" ? this.jxMergeBtns(i, it) : ""}${ysv >= 0 ? `<button class="primary" onclick="G.eatYsd(${i})" ${!this.syOn() || this.syAteN(ysv) >= this.syPillMax() ? "disabled" : ""}>服用</button>` : ""}${sell}</div>`;
       } else if (it.t === "book") {
         const B = CFG.start.book, has = this.hasGongfa(DATA.START_GF);
         h += `<p>秘诀 · 修炼速度每层 +${U.num(B.SPEED)} · 共 ${B.MAX} 层${has ? "<br><span class='q5'>已学会。</span>" : ""}</p>
@@ -861,6 +861,21 @@ G.module({
     /* ---------- 秘境专用材料：空间晶核 kj、养神露 lu、耀石 ys（ft = 属性序号 0~5；-1 = 任意一种） ---------- */
     ysFor(e) { return e && e.slot === "fabao" ? DATA.elIdx(e.el) : -1; },   // 强化 / 炼制用哪种耀石
     smIs(k, ft) { return x => x && x.t === "sm" && x.k === k && (!DATA.SM_GRADED.includes(k) || (x.ft || 0) === (ft || 0)); },
+    // 精血合成（config/drops.js JX.MERGE）：同一首领 N 个低一品 + 灵石 → 1 个高一品；times = 合成几次（"all" = 能合多少合多少）
+    jxMergeOf(ft) { const q = (ft || 0) % 4, M = (((CFG.drop || {}).JX || {}).MERGE || [])[q]; return q < 3 && M ? { n: +M[0] || 4, stone: +M[1] || 0, to: ft + 1 } : null; },
+    jxMergeMax(ft) { const M = this.jxMergeOf(ft); if (!M) return 0; return Math.floor(Math.min(this.smCount("jx", ft) / M.n, M.stone > 0 ? this.s.stone / M.stone : Infinity)); },
+    jxMergeTxt(it) { const M = this.jxMergeOf(it.ft); return M ? `<br>${M.n} 个 + ${U.fmt(M.stone)} 灵石合成 1 个${DATA.smName("jx", M.to)}` : ""; },
+    jxMergeBtns(i, it) { const M = this.jxMergeOf(it.ft); if (!M) return ""; const mx = this.jxMergeMax(it.ft);
+      return `<button class="primary" onclick="G.jxMerge(${it.ft},1)" ${mx >= 1 ? "" : "disabled"}>合成1个</button><button onclick="G.jxMerge(${it.ft},'all')" ${mx >= 2 ? "" : "disabled"}>全部合成${mx >= 2 ? `<br><small>${mx} 个</small>` : ""}</button>`; },
+    jxMerge(ft, times) {
+      ft = Math.floor(+ft); const M = this.jxMergeOf(ft); if (!M || !(ft >= 0 && ft < DATA.jxSp.length * 4)) return;
+      const mx = this.jxMergeMax(ft), n = times === "all" ? mx : Math.min(mx, Math.max(1, Math.floor(+times) || 1));
+      if (n < 1) return this.log(this.smCount("jx", ft) < M.n ? `${DATA.smName("jx", ft)}不足 ${M.n} 个。` : `灵石不足，合成需要 ${U.fmt(M.stone)}。`, "sys");
+      if (!this.takeSm("jx", M.n * n, ft)) return;
+      this.s.stone -= M.stone * n; this.addSm("jx", n, M.to);
+      this.log(`消耗${DATA.smName("jx", ft)}×${M.n * n}、灵石 ${U.fmt(M.stone * n)}，合成${DATA.smName("jx", M.to)}×${n}。`, "good");
+      this.closeModal && this.closeModal(); this.dirty(); this.after();
+    },
     smCount(k, ft) {
       if (k === "ys" && ft < 0) return this.bagNum(x => x.t === "sm" && x.k === "ys");
       return this.bagNum(this.smIs(k, ft));

@@ -80,7 +80,7 @@ if (!CFG.mijing.items.ly) CFG.mijing.items.ly = { name: "灵元", names: ["金�
 (() => { const Q = DATA.JX_Q = ["黄品", "玄品", "地品", "天品"], sp = DATA.jxSp = [], ix = DATA.jxIdx = {}, S = ((CFG.drop || {}).JX || {}).SELL || [0, 0, 0, 0];
   DATA.maps.forEach(m => { if (m.boss) sp.push(m.boss); }); ((CFG.mijing || {}).list || []).forEach(d => { if (d.bossName) sp.push(d.bossName); });
   sp.forEach((n, i) => { if (!(n in ix)) ix[n] = i; });
-  CFG.mijing.items.jx = { name: "精血", names: sp.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败普通地图的怪物偶尔得到的本源精血。" }; })();
+  CFG.mijing.items.jx = { name: "精血", names: sp.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败地图首领或秘境首领偶尔得到的本源精血，可在经脉光点中吸收炼化。" }; })();
 DATA.jxOf = name => DATA.jxIdx[String(name || "")];   // 首领名 → 精血种类序号（不是这 59 个首领 → undefined）
 DATA.SM_GRADED = ["ys", "lj", "lz", "ly", "zq", "jx"];
 // 等比数列：第 i 次（0 起，共 n 次）= first × (last / first)^(i / (n − 1))，每次涨的倍率相同（道童、灵根升级用）
