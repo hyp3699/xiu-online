@@ -106,6 +106,7 @@ G.module({
       const elKey = ck === "天将" ? `tj:${a}` : ck === "界主" ? `jz:${a}` : seat !== undefined ? `xj:${a}:${seat}` : "", b = DATA.mobRoll(tu, DATA.mobCrit(ck)), wn = DATA.mobWn(a), v = (x, k) => x * DATA.mobRnd(k, wn, ck, a);
       const m = this.addMagic({ name, a, mapA: a, img: this.npcImg(`${ck}${a}_${name}`, ck === "天将" ? "rn" : "rx"), glow: ck !== "天将", elKey, Lm: DATA.region(a, 3).L, kind: "boss", boss: true,
         hp: v(b.hp, "hp"), atk: v(b.atk, "atk"), def: v(b.def, "def"), speed: v(b.speed, "speed"), hit: v(b.hit, "hit"), dodge: v(b.dodge, "dodge"), mana: v(b.mana, "mana"), res: b.resEl || b.res, manaBr: b.manaBr, L: b.L, crit: b.crit, stl: this.xjStl(a, b.stl, ck, seat) }, ck);
+      m.rdK = /界主/.test(ck) ? "界主" : /星君|天尊/.test(ck) ? "星君" : "天将";   // 境界伤害种类（config/battle.js REALM_KIND）
       if (!m.mf) m.mf = this.rollMf(this.mobRandCfg(ck));   // 秘法：一般已按存档定死（mobElInit），没有键时按 config/battle.js MOB_RAND 随机
       return m;
     },

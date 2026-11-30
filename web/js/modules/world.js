@@ -1218,6 +1218,8 @@ G.module({
       const spells = s.spellSlots.slice(0, this.slotCount()).filter(Boolean).map(id => DATA.spellInfo(id, s.gongfa[id])).filter(Boolean);
       let act = null;   // act：这一下出手的方式 { k: 0 普通攻击 / 1 法术 / 2 法宝, sp 法术名序号, f: 0 命中 / 1 被闪避 / 2 暴击 }
       const BT = CFG.battle, myL = s.mortal ? 0 : s.L, mL = m.L === undefined ? myL : m.L, MIN = A => A === st ? DATA.minDmg(myL, mL) : DATA.minDmg(A.L === undefined ? myL : A.L, myL), rnd = () => BT.RAND_MIN + Math.random() * (BT.RAND_MAX - BT.RAND_MIN);
+      // 境界伤害 / 境界压制按对手种类调整（config/battle.js REALM_KIND，% ；2026-11-30 用户定）：普通 50、精英 75、首领 100、天将 100、星君 125、界主 150
+      const rkN = m.rdK || (m.boss ? "首领" : m.elite ? "精英" : "普通"), RK = Math.max(0, +(((BT.REALM_KIND || {})[rkN]) ?? 100)) / 100, rkT = RK !== 1 ? `，${rkN} ×${U.num(RK * 100)}%` : "";
       // 某系抗性 = 防御 × RES_RATE + 该系抗性 × RES_EL_RATE（config/battle.js，sub 公式用）
       const RR = BT.RES_RATE === undefined ? BT.DEF_RATE : BT.RES_RATE, ER = BT.RES_EL_RATE === undefined ? 1 : BT.RES_EL_RATE, resOf = (D, el) => D.def * RR + ((D.res || {})[el] || 0) * ER;
       // 伤害减免（config/battle.js FORMULA）：ratio 按比例，sub 直接相减；L = 攻击方层序
@@ -1520,10 +1522,10 @@ G.module({
         if (txF) act.x = (act.x || 0) | 4096;   // 通玄：上一下本命法宝没占回合
         b0 = d; d = after(d, pMe, php, st.hp, meJc, mobJc); if ((act.x || 0) & 128) bdC("被金蝉挡下", b0, d);
         // 境界压制：人物比怪物低时，人物每次命中减（低几层 × LOW_DMG + 低几个大境界 × LOW_BIG_DMG），在怪物护盾前算，最低 0
-        if (act.k < 3 && act.f !== 1 && d > 0 && mL > myL && (BT.LOW_DMG || BT.LOW_BIG_DMG || BT.LOW_PCT || BT.LOW_BIG_PCT)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS), lp = (mL - myL) * (BT.LOW_PCT || 0), bp = rd > 0 ? rd * (BT.LOW_BIG_PCT || 0) : 0;
+        if (act.k < 3 && act.f !== 1 && d > 0 && mL > myL && (BT.LOW_DMG || BT.LOW_BIG_DMG || BT.LOW_PCT || BT.LOW_BIG_PCT)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS), lp = (mL - myL) * (BT.LOW_PCT || 0) * RK, bp = rd > 0 ? rd * (BT.LOW_BIG_PCT || 0) * RK : 0;
           b0 = d; d = d * Math.max(0, 1 - (lp + bp) / 100);   // 境界压制百分比：先乘（低几层 × LOW_PCT% + 低几个大境界 × LOW_BIG_PCT%），再减点数（2026-11-29 用户定）
-          if (BDON && act.bd && (lp || bp)) { const R0 = []; bdAdd(R0, b0, [[`境界压制（低 ${mL - myL} 层）`, 1 - lp / 100], [`境界压制（低 ${rd} 个大境界）`, 1 - bp / 100]]); if (R0.length) R0[R0.length - 1][1] = Math.round(d); act.bd.push(...R0); }
-          b0 = d; d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) : 0)); bdC(`境界压制点数（低 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}）−`, b0, d); }
+          if (BDON && act.bd && (lp || bp)) { const R0 = []; bdAdd(R0, b0, [[`境界压制（低 ${mL - myL} 层${rkT}）`, 1 - lp / 100], [`境界压制（低 ${rd} 个大境界）`, 1 - bp / 100]]); if (R0.length) R0[R0.length - 1][1] = Math.round(d); act.bd.push(...R0); }
+          b0 = d; d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) * RK - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) * RK : 0)); bdC(`境界压制点数（低 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}${rkT}）−`, b0, d); }
         // 灵果属性伤害（2026-11-30 用户定）：在境界压制之后直接加该系点数，之后才是怪物护盾
         if (lgMe && act.k < 3 && act.f !== 1 && !((act.x || 0) & 640)) {   /* 命中就加，压制压到 0 也加 */ const v = lgD(lgMe); if (v) { b0 = d; d += v; bdC("灵果属性伤害 +", b0, d); } }
         if (pj && act.k < 3 && act.f !== 1 && !(act.x & 640)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下 / 吸收化解时不显示（和镇魂的 640 检查一致）
@@ -1563,9 +1565,9 @@ G.module({
         if (pj && act.f !== 1 && !(act.x & 128)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下时不显示（和镇魂的 128 检查一致）
         // 境界伤害：（层数项 每比人物高 1 层 REALM_DMG + 大境界项 每比人物高 1 个大境界 REALM_BIG_DMG）× 怪物大境界序号（从 1 起，用户定）；不吃加成，无视防御、抗性；之后和正常伤害一样过护盾；人物打怪物没有
         if (act.f !== 1 && !((act.x || 0) & 128) && mL > myL && (BT.REALM_DMG || BT.REALM_BIG_DMG || BT.REALM_PCT || BT.REALM_BIG_PCT)) { const rd = Math.floor(mL / DATA.LAYERS) - Math.floor(myL / DATA.LAYERS);
-          const rp = (mL - myL) * (BT.REALM_PCT || 0) + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) : 0); b0 = d;
-          d = Math.floor(Math.max(0, d) * (1 + rp / 100)); if (BDON && act.bd && rp) { const R0 = []; bdAdd(R0, b0, [[`境界伤害（高 ${mL - myL} 层）`, 1 + (mL - myL) * (BT.REALM_PCT || 0) / 100], [`境界伤害（高 ${rd} 个大境界）`, 1 + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) : 0) / 100]]); if (R0.length) R0[R0.length - 1][1] = d; act.bd.push(...R0); } b0 = d;   // 境界百分比伤害：本次伤害 × (1 + 高几层 × REALM_PCT% + 高几个大境界 × REALM_BIG_PCT%)，先乘再加点数（2026-11-29 用户定）
-          d += ((mL - myL) * (BT.REALM_DMG || 0) + (rd > 0 ? rd * (BT.REALM_BIG_DMG || 0) : 0)) * (Math.floor(mL / DATA.LAYERS) + 1); bdC(`境界伤害点数（× 怪物大境界序号 ${Math.floor(mL / DATA.LAYERS) + 1}）+`, b0, d); }
+          const rp = (mL - myL) * (BT.REALM_PCT || 0) * RK + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) * RK : 0); b0 = d;
+          d = Math.floor(Math.max(0, d) * (1 + rp / 100)); if (BDON && act.bd && rp) { const R0 = []; bdAdd(R0, b0, [[`境界伤害（高 ${mL - myL} 层${rkT}）`, 1 + (mL - myL) * (BT.REALM_PCT || 0) * RK / 100], [`境界伤害（高 ${rd} 个大境界）`, 1 + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) * RK : 0) / 100]]); if (R0.length) R0[R0.length - 1][1] = d; act.bd.push(...R0); } b0 = d;   // 境界百分比伤害：本次伤害 × (1 + 高几层 × REALM_PCT% + 高几个大境界 × REALM_BIG_PCT%)，先乘再加点数（2026-11-29 用户定）
+          d += ((mL - myL) * (BT.REALM_DMG || 0) * RK + (rd > 0 ? rd * (BT.REALM_BIG_DMG || 0) * RK : 0)) * (Math.floor(mL / DATA.LAYERS) + 1); bdC(`境界伤害点数（× 怪物大境界序号 ${Math.floor(mL / DATA.LAYERS) + 1}${rkT}）+`, b0, d); }
         // 灵果减伤（2026-11-30 用户定）：在保底、境界伤害之后直接减该系点数，最低 0；之后才是主动阵法、护盾
         if (zfEl && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = lgDr[zfEl && zfEl.id || zfEl] || 0; if (r) { b0 = d; d = Math.max(0, d - r); bdC("灵果减伤 −", b0, d); } }
         if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); b0 = d; d = r > 0 ? Math.max(1, d - r) : d - r; bdC("主动阵法 −", b0, d); }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
