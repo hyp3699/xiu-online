@@ -90,7 +90,7 @@ G.module({
     // 汇总装备加成
     eqRedTotal() { let t = 0; for (const e of Object.values(this.s.equip || {})) t += DATA.eqRed(e); return t; },   // 穿戴的装备 + 戒指「减少伤害」合计
     equipTotal() {
-      const add = { atk: 0, hp: 0, def: 0, mana: 0, crit: 0, hit: 0, dodge: 0, speed: 0 };
+      const add = { atk: 0, hp: 0, def: 0, mana: 0, crit: 0, hit: 0, dodge: 0, speed: 0, res_jin: 0, res_mu: 0, res_shui: 0, res_huo: 0, res_tu: 0, res_lei: 0 };   // res_* = 装备附加六系抗性
       const all = [...Object.values(this.s.equip), ...this.s.fabao.slice(0, this.slotCount()), this.bmEq ? this.bmEq() : null]; // 装备 + 法宝 + 本命法宝
       for (const e of all) if (e) {
         const st = this.equipStats(e);
@@ -187,6 +187,7 @@ G.module({
       const zp = this.sjPct ? this.sjPct() : {};   // 神界真意：百分比，只乘修为突破 + 肉身突破的属性（shenjie.js）
       for (const k of ["hp", "atk", "def", "mana"]) if (zp[k]) out[k] += (R(k) + (bd[k] || 0)) * zp[k] / 100;
       for (const e of DATA.elements) { const p = zp["res_" + e.id]; if (p) out.res[e.id] += (R("res") + (L < 0 ? 0 : this.brRand("xw", "res:" + e.id)) + (bd.res || 0) + ((bd.resEl || {})[e.id] || 0)) * p / 100; }
+      for (const e of DATA.elements) out.res[e.id] += eq["res_" + e.id] || 0;   // 装备 / 戒指附加抗性
       return out;
     },
   },

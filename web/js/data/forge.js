@@ -25,7 +25,7 @@ DATA.forgeNames = {
 // 名字在 config/names.js 的 forge（上面是原名，读档对照用）
 DATA.NM_DEF.forge = JSON.parse(JSON.stringify(DATA.forgeNames));
 for (const k in DATA.forgeNames) DATA.forgeNames[k] = DATA.nmArr((CFG.names.forge || {})[k], DATA.forgeNames[k]);
-DATA.attrNames = { hp: "生命", atk: "攻击", def: "防御", mana: "法力", speed: "速度", hit: "命中", dodge: "闪避", crit: "暴击%" };
+DATA.attrNames = { hp: "生命", atk: "攻击", def: "防御", mana: "法力", speed: "速度", hit: "命中", dodge: "闪避", crit: "暴击%", res_jin: "金抗", res_mu: "木抗", res_shui: "水抗", res_huo: "火抗", res_tu: "土抗", res_lei: "雷抗" };
 for (const k in DATA.attrNames) DATA.attrNames[k] = DATA.nmPick(CFG.names.attr, k, DATA.attrNames[k]);
 DATA.COLOR_Q = [0, 1, 3, 4];                                // 颜色 → 品质样式（白 绿 紫 金）
 
@@ -159,13 +159,19 @@ DATA.eqEnhStats = e => { const o = {}; if (!e || !e.attrs || e.slot === "fabao" 
 DATA._eqRef = {};
 DATA.eqRef = g => DATA._eqRef[g] || (DATA._eqRef[g] = (() => { const r = (_FG.attr.REF || [])[g] || [2 * g + 1, 10]; return DATA.mobStats([r[0], r[1], 0, [1, 0, 0], [2, 0, 0], [3, 0, 0], 1]); })());
 DATA.eqPctOK = a => a.k !== "crit";
+DATA.eqRefK = (g, k) => { const R = DATA.eqRef(g); return k.startsWith("res_") ? ((R.resEl || {})[k.slice(4)] ?? R.res ?? 0) : (R[k] || 0); };   // 突破属性（res_金木… = 该系抗性）
 DATA.eqPct = (a, R) => { R = R || _FG.attr.PCT; const r = R[a.c] || R[R.length - 1]; return Math.round((r[0] + (r[1] - r[0]) * DATA.attrPos(a)) * 100) / 100; };   // R 不传 = 主属性 PCT；附加传 AFFIX_PCT
 DATA.attrBase = (a, g, e) => {
   const A = _FG.attr, fb = e && e.slot === "fabao" && e.attrs;
   const rm = e && e.slot === "ring" ? (_FG.ring.MULT || 1) * (a.m ? 1 + DATA.ringBonus(e.r) / 100 : 1) : 1;   // 戒指倍率；灵犀 / 烈阳 / 玄武主属性另加 %
-  if (!fb && DATA.eqPctOK(a)) { const mv = (DATA.eqRef(g)[a.k] || 0) * DATA.eqPct(a) / 100;   // 主属性值（2026-11-30 用户定）：突破属性 × 主属性%
+  if (!fb && DATA.eqPctOK(a)) { const ref = DATA.eqRefK(g, a.k), mv = ref * DATA.eqPct(a) / 100;   // 主属性值（2026-11-30 用户定）：突破属性 × 主属性%
     if (a.m === 1) return mv * (1 + (e ? (A.RJ_PCT ?? 0.5) * DATA.rjCount(e) / 100 : 0)) * rm;   // 精炼：主属性 × (1 + 次数 × RJ_PCT%)
-    return mv * DATA.eqPct(a, A.AFFIX_PCT || A.PCT) / 100 * rm; }   // 附加：同颜色主属性值（不含精炼）× 附加%；同种属性整件合计 = 主属性 × (1 + 附加%) + 精炼   // 精炼只加主属性（暴击走下面，不吃精炼）
+    // 附加（2026-12-01 用户定）：有同种主属性 = 该主属性值（不含精炼，含戒指主属性加成）× 附加%；
+    //   没有同种主属性 = 突破属性 × 本条颜色主属性%的中间值（金 1.91%）× 附加%
+    const ap = DATA.eqPct(a, A.AFFIX_PCT || A.PCT) / 100, mm = e && e.attrs && e.attrs.find(b => b.m === 1 && b.k === a.k);
+    if (mm) return ref * DATA.eqPct(mm) / 100 * (e.slot === "ring" ? (_FG.ring.MULT || 1) * (1 + DATA.ringBonus(e.r) / 100) : 1) * ap;
+    const P = (A.PCT[a.c] || A.PCT[A.PCT.length - 1]);
+    return ref * (P[0] + P[1]) / 2 / 100 * ap * rm; }   // 附加：同颜色主属性值（不含精炼）× 附加%；同种属性整件合计 = 主属性 × (1 + 附加%) + 精炼   // 精炼只加主属性（暴击走下面，不吃精炼）
   // 附加暴击单独设置了「每阶金色最高值」（AFFIX_TOP，装备 / 戒指）
   const TOP = !a.m && !fb && A.AFFIX_TOP;
   if (TOP && TOP[a.k] && TOP[a.k][g] !== undefined) {
@@ -218,8 +224,8 @@ DATA.rollForged = (slot, g, r, el) => {
   }
   if (slot === "ring" && r === undefined) r = U.pick(DATA.ringList());
   const main = (slot === "ring" ? _FG.ring.main[r] : A.main[slot] || []).slice(0, 2), W = DATA.equipNewW(), attrs = main.map(k => DATA.rollAttr(k, 1, undefined, W));
-  const pool = A.pool.filter(k => !main.includes(k)), n = Math.min(pool.length, DATA.affixRollN(A.AFFIX_COUNT, g));
-  for (let i = 0; i < n; i++) { const j = Math.floor(Math.random() * pool.length); attrs.push(DATA.rollAttr(pool.splice(j, 1)[0], 0, undefined, W)); }
+  const n = DATA.affixRollN(A.AFFIX_COUNT, g);   // 附加可重复、可与主属性同种（2026-12-01 用户定）
+  for (let i = 0; i < n; i++) attrs.push(DATA.rollAttr(U.pick(A.pool), 0, undefined, W));
   const e = { slot, g, name: slot === "ring" ? DATA.ringNames[r] : DATA.forgeNames[slot][g], q: DATA.bestQ(attrs), attrs, uid: DATA.newUid() };
   if (slot === "ring") e.r = r;
   return e;
@@ -248,7 +254,6 @@ DATA.washRange = (e, locks) => {
 };
 DATA.rerollForged = (e, locks) => {
   const A = _FG.attr, fb = e.slot === "fabao", W = fb ? DATA.fabaoWashW() : A.colors.map(c => c.weight);   // 法宝洗练颜色权重单独设置
-  const used = e.attrs.filter((a, i) => locks.includes(i) || a.m).map(a => a.k);
   const [lo, hi] = DATA.washRange(e, locks), CW = _FG.reset.COUNT_WEIGHT || [1, 1, 1, 1, 1];
   let w = []; for (let c = lo; c <= hi; c++) w.push(CW[c - 1] || 0);
   if (!w.some(x => x > 0)) w = w.map(() => 1);
@@ -257,7 +262,7 @@ DATA.rerollForged = (e, locks) => {
   const roll = () => {
     let k;
     if (fb) { k = U.pick(DATA.fbPoolLeft(DATA.fbPool(DATA.fabaoTypes[e.ft]), have)); have.push({ k }); }
-    else { const pool = A.pool.filter(x => !used.includes(x)); if (!pool.length) return null; k = U.pick(pool); used.push(k); }
+    else k = U.pick(A.pool);   // 装备 / 戒指附加可重复、可与主属性同种
     return fb ? DATA.fbAffix(k, W) : DATA.rollAttr(k, 0, undefined, W);
   };
   let made = 0;

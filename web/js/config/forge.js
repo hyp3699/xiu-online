@@ -65,7 +65,7 @@ CFG.forge = {
       pendant: ["mana", "hit"],
     },
     base: { crit: 1 },   // 暴击%基础值
-    pool: ["hp", "atk", "def", "mana", "speed", "hit", "dodge", "crit"],   // 附加属性种类
+    pool: ["hp", "atk", "def", "mana", "speed", "hit", "dodge", "crit", "res_jin", "res_mu", "res_shui", "res_huo", "res_tu", "res_lei"],   // 附加属性种类（2026-12-01 用户定：可重复，最多 5 条一样，可与主属性同种；res_* = 六系抗性）
     AFFIX_COUNT: [35, 30, 20, 10, 5],   // 新装备附加条数权重：1 ~ 5 条（超过 AFFIX_MAX 的不算）
     NEW_COLOR_MAX: 1,   // 新得装备 / 戒指每条属性最高颜色（0 白 1 绿 2 紫 3 金），更高只能洗练
     colors: [   // 颜色出现权重（新得只在 0 ~ NEW_COLOR_MAX 里抽；洗练 4 种都抽）
