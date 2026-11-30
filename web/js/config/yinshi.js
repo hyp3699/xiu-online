@@ -156,7 +156,7 @@ CFG.yinshi = {
   //   k：hp 生命 atk 攻击 def 防御 mana 法力 hit 命中 dodge 闪避 speed 速度 res_属性 该系抗性
   DAN: { RECIPE_FAV: 1200, LEARN_MIN: 60, FAV: 120, VAL: 100, MAX: 100, CAT: { fan: 1, xian: 1, ming: 2, mo: 3, shen: 4 }, LIST: [
     { k: "hp", name: "玄元丹" }, { k: "atk", name: "破军丹" }, { k: "def", name: "金刚丹" }, { k: "mana", name: "蕴灵丹" },
-    { k: "hit", name: "鹰瞳丹" }, { k: "dodge", name: "幻影丹" }, { k: "speed", name: "疾风丹" },
+    { k: "hit", name: "灵动丹" }, { k: "dodge", name: "幻影丹" }, { k: "speed", name: "风行丹" },
     { k: "res_jin", name: "庚金护心丹" }, { k: "res_mu", name: "乙木护心丹" }, { k: "res_shui", name: "癸水护心丹" },
     { k: "res_huo", name: "丙火护心丹" }, { k: "res_tu", name: "戊土护心丹" }, { k: "res_lei", name: "紫雷护心丹" },
   ] },   // 图片：img/ysdan/<k>.webp
