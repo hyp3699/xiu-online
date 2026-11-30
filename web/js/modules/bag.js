@@ -96,6 +96,7 @@ G.module({
           if (e.bm && e.bmRf) head += `<span class="fb-sum">精炼${e.bmRf}次　伤害 +${U.fmt(e.bmRf * ((this.bmCfg().RF_PCT) ?? 0.5))}%</span>`;
           if (e.enh) head += `<span class="fb-sum">强化${e.enh}次　${f.shield ? "护盾值" : "附加伤害"} +${U.fmt(DATA.fbEnh(e))}</span>`;
         }
+        if (e.slot !== "fabao" && DATA.eqRed(e)) head += `<span class="fb-sum">减少伤害 ${U.fmt(DATA.eqRed(e))}</span>`;   // 主属性：按星级（config/forge.js DMG_RED）
         if (e.slot !== "fabao" && e.enh) head += `<span class="fb-sum">强化${e.enh}次　${this.enhText(e, e.enh).replace(/、/g, "　")}</span>`;
         return head + e.attrs.map(a => `<span class="${e.bm ? "" : "ac" + a.c}">${DATA.attrText(a, e)}</span>`).join("<br>");
       }

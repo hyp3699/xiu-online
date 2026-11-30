@@ -1284,6 +1284,7 @@ G.module({
       const spNames = [...spells.map(sp => sp.name), ...fabaos.map(fb => fb.name), ...stns.map(sp => sp.name)];
       // 法宝伤害：攻击 × 伤害%，按「防御×RES_RATE + 该系抗性×RES_EL_RATE − 无视抗性」减免；再加附加伤害 = 主伤害 × %
       const lgBB = this.lgBonus ? this.lgBonus() : { dmg: {}, dr: {} }, lgB = lgBB.dmg || {}, lgDr = lgBB.dr || {}, lgD = el => lgB[el && el.id || el] || 0, lgR = (el, D) => { zfEl = el; return lgDr[el && el.id || el] || 0; };   // 灵果：lgD 该系属性伤害直接加；lgR 受到该系属性伤害直接减。lgR 顺便记下属性给主动阵法：不在这里减，等保底伤害、境界伤害都加完后在 him() 里减，最低 1 点（用户定）
+      const eqRd = this.eqRedTotal ? this.eqRedTotal() : 0;   // 装备 / 戒指「减少伤害」合计
       let lgMe = null;   // 人物这一下法术 / 法宝的属性（灵果属性伤害最后加）
       let zfEl = null;   // 主动阵法要减的属性（lgR 记下，him() 里用）
       // K = 伤害加成（经脉 × 神纹/灵根/神识相加）；法宝伤害 = 基础% × K + 附加%（附加 = 基础% × 词条%，不乘 K），加在一起后再减对方防御、抗性（用户定）
@@ -1570,6 +1571,8 @@ G.module({
           d += ((mL - myL) * (BT.REALM_DMG || 0) * RK + (rd > 0 ? rd * (BT.REALM_BIG_DMG || 0) * RK : 0)) * (Math.floor(mL / DATA.LAYERS) + 1); bdC(`境界伤害点数（× 怪物大境界序号 ${Math.floor(mL / DATA.LAYERS) + 1}${rkT}）+`, b0, d); }
         // 灵果减伤（2026-11-30 用户定）：在保底、境界伤害之后直接减该系点数，最低 0；之后才是主动阵法、护盾
         if (zfEl && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = lgDr[zfEl && zfEl.id || zfEl] || 0; if (r) { b0 = d; d = Math.max(0, d - r); bdC("灵果减伤 −", b0, d); } }
+        // 装备 / 戒指「减少伤害」（2026-11-30 用户定）：所有伤害（普攻也算）在保底、境界伤害之后直接减，最低 0
+        if (eqRd > 0 && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { b0 = d; d = Math.max(0, d - eqRd); bdC("装备减伤 −", b0, d); }
         if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); b0 = d; d = r > 0 ? Math.max(1, d - r) : d - r; bdC("主动阵法 −", b0, d); }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
         if (act.f !== 1 && !(act.x & 128) && !meSeal && cnt.mob.zh < pMob.zhT && ch(pMob.zh)) { meSeal = pMob.zhR; sealR.me = rounds; cnt.mob.zh++; act.x = (act.x || 0) | 64; }
         if (shield && act.f !== 1 && d > 0) {   // 人物护盾：伤害按盾防御算（代替本身防御），再减「受到伤害减少%」，剩下先扣护盾值

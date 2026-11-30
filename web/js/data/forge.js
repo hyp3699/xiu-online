@@ -42,6 +42,7 @@ DATA.rjName = e => `已精炼${DATA.rjCount(e)}次`;
 DATA.rjMatG = e => Math.min(Math.max(0, (e && e.g) || 0), Math.floor(DATA.rjCount(e) / 10));
 DATA.refineSm = e => { if (!e || e.slot !== "fabao") return []; const n = (((_FG.YAOSHI || {}).fabao || [])[DATA.rjMatG(e)] || 0); return n ? [{ k: "ys", ft: DATA.elIdx(e.el), n }] : []; };
 // 精炼材料：炼制对应档星级时的三种矿石（数量相同）
+DATA.eqRed = e => e && e.attrs && e.slot !== "fabao" ? +((CFG.forge.DMG_RED || [])[e.g] || 0) : 0;   // 装备 / 戒指主属性「减少伤害」（按星级，config/forge.js DMG_RED）
 DATA.refineMats = e => e.slot === "ring" ? DATA.ringMats(DATA.rjMatG(e)) : DATA.forgeEqMats(DATA.rjMatG(e));
 DATA.forgeEqTime = g => _FG.equip.time[g] * 60000;
 // 空间石三品：g 0~9 凡品（旧存档可能有 10、11），100 + i 仙品，200 + i 神品（config/forge.js stone）
