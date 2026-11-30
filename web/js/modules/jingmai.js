@@ -48,7 +48,7 @@ G.module({
     jmBonus0() { const b = {}, N = this.jmNodes().length;
       for (let i = 0; i < N; i++) for (let x = 0; x < this.jmXN(); x++) { const lv = this.jmGet(i, x); if (lv) { const k = this.jmXue(i, x)[1]; if (k) b[k] = (b[k] || 0) + lv * this.jmVal(i, x); } }
       const I = this.s.jmi || {}; for (const i in I) { const v = (I[i] || {}).v || {}; for (const k in v) b[k] = (b[k] || 0) + (+v[k] || 0); }   // 中间 2 个窍穴
-      const J = this.s.jmjx || {}; for (const nd in J) for (const sp in J[nd] || {}) { const g = this.jmJxGain(J[nd][sp]); for (const k in g) b[k] = (b[k] || 0) + g[k]; }   // 精血炼化
+      const J = this.jmJxAll(); for (const nd in J) for (const sp in J[nd] || {}) { const g = this.jmJxMaskGain(J[nd][sp]); for (const k in g) b[k] = (b[k] || 0) + g[k]; }   // 精血炼化
       return b; },
     // 穴位冲满额外：修炼速度、练体速度各随机 FULL_MIN~FULL_MAX，平均 FULL_AVG（三角分布）
     jmRollFull() { const C = CFG.jingmai || {}, a = +C.FULL_MIN || 0, b = Math.max(a, +C.FULL_MAX || 0), avg = +C.FULL_AVG || (a + b) / 2;
@@ -124,22 +124,28 @@ G.module({
       this.log(`「${X.name}」冲至第 ${o.n} 层，${this.jmStatName(k)}增加 ${U.num(add)}。`, "good");
       this.jmReset(); this.dirty(); this.after();
     },
-    // ---------- 精血炼化（config/jingmai.js JX）：s.jmjx = { 光点: { 种类: 品质 } }，s.jmjxN = 总次数（只用来让缓存失效） ----------
+    // ---------- 精血炼化（config/jingmai.js JX）：s.jmjm = { 光点: { 种类: 已吸收品质位（1 黄 2 玄 4 地 8 天） } }，四个品质各能吸收一次（2026-11-30 用户定）；s.jmjxN = 总次数（只用来让缓存失效）
+    //   旧存档 s.jmjx = { 光点: { 种类: 品质 } } 读取时转成 s.jmjm
     jmJx() { return (CFG.jingmai || {}).JX || {}; },
     jmJxGain(q) { const G0 = this.jmJx().GAIN || {}, o = {}; for (const k in G0) { const v = +(G0[k] || [])[q] || 0; if (v) o[k] = v; } return o; },   // 炼化一瓶 q 品加的全部属性
     jmJxTxt(q) { const g = this.jmJxGain(q), t = [], R = Object.keys(g).filter(k => k.startsWith("res_")), same = R.length === 6 && R.every(k => g[k] === g[R[0]]);
       for (const k in g) if (!(same && k.startsWith("res_"))) t.push(`${this.jmStatName(k)}+${U.num(g[k])}`); if (same) t.push(`六系抗性+${U.num(g[R[0]])}`); return t.join(" "); },
-    jmJxGet(node) { const J = this.s.jmjx; return (J && typeof J === "object" && J[node]) || {}; },
+    jmJxAll() { const s = this.s; if (!s.jmjm || typeof s.jmjm !== "object" || Array.isArray(s.jmjm)) s.jmjm = {};
+      if (s.jmjx && typeof s.jmjx === "object") { for (const nd in s.jmjx) for (const sp in s.jmjx[nd] || {}) { const q = +s.jmjx[nd][sp]; if (q >= 0 && q < 4) (s.jmjm[nd] = s.jmjm[nd] || {})[sp] = (s.jmjm[nd][sp] | 0) | (1 << q); } delete s.jmjx; }
+      return s.jmjm; },
+    jmJxGet(node) { return this.jmJxAll()[node] || {}; },   // { 种类: 品质位 }
+    jmJxHas(node, sp, q) { return !!((this.jmJxGet(node)[sp] | 0) & (1 << q)); },
+    jmJxMaskGain(m) { const o = {}; for (let q = 0; q < 4; q++) if (m & (1 << q)) { const g = this.jmJxGain(q); for (const k in g) o[k] = (o[k] || 0) + g[k]; } return o; },
+    jmJxCnt(node) { let n = 0; const J = this.jmJxGet(node); for (const sp in J) for (let q = 0; q < 4; q++) if (J[sp] & (1 << q)) n++; return n; },
     jmJxRefine(node, sp, q) {
       node = Math.floor(+node); sp = Math.floor(+sp); q = Math.floor(+q);
       const s = this.s, d = this.jmNodes()[node]; if (!d || !(sp >= 0 && sp < DATA.jxSp.length) || !(q >= 0 && q < 4)) return;
       if (this.ngHas && !this.ngHas()) return this.log(`需先在宗门宝库学会${CFG.neiguan.NAME}才能打开经脉。`, "sys");
       if (!this.jmInOk(node)) { const rq = Math.max(this.jmReq(node), +(CFG.jingmai || {}).UNLOCK_REALM || 0); return this.log(`「${d.n.name}」需要${DATA.realmLabel(rq)}才能炼化精血。`, "sys"); }
-      if (this.jmJxGet(node)[sp] !== undefined) return this.log(`「${d.n.name}」已经炼化过${DATA.jxNm[sp]}的精血。`, "sys");
+      if (this.jmJxHas(node, sp, q)) return this.log(`「${d.n.name}」已经吸收过${DATA.smName("jx", sp * 4 + q)}。`, "sys");
       const ft = sp * 4 + q; if (!this.takeSm("jx", 1, ft)) return this.log(`没有${DATA.smName("jx", ft)}。`, "sys");
-      if (!s.jmjx || typeof s.jmjx !== "object" || Array.isArray(s.jmjx)) s.jmjx = {};
-      (s.jmjx[node] = s.jmjx[node] || {})[sp] = q; s.jmjxN = (+s.jmjxN || 0) + 1; this._jmFx = Date.now();
-      this.log(`「${d.n.name}」炼化${DATA.smName("jx", ft)}，${this.jmJxTxt(q)}。`, "good");
+      const A = this.jmJxAll(); (A[node] = A[node] || {})[sp] = (A[node][sp] | 0) | (1 << q); s.jmjxN = (+s.jmjxN || 0) + 1; this._jmFx = Date.now();
+      this.log(`「${d.n.name}」吸收${DATA.smName("jx", ft)}，${this.jmJxTxt(q)}。`, "good");
       this.jmReset(); this.dirty(); this.after();
     },
     openJmJx(node) { this.jmJxNode = node === null || node === undefined ? null : Math.floor(+node); this.render(); },
@@ -203,7 +209,7 @@ G.jmNodeStats = function (node) {
   for (let x = 0; x < this.jmXN(); x++) { const k = this.jmXue(node, x)[1]; if (!k) continue; if (!(k in max)) { ord.push(k); cur[k] = 0; max[k] = 0; }
     const v = this.jmVal(node, x); cur[k] += this.jmGet(node, x) * v; max[k] += ly * v; }
   for (let j = 0; j < this.jmInList().length; j++) { const v = this.jmInGet(node, j).v || {}; for (const k in v) { if (!(k in cur)) { ord.push(k); cur[k] = 0; } cur[k] += +v[k] || 0; } }   // 中间 2 个窍穴
-  { const J = this.jmJxGet(node); for (const sp in J) { const g = this.jmJxGain(J[sp]); for (const k in g) { if (!(k in cur)) { ord.push(k); cur[k] = 0; } cur[k] += g[k]; } } }   // 精血炼化
+  { const J = this.jmJxGet(node); for (const sp in J) { const g = this.jmJxMaskGain(J[sp]); for (const k in g) { if (!(k in cur)) { ord.push(k); cur[k] = 0; } cur[k] += g[k]; } } }   // 精血炼化
   const t = ord.filter(k => cur[k] > 0).map(k => [this.jmStatName(k), U.num(cur[k])]);   // 加 0 的不显示
   // 穴位冲满的修炼/练体速度、光点全部冲满的效果：实际生效了才显示
   const X = this.s.jmx || {}; let sc = 0, sb = 0; for (let x = 0; x < this.jmXN(); x++) { const v = X[node * this.jmXN() + x]; if (v) { sc += +v[0] || 0; sb += +v[1] || 0; } }
@@ -234,7 +240,7 @@ G.jmNodeView = function (node) {
       <text x="${px}" y="${py + 30}" class="jm-xn">${X.name}</text><text x="${px}" y="${py + 46}" class="jm-xs">${o.n} 层</text><text x="${px}" y="${py + 61}" class="jm-xs">消耗${cn} ${U.fmt(this.jmInCost(node, j))}</text></g>`; }).join("");
   return `<div class="jm-card"><div class="jm-stage${this._jmFx && Date.now() - this._jmFx < 1000 ? " fx" : ""}">
     <div class="jm-ringbox"><svg viewBox="-10 20 420 420" preserveAspectRatio="xMidYMid meet" class="jm-svg jm-ring">${JM_DEFS}
-      <g class="jm-pt" onclick="G.openJmJx(${node})"><circle cx="200" cy="215" r="52" fill="${col}" fill-opacity="0.12" filter="url(#jmGlow)"/><text x="200" y="204" class="jm-cn">${d.n.name}</text><text x="200" y="228" class="jm-xs">${d.m.name}</text><text x="200" y="246" class="jm-xs">精血 ${Object.keys(this.jmJxGet(node)).length}/${DATA.jxSp.length}</text></g>
+      <g class="jm-pt" onclick="G.openJmJx(${node})"><circle cx="200" cy="215" r="52" fill="${col}" fill-opacity="0.12" filter="url(#jmGlow)"/><text x="200" y="204" class="jm-cn">${d.n.name}</text><text x="200" y="228" class="jm-xs">${d.m.name}</text><text x="200" y="246" class="jm-xs">精血 ${this.jmJxCnt(node)}/${DATA.jxSp.length * 4}</text></g>
       <g transform="translate(0,15)">${lines.join("")}${dots.join("")}${inn}</g></svg>${this.jmNodeStats(node)}</div>
     <div class="ys-pow"><span>${d.m.name}</span><b>${d.n.name}</b></div>
     <button class="sm jm-swap" onclick="G.openJmSwap()">灵液兑换</button>
@@ -243,23 +249,23 @@ G.jmNodeView = function (node) {
     <div class="btns jm-btns"><button onclick="G.openJmNode(null)">返回</button></div></div>`;
 };
 
-/* 精血炼化页（光点页点中间的圆进入）：196 种精血（东西南北域首领），每种在本光点炼化一次；名字下两排显示本光点这种精血加了多少属性（没炼化显示 0）；右边「吸收」选品质 */
+/* 精血炼化页（光点页点中间的圆进入）：196 种精血（东西南北域首领），每种四个品质在本光点各吸收一次；名字下两排显示本光点这种精血已加的属性（没吸收显示 0）；右边「吸收」选品质 */
 G.jmJxView = function (node) {
-  const d = this.jmNodes()[node], J = this.jmJxGet(node), Q = DATA.JX_Q, n = Object.keys(J).length, K = Object.keys((this.jmJx().GAIN) || {});
+  const d = this.jmNodes()[node], J = this.jmJxGet(node), Q = DATA.JX_Q, K = Object.keys((this.jmJx().GAIN) || {});
   const r1 = K.filter(k => !k.startsWith("res_")), r2 = K.filter(k => k.startsWith("res_"));
-  const rows = DATA.jxOrder.map(sp => { const nm = DATA.jxNm[sp], q0 = J[sp], g = q0 !== undefined ? this.jmJxGain(q0) : {};
+  const rows = DATA.jxOrder.map(sp => { const nm = DATA.jxNm[sp], m = J[sp] | 0, g = this.jmJxMaskGain(m), done = Q.filter((x, q) => m & (1 << q)), top = done.length ? Q.indexOf(done[done.length - 1]) : 0;
     const L = ks => ks.map(k => `<span>${this.jmStatName(k)} <b>${U.num(g[k] || 0)}</b></span>`).join("");
-    return `<div class="line jx-row"><div>${DATA.li(DATA.smIcon("jx", sp * 4 + (q0 || 0)))}<div class="jx-nm">${nm}${q0 !== undefined ? `<small class="q4">${Q[q0]}</small>` : ""}<div class="jx-st">${L(r1)}</div><div class="jx-st">${L(r2)}</div></div></div>
-      <div>${q0 !== undefined ? `<b class="q4">已吸收</b>` : `<button class="sm" onclick="G.openJmJxPick(${node},${sp})">吸收</button>`}</div></div>`; });
-  return `<div class="jm-card"><div class="card jx-card"><h3>${d.n.name} · 精血炼化<small>已吸收 ${n} / ${DATA.jxSp.length}</small></h3>
+    return `<div class="line jx-row"><div>${DATA.li(DATA.smIcon("jx", sp * 4 + top))}<div class="jx-nm">${nm}${done.length ? `<small class="q4">${done.map(x => x[0]).join("")}</small>` : ""}<div class="jx-st">${L(r1)}</div><div class="jx-st">${L(r2)}</div></div></div>
+      <div>${m === 15 ? `<b class="q4">已吸收</b>` : `<button class="sm" onclick="G.openJmJxPick(${node},${sp})">吸收</button>`}</div></div>`; });
+  return `<div class="jm-card"><div class="card jx-card"><h3>${d.n.name} · 精血炼化<small>已吸收 ${this.jmJxCnt(node)} / ${DATA.jxSp.length * 4}</small></h3>
     <div class="jx-list">${rows.join("")}</div></div>
     <div class="btns jm-btns"><button onclick="G.openJmJx(null)">返回</button></div></div>`;
 };
-/* 点「吸收」：只显示这种精血的四个品质，选一个吸收 */
+/* 点「吸收」：只显示这种精血的四个品质，没吸收过的品质可以吸收 */
 G.openJmJxPick = function (node, sp) {
   node = Math.floor(+node); sp = Math.floor(+sp); const nm = DATA.jxNm[sp]; if (nm === undefined) return;
-  const ok = this.jmInOk(node), rows = DATA.JX_Q.map((qn, q) => { const ft = sp * 4 + q, c = this.smCount("jx", ft);
-    return `<div class="line${c ? "" : " dimrow"}"><div>${DATA.li(DATA.smIcon("jx", ft))}${DATA.smName("jx", ft)}<small>拥有 ${U.fmt(c)} · ${this.jmJxTxt(q)}</small></div>
-      <div><button class="sm" onclick="G.closeModal();G.jmJxRefine(${node},${sp},${q})" ${c && ok ? "" : "disabled"}>吸收</button></div></div>`; }).join("");
+  const ok = this.jmInOk(node), rows = DATA.JX_Q.map((qn, q) => { const ft = sp * 4 + q, c = this.smCount("jx", ft), had = this.jmJxHas(node, sp, q);
+    return `<div class="line${c || had ? "" : " dimrow"}"><div>${DATA.li(DATA.smIcon("jx", ft))}${DATA.smName("jx", ft)}<small>拥有 ${U.fmt(c)} · ${this.jmJxTxt(q)}</small></div>
+      <div>${had ? `<b class="q4">已吸收</b>` : `<button class="sm" onclick="G.closeModal();G.jmJxRefine(${node},${sp},${q})" ${c && ok ? "" : "disabled"}>吸收</button>`}</div></div>`; }).join("");
   this.modal(`<h2>${nm}精血</h2><div class="runlist">${rows}</div><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
 };
