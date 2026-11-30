@@ -165,7 +165,7 @@ DATA.attrBase = (a, g, e) => {
   const rm = e && e.slot === "ring" ? (_FG.ring.MULT || 1) * (a.m ? 1 + DATA.ringBonus(e.r) / 100 : 1) : 1;   // 戒指倍率；灵犀 / 烈阳 / 玄武主属性另加 %
   if (!fb && DATA.eqPctOK(a)) { const mv = (DATA.eqRef(g)[a.k] || 0) * DATA.eqPct(a) / 100;   // 主属性值（2026-11-30 用户定）：突破属性 × 主属性%
     if (a.m === 1) return mv * (1 + (e ? (A.RJ_PCT ?? 0.5) * DATA.rjCount(e) / 100 : 0)) * rm;   // 精炼：主属性 × (1 + 次数 × RJ_PCT%)
-    return mv * (1 + DATA.eqPct(a, A.AFFIX_PCT || A.PCT) / 100) * rm; }   // 附加：同颜色主属性值 × (1 + 附加%)   // 精炼只加主属性（暴击走下面，不吃精炼）
+    return mv * DATA.eqPct(a, A.AFFIX_PCT || A.PCT) / 100 * rm; }   // 附加：同颜色主属性值（不含精炼）× 附加%；同种属性整件合计 = 主属性 × (1 + 附加%) + 精炼   // 精炼只加主属性（暴击走下面，不吃精炼）
   // 附加暴击单独设置了「每阶金色最高值」（AFFIX_TOP，装备 / 戒指）
   const TOP = !a.m && !fb && A.AFFIX_TOP;
   if (TOP && TOP[a.k] && TOP[a.k][g] !== undefined) {
