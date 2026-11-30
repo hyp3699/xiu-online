@@ -2381,7 +2381,7 @@ G.module({
       const kn = r => Array.isArray(r) ? U.rand(r[0], r[1]) : (r || 0), few = (L, r) => { const a = L.slice(), n = kn(r); if (!n || n >= a.length) return a; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
       const pool = DATA.mapPool(this.matPoolMap(x));
       x.mpK = { herb: few(pool.herb || [], T.KINDS), ore: few(pool.ore || [], T.KINDS), el: {} };
-      for (const k of DATA.SM_GRADED) { if (k === "zq") continue; const nk = ((CFG.mijing.items[k] || {}).names || DATA.elements).length; x.mpK.el[k] = few([...Array(nk).keys()], CFG.mijing.EL_KINDS); }
+      for (const k of DATA.SM_GRADED) { if (k === "zq" || k === "jx") continue; const nk = ((CFG.mijing.items[k] || {}).names || DATA.elements).length; x.mpK.el[k] = few([...Array(nk).keys()], CFG.mijing.EL_KINDS); }
       // 灵元：凡界秘境一次合计 LINGYUAN.N 个，随机分到各怪物步（普通、精英、首领）
       x.lyp = {};
       if (x.mj !== undefined && !x.mk) {
@@ -2466,10 +2466,14 @@ G.module({
       if (mj === undefined) {
         const frag = Math.floor(tot * (E.LSFRAG || 0) * share + Math.random());
         if (frag > 0) { (loot.sm = loot.sm || {})["lsfrag"] = (loot.sm["lsfrag"] || 0) + frag; fragTxt = `、灵识碎片×${frag}`; }
+        const jq = this.jxRoll(), ji = jq >= 0 ? DATA.jxOf(m.name) : undefined;   // 精血：普通地图每只怪一次判定（config/drops.js JX）
+        if (ji !== undefined) { const key = DATA.smKey("jx", ji * 4 + jq); (loot.sm = loot.sm || {})[key] = (loot.sm[key] || 0) + 1; fragTxt += `、${DATA.smName("jx", ji * 4 + jq)}×1`; }
       }
       const mats = mj !== undefined ? this.rollMj(loot, ev, mj, mk, x) : this.rollEvent(loot, ev, a);
       return `灵石${U.fmt(stone)}${fragTxt}${mats ? "、" + mats : ""}`; // 怪物不掉丹药、装备
     },
+    // 精血品质判定：返回 0 黄 1 玄 2 地 3 天，没掉 −1（一次判定，从天品往下累加几率）
+    jxRoll() { const P = ((CFG.drop || {}).JX || {}).PCT || []; let x = Math.random() * 100; for (let q = P.length - 1; q >= 0; q--) { if (x < (P[q] || 0)) return q; x -= P[q] || 0; } return -1; },
     // 种子掉落：本图药材（不含特色）SEED_DROP% 掉 1 颗；本图特色药材 SEED_DROP_SPECIAL% 掉 1 颗；只掉能种的（config/garden.js herbs）
     rollSeedDrop(x) {
       const GA = CFG.garden || {}, m = DATA.mapDrops[x.map]; if (!m) return;
@@ -2639,6 +2643,9 @@ G.module({
         const fr = Math.floor(tot * (CFG.drop.LSFRAG || 0) + Math.random());
         if (fr > 0) (x.loot.sm = x.loot.sm || {}).lsfrag = (x.loot.sm.lsfrag || 0) + fr;
         this.s.kills += Math.round(mobs * N);
+        // 精血：按平均个数给，种类在本图 8 种普通怪 + 4 个首领里随机
+        const P = ((CFG.drop || {}).JX || {}).PCT || [], mp = DATA.maps[a] || {}, sp = [...(mp.monsters || []), ...Array.from({ length: DATA.regionCount }, (_, r) => DATA.regionBoss(a, r))].map(DATA.jxOf).filter(i => i !== undefined);
+        if (sp.length) P.forEach((p, q) => { let n = Math.floor(mobs * N * (p || 0) / 100 + Math.random()); while (n-- > 0) { const key = DATA.smKey("jx", sp[Math.floor(Math.random() * sp.length)] * 4 + q); (x.loot.sm = x.loot.sm || {})[key] = (x.loot.sm[key] || 0) + 1; } });
       }
       for (const ev in cnt) { const f = DATA.mapFixed(a, ev); for (const name in f) add(name, avg(f[name] || [1, 1]) * cnt[ev] * N * k); }
       const D = this.exDrop(x.map, x.reg), pool = DATA.mapPool(this.matPoolMap(x));

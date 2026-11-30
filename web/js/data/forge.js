@@ -75,7 +75,13 @@ if (CFG.zhenqi) { const Z = CFG.zhenqi, T = Z.TIERS * Z.GRADES.length;   // 阵�
 (((CFG.origin || {}).SY || {}).PILLS || []).forEach(([st, y], i) => { CFG.mijing.items["ysd" + (i + 1)] = { name: `${st}星${CFG.origin.SY.PILL_NAME || "延寿丹"}`, sell: (CFG.origin.SY.PILL_SELL || 80000) * st, desc: `服用后寿元 +${y} 年（开启寿元才能服用，每种最多 ${CFG.origin.SY.PILL_MAX || 3} 颗）。`, ysd: i }; });
 if (CFG.lingzhu) CFG.mijing.items.lz = { name: "灵珠", names: CFG.lingzhu.NAMES, sell: CFG.lingzhu.SELL, desc: CFG.lingzhu.DESC };
 if (!CFG.mijing.items.ly) CFG.mijing.items.ly = { name: "灵元", names: ["金灵元", "木灵元", "水灵元", "火灵元", "土灵元", "雷灵元"], sell: 5, desc: "升级道童、灵根的材料。" };   // 管理员改过 mijing.js 也有
-DATA.SM_GRADED = ["ys", "lj", "lz", "ly", "zq"];
+// 精血（config/drops.js JX）：背包 { t: "sm", k: "jx", ft }，ft = 种类序号 × 4 + 品质（0 黄 1 玄 2 地 3 天）；种类 = 每张地图 8 种普通怪 + 4 个首领，按地图顺序
+(() => { const Q = DATA.JX_Q = ["黄品", "玄品", "地品", "天品"], sp = DATA.jxSp = [], ix = DATA.jxIdx = {}, S = ((CFG.drop || {}).JX || {}).SELL || [0, 0, 0, 0];
+  DATA.maps.forEach((m, a) => { (m.monsters || []).forEach(n => sp.push(n)); for (let r = 0; r < DATA.regionCount; r++) sp.push(DATA.regionBoss(a, r)); });
+  sp.forEach((n, i) => { if (!(n in ix)) ix[n] = i; });
+  CFG.mijing.items.jx = { name: "精血", names: sp.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败普通地图的怪物偶尔得到的本源精血。" }; })();
+DATA.jxOf = name => DATA.jxIdx[String(name || "").replace(/^精英·/, "")];   // 怪物名 → 精血种类序号（精英按普通怪名）
+DATA.SM_GRADED = ["ys", "lj", "lz", "ly", "zq", "jx"];
 // 等比数列：第 i 次（0 起，共 n 次）= first × (last / first)^(i / (n − 1))，每次涨的倍率相同（道童、灵根升级用）
 // 幂曲线：first + (last − first) × (i ÷ (n−1))^pow（pow 越大前期越便宜、后期越陡）
 DATA.powStep = (first, last, i, n, pow) => n <= 1 ? last : Math.round(first + (last - first) * Math.pow(Math.min(Math.max(i, 0), n - 1) / (n - 1), pow));
@@ -92,7 +98,7 @@ DATA.smByName = name => {
   for (const k in I) if (!DATA.SM_GRADED.includes(k) && I[k].name === name) return { k };
   return null;
 };
-DATA.smIcon = (k, ft) => k === "zq" ? `img/icons/zq${DATA.zqEl(ft)}_${DATA.zqG(ft)}.webp?v=${DATA.IMG_V}` : DATA.SM_GRADED.includes(k) ? DATA.iconImg("sm_" + k + Math.max(0, ft || 0)) : DATA.iconImg("sm_" + k);   // 阵旗图是 webp：仙品、神品是带流光、闪光的动图（项目 art/zqfx.py 生成）
+DATA.smIcon = (k, ft) => k === "jx" ? DATA.iconImg("sm_jx" + ((ft || 0) % 4)) : k === "zq" ? `img/icons/zq${DATA.zqEl(ft)}_${DATA.zqG(ft)}.webp?v=${DATA.IMG_V}` : DATA.SM_GRADED.includes(k) ? DATA.iconImg("sm_" + k + Math.max(0, ft || 0)) : DATA.iconImg("sm_" + k);   // 阵旗图是 webp：仙品、神品是带流光、闪光的动图（项目 art/zqfx.py 生成）
 // 掉落记账的键：k / k:ft
 DATA.smKey = (k, ft) => k + (ft === undefined ? "" : ":" + ft);
 DATA.smParse = key => { const [k, f] = key.split(":"); return { k, ft: f === undefined ? undefined : +f }; };
