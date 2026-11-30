@@ -2466,8 +2466,10 @@ G.module({
       if (mj === undefined) {
         const frag = Math.floor(tot * (E.LSFRAG || 0) * share + Math.random());
         if (frag > 0) { (loot.sm = loot.sm || {})["lsfrag"] = (loot.sm["lsfrag"] || 0) + frag; fragTxt = `、灵识碎片×${frag}`; }
-        const jq = this.jxRoll(), ji = jq >= 0 ? DATA.jxOf(m.name) : undefined;   // 精血：普通地图每只怪一次判定（config/drops.js JX）
-        if (ji !== undefined) { const key = DATA.smKey("jx", ji * 4 + jq); (loot.sm = loot.sm || {})[key] = (loot.sm[key] || 0) + 1; fragTxt += `、${DATA.smName("jx", ji * 4 + jq)}×1`; }
+      }
+      if (m.boss && (mj === undefined || !mk)) {   // 精血：地图首领（北域）、凡界秘境首领，每只一次判定（config/drops.js JX）
+        const ji = DATA.jxOf(m.name), jq = ji !== undefined ? this.jxRoll() : -1;
+        if (jq >= 0) { const key = DATA.smKey("jx", ji * 4 + jq); (loot.sm = loot.sm || {})[key] = (loot.sm[key] || 0) + 1; fragTxt += `、${DATA.smName("jx", ji * 4 + jq)}×1`; }
       }
       const mats = mj !== undefined ? this.rollMj(loot, ev, mj, mk, x) : this.rollEvent(loot, ev, a);
       return `灵石${U.fmt(stone)}${fragTxt}${mats ? "、" + mats : ""}`; // 怪物不掉丹药、装备
@@ -2643,9 +2645,9 @@ G.module({
         const fr = Math.floor(tot * (CFG.drop.LSFRAG || 0) + Math.random());
         if (fr > 0) (x.loot.sm = x.loot.sm || {}).lsfrag = (x.loot.sm.lsfrag || 0) + fr;
         this.s.kills += Math.round(mobs * N);
-        // 精血：按平均个数给，种类在本图 8 种普通怪 + 4 个首领里随机
-        const P = ((CFG.drop || {}).JX || {}).PCT || [], mp = DATA.maps[a] || {}, sp = [...(mp.monsters || []), ...Array.from({ length: DATA.regionCount }, (_, r) => DATA.regionBoss(a, r))].map(DATA.jxOf).filter(i => i !== undefined);
-        if (sp.length) P.forEach((p, q) => { let n = Math.floor(mobs * N * (p || 0) / 100 + Math.random()); while (n-- > 0) { const key = DATA.smKey("jx", sp[Math.floor(Math.random() * sp.length)] * 4 + q); (x.loot.sm = x.loot.sm || {})[key] = (x.loot.sm[key] || 0) + 1; } });
+        // 精血：只有本图首领（北域）掉，按平均个数给
+        const P = ((CFG.drop || {}).JX || {}).PCT || [], ji = DATA.jxOf(DATA.regionBoss(a, x.reg || 0));
+        if (ji !== undefined && B > 0) P.forEach((p, q) => { const n = Math.floor(B * N * (p || 0) / 100 + Math.random()); if (n > 0) { const key = DATA.smKey("jx", ji * 4 + q); (x.loot.sm = x.loot.sm || {})[key] = (x.loot.sm[key] || 0) + n; } });
       }
       for (const ev in cnt) { const f = DATA.mapFixed(a, ev); for (const name in f) add(name, avg(f[name] || [1, 1]) * cnt[ev] * N * k); }
       const D = this.exDrop(x.map, x.reg), pool = DATA.mapPool(this.matPoolMap(x));

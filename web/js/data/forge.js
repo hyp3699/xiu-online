@@ -75,12 +75,13 @@ if (CFG.zhenqi) { const Z = CFG.zhenqi, T = Z.TIERS * Z.GRADES.length;   // 阵�
 (((CFG.origin || {}).SY || {}).PILLS || []).forEach(([st, y], i) => { CFG.mijing.items["ysd" + (i + 1)] = { name: `${st}星${CFG.origin.SY.PILL_NAME || "延寿丹"}`, sell: (CFG.origin.SY.PILL_SELL || 80000) * st, desc: `服用后寿元 +${y} 年（开启寿元才能服用，每种最多 ${CFG.origin.SY.PILL_MAX || 3} 颗）。`, ysd: i }; });
 if (CFG.lingzhu) CFG.mijing.items.lz = { name: "灵珠", names: CFG.lingzhu.NAMES, sell: CFG.lingzhu.SELL, desc: CFG.lingzhu.DESC };
 if (!CFG.mijing.items.ly) CFG.mijing.items.ly = { name: "灵元", names: ["金灵元", "木灵元", "水灵元", "火灵元", "土灵元", "雷灵元"], sell: 5, desc: "升级道童、灵根的材料。" };   // 管理员改过 mijing.js 也有
-// 精血（config/drops.js JX）：背包 { t: "sm", k: "jx", ft }，ft = 种类序号 × 4 + 品质（0 黄 1 玄 2 地 3 天）；种类 = 每张地图 8 种普通怪 + 4 个首领，按地图顺序
+// 精血（config/drops.js JX）：背包 { t: "sm", k: "jx", ft }，ft = 种类序号 × 4 + 品质（0 黄 1 玄 2 地 3 天）
+//   种类 59 种（2026-11-30 用户定）：49 张地图的首领（北域）按地图顺序，再加 10 个凡界秘境首领；经脉光点里炼化（modules/jingmai.js）
 (() => { const Q = DATA.JX_Q = ["黄品", "玄品", "地品", "天品"], sp = DATA.jxSp = [], ix = DATA.jxIdx = {}, S = ((CFG.drop || {}).JX || {}).SELL || [0, 0, 0, 0];
-  DATA.maps.forEach((m, a) => { (m.monsters || []).forEach(n => sp.push(n)); for (let r = 0; r < DATA.regionCount; r++) sp.push(DATA.regionBoss(a, r)); });
+  DATA.maps.forEach(m => { if (m.boss) sp.push(m.boss); }); ((CFG.mijing || {}).list || []).forEach(d => { if (d.bossName) sp.push(d.bossName); });
   sp.forEach((n, i) => { if (!(n in ix)) ix[n] = i; });
   CFG.mijing.items.jx = { name: "精血", names: sp.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败普通地图的怪物偶尔得到的本源精血。" }; })();
-DATA.jxOf = name => DATA.jxIdx[String(name || "").replace(/^精英·/, "")];   // 怪物名 → 精血种类序号（精英按普通怪名）
+DATA.jxOf = name => DATA.jxIdx[String(name || "")];   // 首领名 → 精血种类序号（不是这 59 个首领 → undefined）
 DATA.SM_GRADED = ["ys", "lj", "lz", "ly", "zq", "jx"];
 // 等比数列：第 i 次（0 起，共 n 次）= first × (last / first)^(i / (n − 1))，每次涨的倍率相同（道童、灵根升级用）
 // 幂曲线：first + (last − first) × (i ÷ (n−1))^pow（pow 越大前期越便宜、后期越陡）
