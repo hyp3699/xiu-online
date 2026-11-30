@@ -2472,7 +2472,7 @@ G.module({
         const frag = Math.floor(tot * (E.LSFRAG || 0) * share + Math.random());
         if (frag > 0) { (loot.sm = loot.sm || {})["lsfrag"] = (loot.sm["lsfrag"] || 0) + frag; fragTxt = `、灵识碎片×${frag}`; }
       }
-      if (m.boss && (mj === undefined || !mk)) {   // 精血：地图首领（北域）、凡界秘境首领，每只一次判定（config/drops.js JX）
+      if (m.boss && mj === undefined) {   // 精血：普通地图东西南北域首领，每只一次判定（config/drops.js JX）
         const ji = DATA.jxOf(m.name), jq = ji !== undefined ? this.jxRoll() : -1;
         if (jq >= 0) { const key = DATA.smKey("jx", ji * 4 + jq); (loot.sm = loot.sm || {})[key] = (loot.sm[key] || 0) + 1; fragTxt += `、${DATA.smName("jx", ji * 4 + jq)}×1`; }
       }
@@ -2652,7 +2652,7 @@ G.module({
         const fr = Math.floor(tot * (CFG.drop.LSFRAG || 0) + Math.random());
         if (fr > 0) (x.loot.sm = x.loot.sm || {}).lsfrag = (x.loot.sm.lsfrag || 0) + fr;
         this.s.kills += Math.round(mobs * N);
-        // 精血：只有本图首领（北域）掉，按平均个数给
+        // 精血：本区域首领掉，动态几率逐只判定
         const ji = DATA.jxOf(DATA.regionBoss(a, x.reg || 0));   // 动态几率：逐只首领判定（每掉一个当天几率下降）
         if (ji !== undefined && B > 0) { let nb = Math.floor(B * N + Math.random()); while (nb-- > 0) { const q = this.jxRoll(); if (q >= 0) { const key = DATA.smKey("jx", ji * 4 + q); (x.loot.sm = x.loot.sm || {})[key] = (x.loot.sm[key] || 0) + 1; } if (this.jxPct().every(p => p <= 0)) break; } }
       }

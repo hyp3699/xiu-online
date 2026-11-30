@@ -77,12 +77,14 @@ if (CFG.zhenqi) { const Z = CFG.zhenqi, T = Z.TIERS * Z.GRADES.length;   // 阵�
 if (CFG.lingzhu) CFG.mijing.items.lz = { name: "灵珠", names: CFG.lingzhu.NAMES, sell: CFG.lingzhu.SELL, desc: CFG.lingzhu.DESC };
 if (!CFG.mijing.items.ly) CFG.mijing.items.ly = { name: "灵元", names: ["金灵元", "木灵元", "水灵元", "火灵元", "土灵元", "雷灵元"], sell: 5, desc: "升级道童、灵根的材料。" };   // 管理员改过 mijing.js 也有
 // 精血（config/drops.js JX）：背包 { t: "sm", k: "jx", ft }，ft = 种类序号 × 4 + 品质（0 黄 1 玄 2 地 3 天）
-//   种类 59 种（2026-11-30 用户定）：49 张地图的首领（北域）按地图顺序，再加 10 个凡界秘境首领；经脉光点里炼化（modules/jingmai.js）
+//   种类 196 种（2026-11-30 用户定）：49 张地图东西南北域各一个首领；序号 0~48 = 各图北域首领（沿用旧序号），49 起按地图 东、西、南；经脉光点里炼化（modules/jingmai.js）
+//   DATA.jxOrder：显示顺序（按地图，东 西 南 北）
 (() => { const Q = DATA.JX_Q = ["黄品", "玄品", "地品", "天品"], sp = DATA.jxSp = [], ix = DATA.jxIdx = {}, S = ((CFG.drop || {}).JX || {}).SELL || [0, 0, 0, 0];
-  DATA.maps.forEach(m => { if (m.boss) sp.push(m.boss); }); ((CFG.mijing || {}).list || []).forEach(d => { if (d.bossName) sp.push(d.bossName); });
+  DATA.maps.forEach((m, a) => sp.push(DATA.regionBoss(a, 3))); DATA.maps.forEach((m, a) => { for (let r = 0; r < 3; r++) sp.push(DATA.regionBoss(a, r)); });
+  DATA.jxOrder = []; DATA.maps.forEach((m, a) => { for (let r = 0; r < 3; r++) DATA.jxOrder.push(DATA.maps.length + a * 3 + r); DATA.jxOrder.push(a); });
   sp.forEach((n, i) => { if (!(n in ix)) ix[n] = i; });
-  CFG.mijing.items.jx = { name: "精血", names: sp.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败地图首领或秘境首领偶尔得到的本源精血，可在经脉光点中吸收炼化。" }; })();
-DATA.jxOf = name => DATA.jxIdx[String(name || "")];   // 首领名 → 精血种类序号（不是这 59 个首领 → undefined）
+  CFG.mijing.items.jx = { name: "精血", names: sp.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败地图首领偶尔得到的本源精血，可在经脉光点中吸收炼化。" }; })();
+DATA.jxOf = name => DATA.jxIdx[String(name || "")];   // 首领名 → 精血种类序号（不是地图首领 → undefined）
 DATA.SM_GRADED = ["ys", "lj", "lz", "ly", "zq", "jx"];
 // 等比数列：第 i 次（0 起，共 n 次）= first × (last / first)^(i / (n − 1))，每次涨的倍率相同（道童、灵根升级用）
 // 幂曲线：first + (last − first) × (i ÷ (n−1))^pow（pow 越大前期越便宜、后期越陡）

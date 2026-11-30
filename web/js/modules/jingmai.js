@@ -243,11 +243,11 @@ G.jmNodeView = function (node) {
     <div class="btns jm-btns"><button onclick="G.openJmNode(null)">返回</button></div></div>`;
 };
 
-/* 精血炼化页（光点页点中间的圆进入）：59 种精血，每种在本光点炼化一次；名字下两排显示本光点这种精血加了多少属性（没炼化显示 0）；右边「吸收」选品质 */
+/* 精血炼化页（光点页点中间的圆进入）：196 种精血（东西南北域首领），每种在本光点炼化一次；名字下两排显示本光点这种精血加了多少属性（没炼化显示 0）；右边「吸收」选品质 */
 G.jmJxView = function (node) {
   const d = this.jmNodes()[node], J = this.jmJxGet(node), Q = DATA.JX_Q, n = Object.keys(J).length, K = Object.keys((this.jmJx().GAIN) || {});
   const r1 = K.filter(k => !k.startsWith("res_")), r2 = K.filter(k => k.startsWith("res_"));
-  const rows = DATA.jxSp.map((nm, sp) => { const q0 = J[sp], g = q0 !== undefined ? this.jmJxGain(q0) : {};
+  const rows = DATA.jxOrder.map(sp => { const nm = DATA.jxSp[sp], q0 = J[sp], g = q0 !== undefined ? this.jmJxGain(q0) : {};
     const L = ks => ks.map(k => `<span>${this.jmStatName(k)} <b>${U.num(g[k] || 0)}</b></span>`).join("");
     return `<div class="line jx-row"><div>${DATA.li(DATA.smIcon("jx", sp * 4 + (q0 || 0)))}<div class="jx-nm">${nm}${q0 !== undefined ? `<small class="q4">${Q[q0]}</small>` : ""}<div class="jx-st">${L(r1)}</div><div class="jx-st">${L(r2)}</div></div></div>
       <div>${q0 !== undefined ? `<b class="q4">已吸收</b>` : `<button class="sm" onclick="G.openJmJxPick(${node},${sp})">吸收</button>`}</div></div>`; });
