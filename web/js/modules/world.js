@@ -2480,7 +2480,9 @@ G.module({
       return `灵石${U.fmt(stone)}${fragTxt}${mats ? "、" + mats : ""}`; // 怪物不掉丹药、装备
     },
     // 精血品质判定：返回 0 黄 1 玄 2 地 3 天，没掉 −1（一次判定，从天品往下累加几率）
-    jxRoll() { const P = ((CFG.drop || {}).JX || {}).PCT || []; let x = Math.random() * 100; for (let q = P.length - 1; q >= 0; q--) { if (x < (P[q] || 0)) return q; x -= P[q] || 0; } return -1; },
+    jxPct() { const J = (CFG.drop || {}).JX || {}, s = this.s, day = this.bjDay(); if (!s.jxDrop || s.jxDrop.day !== day) s.jxDrop = { day, n: 0 };   // 今天的精血几率：初始 PCT − 今天已掉个数 × DAY_CUT（最低 0）
+      return (J.PCT || []).map(p => Math.max(0, (+p || 0) - s.jxDrop.n * (+J.DAY_CUT || 0))); },
+    jxRoll() { const P = this.jxPct(); let x = Math.random() * 100; for (let q = P.length - 1; q >= 0; q--) { if (x < P[q]) { this.s.jxDrop.n++; return q; } x -= P[q]; } return -1; },
     // 种子掉落：本图药材（不含特色）SEED_DROP% 掉 1 颗；本图特色药材 SEED_DROP_SPECIAL% 掉 1 颗；只掉能种的（config/garden.js herbs）
     rollSeedDrop(x) {
       const GA = CFG.garden || {}, m = DATA.mapDrops[x.map]; if (!m) return;
@@ -2651,8 +2653,8 @@ G.module({
         if (fr > 0) (x.loot.sm = x.loot.sm || {}).lsfrag = (x.loot.sm.lsfrag || 0) + fr;
         this.s.kills += Math.round(mobs * N);
         // 精血：只有本图首领（北域）掉，按平均个数给
-        const P = ((CFG.drop || {}).JX || {}).PCT || [], ji = DATA.jxOf(DATA.regionBoss(a, x.reg || 0));
-        if (ji !== undefined && B > 0) P.forEach((p, q) => { const n = Math.floor(B * N * (p || 0) / 100 + Math.random()); if (n > 0) { const key = DATA.smKey("jx", ji * 4 + q); (x.loot.sm = x.loot.sm || {})[key] = (x.loot.sm[key] || 0) + n; } });
+        const ji = DATA.jxOf(DATA.regionBoss(a, x.reg || 0));   // 动态几率：逐只首领判定（每掉一个当天几率下降）
+        if (ji !== undefined && B > 0) { let nb = Math.floor(B * N + Math.random()); while (nb-- > 0) { const q = this.jxRoll(); if (q >= 0) { const key = DATA.smKey("jx", ji * 4 + q); (x.loot.sm = x.loot.sm || {})[key] = (x.loot.sm[key] || 0) + 1; } if (this.jxPct().every(p => p <= 0)) break; } }
       }
       for (const ev in cnt) { const f = DATA.mapFixed(a, ev); for (const name in f) add(name, avg(f[name] || [1, 1]) * cnt[ev] * N * k); }
       const D = this.exDrop(x.map, x.reg), pool = DATA.mapPool(this.matPoolMap(x));
