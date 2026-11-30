@@ -83,8 +83,8 @@ if (!CFG.mijing.items.ly) CFG.mijing.items.ly = { name: "灵元", names: ["金�
   DATA.maps.forEach((m, a) => sp.push(DATA.regionBoss(a, 3))); DATA.maps.forEach((m, a) => { for (let r = 0; r < 3; r++) sp.push(DATA.regionBoss(a, r)); });
   DATA.jxOrder = []; DATA.maps.forEach((m, a) => { for (let r = 0; r < 3; r++) DATA.jxOrder.push(DATA.maps.length + a * 3 + r); DATA.jxOrder.push(a); });
   sp.forEach((n, i) => { if (!(n in ix)) ix[n] = i; });
-  const nm = DATA.jxNm = sp.map((n, i) => i < DATA.maps.length && !/^北域/.test(n) ? `${DATA.regionDirs[3]}域·${n}` : n);   // 显示名：北域首领也带「北域·」
-  CFG.mijing.items.jx = { name: "精血", names: nm.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败地图首领偶尔得到的本源精血，可在经脉光点中吸收炼化。" }; })();
+  const nm = DATA.jxNm = sp.map(n => String(n).replace(/^[东西南北]域·/, ""));   // 显示名：不带东西南北域（2026-12-01 用户定）
+  CFG.mijing.items.jx = { name: "精血", names: nm.flatMap(n => Q.map(q => `${q}精血·${n}`)), sell: sp.flatMap(() => S), desc: "击败地图首领偶尔得到的本源精血，可在经脉中吸收炼化。" }; })();
 DATA.jxOf = name => DATA.jxIdx[String(name || "")];   // 首领名 → 精血种类序号（不是地图首领 → undefined）
 DATA.SM_GRADED = ["ys", "lj", "lz", "ly", "zq", "jx"];
 // 等比数列：第 i 次（0 起，共 n 次）= first × (last / first)^(i / (n − 1))，每次涨的倍率相同（道童、灵根升级用）
