@@ -135,7 +135,7 @@ G.module({
       const s = this.s, d = this.jmNodes()[node]; if (!d || !(sp >= 0 && sp < DATA.jxSp.length) || !(q >= 0 && q < 4)) return;
       if (this.ngHas && !this.ngHas()) return this.log(`需先在宗门宝库学会${CFG.neiguan.NAME}才能打开经脉。`, "sys");
       if (!this.jmInOk(node)) { const rq = Math.max(this.jmReq(node), +(CFG.jingmai || {}).UNLOCK_REALM || 0); return this.log(`「${d.n.name}」需要${DATA.realmLabel(rq)}才能炼化精血。`, "sys"); }
-      if (this.jmJxGet(node)[sp] !== undefined) return this.log(`「${d.n.name}」已经炼化过${DATA.jxSp[sp]}的精血。`, "sys");
+      if (this.jmJxGet(node)[sp] !== undefined) return this.log(`「${d.n.name}」已经炼化过${DATA.jxNm[sp]}的精血。`, "sys");
       const ft = sp * 4 + q; if (!this.takeSm("jx", 1, ft)) return this.log(`没有${DATA.smName("jx", ft)}。`, "sys");
       if (!s.jmjx || typeof s.jmjx !== "object" || Array.isArray(s.jmjx)) s.jmjx = {};
       (s.jmjx[node] = s.jmjx[node] || {})[sp] = q; s.jmjxN = (+s.jmjxN || 0) + 1; this._jmFx = Date.now();
@@ -247,7 +247,7 @@ G.jmNodeView = function (node) {
 G.jmJxView = function (node) {
   const d = this.jmNodes()[node], J = this.jmJxGet(node), Q = DATA.JX_Q, n = Object.keys(J).length, K = Object.keys((this.jmJx().GAIN) || {});
   const r1 = K.filter(k => !k.startsWith("res_")), r2 = K.filter(k => k.startsWith("res_"));
-  const rows = DATA.jxOrder.map(sp => { const nm = DATA.jxSp[sp], q0 = J[sp], g = q0 !== undefined ? this.jmJxGain(q0) : {};
+  const rows = DATA.jxOrder.map(sp => { const nm = DATA.jxNm[sp], q0 = J[sp], g = q0 !== undefined ? this.jmJxGain(q0) : {};
     const L = ks => ks.map(k => `<span>${this.jmStatName(k)} <b>${U.num(g[k] || 0)}</b></span>`).join("");
     return `<div class="line jx-row"><div>${DATA.li(DATA.smIcon("jx", sp * 4 + (q0 || 0)))}<div class="jx-nm">${nm}${q0 !== undefined ? `<small class="q4">${Q[q0]}</small>` : ""}<div class="jx-st">${L(r1)}</div><div class="jx-st">${L(r2)}</div></div></div>
       <div>${q0 !== undefined ? `<b class="q4">已吸收</b>` : `<button class="sm" onclick="G.openJmJxPick(${node},${sp})">吸收</button>`}</div></div>`; });
@@ -257,7 +257,7 @@ G.jmJxView = function (node) {
 };
 /* 点「吸收」：只显示这种精血的四个品质，选一个吸收 */
 G.openJmJxPick = function (node, sp) {
-  node = Math.floor(+node); sp = Math.floor(+sp); const nm = DATA.jxSp[sp]; if (nm === undefined) return;
+  node = Math.floor(+node); sp = Math.floor(+sp); const nm = DATA.jxNm[sp]; if (nm === undefined) return;
   const ok = this.jmInOk(node), rows = DATA.JX_Q.map((qn, q) => { const ft = sp * 4 + q, c = this.smCount("jx", ft);
     return `<div class="line${c ? "" : " dimrow"}"><div>${DATA.li(DATA.smIcon("jx", ft))}${DATA.smName("jx", ft)}<small>拥有 ${U.fmt(c)} · ${this.jmJxTxt(q)}</small></div>
       <div><button class="sm" onclick="G.closeModal();G.jmJxRefine(${node},${sp},${q})" ${c && ok ? "" : "disabled"}>吸收</button></div></div>`; }).join("");
