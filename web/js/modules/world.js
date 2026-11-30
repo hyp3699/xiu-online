@@ -1282,6 +1282,7 @@ G.module({
       const spNames = [...spells.map(sp => sp.name), ...fabaos.map(fb => fb.name), ...stns.map(sp => sp.name)];
       // 法宝伤害：攻击 × 伤害%，按「防御×RES_RATE + 该系抗性×RES_EL_RATE − 无视抗性」减免；再加附加伤害 = 主伤害 × %
       const lgBB = this.lgBonus ? this.lgBonus() : { dmg: {}, dr: {} }, lgB = lgBB.dmg || {}, lgDr = lgBB.dr || {}, lgD = el => lgB[el && el.id || el] || 0, lgR = (el, D) => { zfEl = el; return lgDr[el && el.id || el] || 0; };   // 灵果：lgD 该系属性伤害直接加；lgR 受到该系属性伤害直接减。lgR 顺便记下属性给主动阵法：不在这里减，等保底伤害、境界伤害都加完后在 him() 里减，最低 1 点（用户定）
+      let lgMe = null;   // 人物这一下法术 / 法宝的属性（灵果属性伤害最后加）
       let zfEl = null;   // 主动阵法要减的属性（lgR 记下，him() 里用）
       // K = 伤害加成（经脉 × 神纹/灵根/神识相加）；法宝伤害 = 基础% × K + 附加%（附加 = 基础% × 词条%，不乘 K），加在一起后再减对方防御、抗性（用户定）
       // 自身伤害全部算好（基础%×K + 附加% + 强化附加伤害，再 × 浮动/暴击 c）后才减防御、抗性（用户定）；灵果属性伤害减完防御后最后直接加，不吃任何加成
@@ -1316,7 +1317,7 @@ G.module({
           if (BDON) { const R0 = [], b = sp.stn ? st.atk : sp.atk * atkK(), p = b * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul; R0.push(["攻击", Math.round(b)], [`伤害 ${Math.round((sp.pct + (sp.fuPct || 0)) * 10) / 10}%${sp.mul !== 1 ? ` × 倍率 ${Math.round(sp.mul * 1000) / 1000}` : ""}`, Math.round(p)]);
             if (sp.jyDmg) R0.push(["精研附加 +", Math.round(p + sp.jyDmg)]); bdAdd(R0, p + (sp.jyDmg || 0), [...jmParts(sp.el.id), ["主神纹", swSp], ["灵根", lgSp(sp.el)], ["神识功法", ssSp], ["神通增伤", up]]); bdPre = R0; }
           let d = roll(st, mE(), (X, c) => Math.max(MIN(st), EL((((sp.stn ? st.atk : sp.atk * atkK()) * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul + (sp.jyDmg || 0)) * dmgAdd(jmUp(sp.el.id), swSp, lgSp(sp.el), ssSp, up)) * c, X, sp.el.id, myL)), 1, j, !!sp.stn);
-          if (d > 0) { const d0 = d; d += lgD(sp.el.id); bdC("灵果属性伤害 +", d0, d); }   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通固定 99% 命中）
+          if (d > 0) lgMe = sp.el.id;   // 灵果属性伤害：记下属性，me() 里境界压制之后最后加（2026-11-30 用户定）；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通固定 99% 命中）
           if (sp.stn) { if (act.f !== 1) stFx(sp.stn, d, up > 1); return d; }   // 神通附加效果（没闪避才触发）
           if (!opt.test && !opt.noXd) { const xd = CFG.gongfa.XD_GAIN === undefined ? 1 : CFG.gongfa.XD_GAIN; if (xd > 0) { const X = this.s.spXd = this.s.spXd || {}; X[sp.el.id] = (X[sp.el.id] || 0) + xd; act.x = (act.x || 0) | 256; } }   // 法术心得
           return d; }
@@ -1329,7 +1330,7 @@ G.module({
           R0.push(["攻击", Math.round(b)], [`伤害 ${fb.pct}%`, Math.round(raw)]); const v = bdAdd(R0, raw, [["破禁", pjK], ...jmParts(fb.el), ["神识功法", ssFb], ["主神纹", swSp], ["灵根", lgSp(fb.el)]]);
           if (exP) R0.push([`附加词条 ${Math.round(exP * 1000) / 10}% +`, Math.round(v + raw * exP)]); if (fb.addDmg) R0.push(["强化附加伤害 +", Math.round(v + raw * exP + fb.addDmg)]); bdPre = R0; }
         let d = roll(fb.hit || fb.critAdd || fb.crit ? Object.assign({}, st, { hit: st.hit + (fb.hit || 0), crit: st.crit + (fb.critAdd || 0), critMul: fb.crit || 0 }) : st, mE(), (X, c) => fabaoDmg(fb, X, dmgAdd(pjK, jmUp(fb.el), ssFb, swSp, lgSp(fb.el)), c), 2, j);   // 主神纹、灵根的伤害加成对法宝（含本命）也有效（用户定）；经脉该系属性伤害 +%；刀 / 锤专属：本次攻击额外命中、暴击
-        if (d > 0) { const d0 = d; d += lgD(fb.el); bdC("灵果属性伤害 +", d0, d); }   // 灵果属性伤害：最后直接加，不吃任何加成、不被防御抗性减
+        if (d > 0) lgMe = fb.el && fb.el.id || fb.el;   // 灵果属性伤害：记下属性，me() 里境界压制之后最后加
         if (act.f !== 1) {
           if (fb.ding) { m.deb = { speed: fb.ding.speed, hit: fb.ding.hit, dodge: fb.ding.dodge, left: fb.ding.rounds }; act.x = 2; }
           if (fb.yin && Math.random() * 100 < fb.yin.chance) { m.stun = Math.max(m.stun || 0, fb.yin.rounds); act.x = (act.x || 0) | 1; }
@@ -1498,7 +1499,7 @@ G.module({
         act = { k: 3, f: 0 }; rec(1, mShield.hp);
       };
       const me = (lx, txF) => {
-        freeShield();
+        lgMe = null; freeShield();
         const pj = ch(pMe.pj), def0 = m.def; if (mShield) m.def = mShield.def;   // 有护盾：按盾防御算（代替怪物本身防御）
         if (pj) m.def = m.def * (1 - pMe.pjI / 100);   // 破军：这一下无视部分防御
         altD = mShield ? Object.assign({}, mE(), { def: def0 * (pj ? 1 - pMe.pjI / 100 : 1) }) : null;
@@ -1523,6 +1524,8 @@ G.module({
           b0 = d; d = d * Math.max(0, 1 - (lp + bp) / 100);   // 境界压制百分比：先乘（低几层 × LOW_PCT% + 低几个大境界 × LOW_BIG_PCT%），再减点数（2026-11-29 用户定）
           if (BDON && act.bd && (lp || bp)) { const R0 = []; bdAdd(R0, b0, [[`境界压制（低 ${mL - myL} 层）`, 1 - lp / 100], [`境界压制（低 ${rd} 个大境界）`, 1 - bp / 100]]); if (R0.length) R0[R0.length - 1][1] = Math.round(d); act.bd.push(...R0); }
           b0 = d; d = Math.max(0, d - (mL - myL) * (BT.LOW_DMG || 0) - (rd > 0 ? rd * (BT.LOW_BIG_DMG || 0) : 0)); bdC(`境界压制点数（低 ${mL - myL} 层${rd > 0 ? `、${rd} 个大境界` : ""}）−`, b0, d); }
+        // 灵果属性伤害（2026-11-30 用户定）：在境界压制之后直接加该系点数，之后才是怪物护盾
+        if (lgMe && act.k < 3 && act.f !== 1 && !((act.x || 0) & 640)) {   /* 命中就加，压制压到 0 也加 */ const v = lgD(lgMe); if (v) { b0 = d; d += v; bdC("灵果属性伤害 +", b0, d); } }
         if (pj && act.k < 3 && act.f !== 1 && !(act.x & 640)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下 / 吸收化解时不显示（和镇魂的 640 检查一致）
         if (act.k < 3 && act.f !== 1 && !(act.x & 640) && !mobSeal && cnt.me.zh < pMe.zhT && ch(pMe.zh)) { mobSeal = pMe.zhR; sealR.mob = rounds; cnt.me.zh++; act.x = (act.x || 0) | 64; }
         if (mShield && act.k < 3 && act.f !== 1 && d > 0) {   // 怪物护盾
