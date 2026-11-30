@@ -243,14 +243,23 @@ G.jmNodeView = function (node) {
     <div class="btns jm-btns"><button onclick="G.openJmNode(null)">返回</button></div></div>`;
 };
 
-/* 精血炼化页（光点页点中间的圆进入）：59 种精血，每种在本光点炼化一次，显示炼化了哪几种 */
+/* 精血炼化页（光点页点中间的圆进入）：59 种精血，每种在本光点炼化一次；名字下两排显示本光点这种精血加了多少属性（没炼化显示 0）；右边「吸收」选品质 */
 G.jmJxView = function (node) {
-  const d = this.jmNodes()[node], J = this.jmJxGet(node), Q = DATA.JX_Q, ok = this.jmInOk(node), n = Object.keys(J).length;
-  const rows = DATA.jxSp.map((nm, sp) => { const q0 = J[sp];
-    if (q0 !== undefined) return `<div class="line"><div>${DATA.li(DATA.smIcon("jx", sp * 4 + q0))}${nm}<small>已炼化${Q[q0]}</small></div><div><b class="q4">已炼化</b></div></div>`;
-    const bt = Q.map((qn, q) => { const c = this.smCount("jx", sp * 4 + q); return c ? `<button class="sm" onclick="G.jmJxRefine(${node},${sp},${q})" ${ok ? "" : "disabled"}>${qn}×${U.fmt(c)}</button>` : ""; }).join(" ");
-    return `<div class="line${bt ? "" : " dimrow"}"><div>${DATA.li(DATA.smIcon("jx", sp * 4))}${nm}</div><div>${bt || `<small>未炼化</small>`}</div></div>`; });
-  return `<div class="card"><h3>${d.n.name} · 精血炼化<small>已炼化 ${n} / ${DATA.jxSp.length}</small></h3>
-    <div class="runlist">${rows.join("")}</div>
-    <div class="btns"><button onclick="G.openJmJx(null)">返回</button></div></div>`;
+  const d = this.jmNodes()[node], J = this.jmJxGet(node), Q = DATA.JX_Q, n = Object.keys(J).length, K = Object.keys((this.jmJx().GAIN) || {});
+  const r1 = K.filter(k => !k.startsWith("res_")), r2 = K.filter(k => k.startsWith("res_"));
+  const rows = DATA.jxSp.map((nm, sp) => { const q0 = J[sp], g = q0 !== undefined ? this.jmJxGain(q0) : {};
+    const L = ks => ks.map(k => `<span>${this.jmStatName(k)} <b>${U.num(g[k] || 0)}</b></span>`).join("");
+    return `<div class="line jx-row"><div>${DATA.li(DATA.smIcon("jx", sp * 4 + (q0 || 0)))}<div class="jx-nm">${nm}${q0 !== undefined ? `<small class="q4">${Q[q0]}</small>` : ""}<div class="jx-st">${L(r1)}</div><div class="jx-st">${L(r2)}</div></div></div>
+      <div>${q0 !== undefined ? `<b class="q4">已吸收</b>` : `<button class="sm" onclick="G.openJmJxPick(${node},${sp})">吸收</button>`}</div></div>`; });
+  return `<div class="jm-card"><div class="card jx-card"><h3>${d.n.name} · 精血炼化<small>已吸收 ${n} / ${DATA.jxSp.length}</small></h3>
+    <div class="jx-list">${rows.join("")}</div></div>
+    <div class="btns jm-btns"><button onclick="G.openJmJx(null)">返回</button></div></div>`;
+};
+/* 点「吸收」：只显示这种精血的四个品质，选一个吸收 */
+G.openJmJxPick = function (node, sp) {
+  node = Math.floor(+node); sp = Math.floor(+sp); const nm = DATA.jxSp[sp]; if (nm === undefined) return;
+  const ok = this.jmInOk(node), rows = DATA.JX_Q.map((qn, q) => { const ft = sp * 4 + q, c = this.smCount("jx", ft);
+    return `<div class="line${c ? "" : " dimrow"}"><div>${DATA.li(DATA.smIcon("jx", ft))}${DATA.smName("jx", ft)}<small>拥有 ${U.fmt(c)} · ${this.jmJxTxt(q)}</small></div>
+      <div><button class="sm" onclick="G.closeModal();G.jmJxRefine(${node},${sp},${q})" ${c && ok ? "" : "disabled"}>吸收</button></div></div>`; }).join("");
+  this.modal(`<h2>${nm}精血</h2><div class="runlist">${rows}</div><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
 };
