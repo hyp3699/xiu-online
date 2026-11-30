@@ -64,7 +64,7 @@ G.module({
       const mfPct = M.bodySpeedPct || 0, svPct = this.servantPct ? this.servantPct("cult") : 0, jmPct = this.jmSpdPct ? this.jmSpdPct() : 0, zyPct = this.sjPct ? this.sjPct().body || 0 : 0, pct = mfPct + svPct + room + arr + jmPct + zyPct;   // 炼体秘法圆满额外 % + 道童辅助修炼 + 修炼室 + 聚灵阵 + 经脉光点冲满 % + 神界炼体真意 % % + 修炼室 % + 聚灵阵 %
       const jm = this.jmFull ? this.jmFull().body : 0;   // 经脉穴位冲满：直接加数值（jingmai.js）
       const xw = DATA.crossSpeed(s.mortal ? 0 : s.L + 1);   // 修为突破加肉身修炼速度（config/realm.js CROSS_SPEED）
-      return { base, gf, gfB, lgB, sjB, mf, xw, mfPct, svPct, jmPct, zyPct, ori: this.oriSum ? this.oriSum("bodyPct") + this.oriSum("cultPct") : 0, room, arr, pct, jm, total: Math.floor(((base + gf + mf + xw) * (1 + pct / 100) + jm) * 100) / 100 };   // 保留两位小数：速度很小时修炼室等百分比加成也能生效
+      return { base, gf, gfB, lgB, sjB, mf, xw, mfPct, svPct, jmPct, zyPct, ori: this.oriSum ? this.oriSum("bodyPct") + this.oriSum("cultPct") : 0, room, arr, pct, jm, total: Math.floor(((base + gf + mf + xw + (this.wdBat ? this.wdBat().body || 0 : 0)) * (1 + pct / 100) + jm) * 100) / 100 };   // 保留两位小数：速度很小时修炼室等百分比加成也能生效
     },
     // 突破到第 T 层的消耗
     bodyCost(T) {

@@ -4,7 +4,7 @@
  * 修炼之道：每天一次，消耗悟道果，得修为（当前境界升级需要的 2%~5%），按阶段给悟道秘诀（进背包）。
  * 神魂之道：每天一次，消耗悟道果，按阶段给神识强度，永久减修炼灵气消耗（wd.red），每次悟道给灵识点 LS 点（wd.ls），立即减功法修炼时间 CUT_YEAR 年（gfCutTime，累计 wd.cut），按累计次数给炼神诀（LSJ）。
  * 点人物图 openWdInfo：显示神魂之道、战斗之道累计效果。
- * 战斗之道：每天一次，消耗悟道果，每次在攻击 / 防御 / 生命 / 法力 / 六系抗性共 10 种里随机加一种（wd.bat，各 1/10），点数按大境界（config STEP）；页面上不显示累计，悟道后弹框里显示这次加的属性和得到的功法；
+ * 战斗之道：每天一次，消耗悟道果，每次在攻击 / 防御 / 生命 / 法力 / 六系抗性共 15 种里随机加一种（防御/攻击/命中/速度/闪避/生命/法力/六系抗性/修为修炼速度/炼体速度，wd.bat，各 1/15），点数按大境界（config STEP）；页面上不显示累计，悟道后弹框里显示这次加的属性和得到的功法；
  *   加多少 = 基础（当前境界修为突破合计 + 肉身突破合计，不含功法 / 丹药 / 装备 / 炼体池）× PCT 区间随机 % × 阶段倍率（每阶段 +STAGE_ADD%，最高 +STAGE_CAP%）。
  *   每阶段给功法（wz阶段_序号:类别，来源在 DATA.wzSrc 现算，类型（13 种）、抗性属性由序号哈希定，效果 = 同星级 × BOOK_MULT，不占灵识点）：
  *   给功法间隔按 BOOK_STEPS 表（1–2 阶段每 10 次，3–4 阶段每 13 次，5–6 阶段每 16 次，7–8 阶段每 20 次，9–10 阶段每 25 次，11–20 阶段每 50 次，21 阶段以后每阶段最后一次给 1 本）；星级 = 阶段（最高 MAX_STAR 星）。
@@ -61,6 +61,8 @@ DATA.wzSrc = sid => {
 };
 DATA.gfSources.wdroom = { name: "悟道室", cfg: () => Object.assign({}, CFG.gongfa.sect, { learn: 0 }) };
 
+// 战斗之道属性名
+DATA.WD_BAT_NM = { atk: "攻击", def: "防御", hit: "命中", speed: "速度", dodge: "闪避", hp: "生命", mana: "法力", cult: "修为修炼速度", body: "炼体速度" };
 G.module({
   id: "wudaoshi",
   defaults: () => ({ wd: { n: {}, day: {}, red: { exp: 0, body: 0 }, ls: 0, bat: { atk: 0, def: 0, hp: 0, res: {} } } }),
@@ -73,7 +75,7 @@ G.module({
       const gross = kind === "exp" ? this.speed().total : this.bodySpeed().total * Math.max(0.0001, CFG.body.LING_RATE || 1); return r + Math.max(0, gross - r) * (1 - k); },
     wdRed0(kind) { return this.wdRedRaw(kind) + (this.lxShare ? this.lxShare()[kind] || 0 : 0) + (this.sjSwBonus && (kind === "exp" || kind === "body") ? this.sjSwBonus().ling || 0 : 0); },   // 敛息：和功法修炼共用一份（lxShare）；+ 神纹「减少灵气消耗」
     // 战斗之道随机属性累计（player.js computeStats 里加进属性）
-    wdBat() { const b = ((this.s.wd || {}).bat || {}); return { atk: b.atk || 0, def: b.def || 0, hp: b.hp || 0, mana: b.mana || 0, res: Object.assign({}, b.res || {}) }; },
+    wdBat() { const b = ((this.s.wd || {}).bat || {}); return { atk: b.atk || 0, def: b.def || 0, hp: b.hp || 0, mana: b.mana || 0, hit: b.hit || 0, speed: b.speed || 0, dodge: b.dodge || 0, cult: b.cult || 0, body: b.body || 0, res: Object.assign({}, b.res || {}) }; },
     wdLeft(dao) { const w = this.s.wd || {}; return (w.day || {})[dao] === this.today() ? 0 : 1; },   // 每条道每天 1 次
     setWdDao(id) { this.wdDao = id; this.render(); },
     // 功德司：买悟道果
@@ -173,12 +175,12 @@ G.module({
       const bat = w.bat || (w.bat = { atk: 0, def: 0, hp: 0, res: {} });
       // 每次随机属性（config/wudaoshi.js STEP / HP_MULT / MANA_MULT，2026-11-30 用户定）：大境界 r → max(1, STEP×r) ~ STEP×(r+1) 点随机整数
       const r = s.mortal ? 0 : Math.floor(s.L / DATA.LAYERS), lo = Math.max(1, (H.STEP || 8) * r), hi = (H.STEP || 8) * (r + 1);
-      const pool = ["atk", "def", "hp", "mana", ...DATA.elements.map(e => "res:" + e.id)], pick = pool[Math.floor(Math.random() * pool.length)];
-      const el = pick.startsWith("res:") ? pick.slice(4) : "";   // 10 种里随机一种：攻击 / 防御 / 生命 / 法力 / 六系抗性（各 1/10）
+      const pool = ["atk", "def", "hit", "speed", "dodge", "hp", "mana", ...DATA.elements.map(e => "res:" + e.id), "cult", "body"], pick = pool[Math.floor(Math.random() * pool.length)];
+      const el = pick.startsWith("res:") ? pick.slice(4) : "";   // 15 种里随机一种：防御 / 攻击 / 命中 / 速度 / 闪避 / 生命 / 法力 / 六系抗性 / 修为修炼速度 / 炼体速度（各 1/15，2026-11-30 用户定）
       const pts = lo + Math.floor(Math.random() * (hi - lo + 1)), mk = pick === "hp" ? (H.HP_MULT ?? 3) : pick === "mana" ? (H.MANA_MULT ?? 1.5) : 1;
       const grant = Math.round(pts * mk * 10) / 10;
       if (el) { bat.res[el] = (bat.res[el] || 0) + grant; rows.push([`${DATA.elById[el].name}抗性`, `+${U.dec(grant)}`]); msg.push(`${DATA.elById[el].name}抗性 +${U.dec(grant)}`); }
-      else { bat[pick] = (bat[pick] || 0) + grant; const nm = { atk: "攻击", def: "防御", hp: "生命", mana: "法力" }[pick]; rows.push([nm, `+${U.dec(grant)}`]); msg.push(`${nm} +${U.dec(grant)}`); }
+      else { bat[pick] = (bat[pick] || 0) + grant; const nm = DATA.WD_BAT_NM[pick]; rows.push([nm, `+${U.dec(grant)}`]); msg.push(`${nm} +${U.dec(grant)}`); }
       // 功法：本阶段按 BOOK_STEPS 表间隔给一本（21 阶段以后每阶段最后一次给一本）
       const interval = DATA.wdBookInterval(k, "zhandou");
       let book = "";
@@ -204,8 +206,8 @@ G.module({
       const w = this.s.wd || {}, n = w.n || {}, red = w.red || {}, b = this.wdBat(), L = (a, v) => `<div><span>${a}</span>${v}</div>`;
       const sh = L("神识强度", "+" + U.fmt(this.wdSsPow())) + L("灵识点", "+" + U.fmt(w.ls || 0))
         + L("修为修炼灵气消耗", `−${U.fmt(red.exp || 0)} / 10秒`) + L("肉身修炼灵气消耗", `−${U.fmt(red.body || 0)} / 10秒`) + L("功法修炼时间", `已减 ${w.cut ? U.dur(w.cut / 1000) : "0"}`);
-      const zd = L("攻击", "+" + U.dec(b.atk)) + L("防御", "+" + U.dec(b.def)) + L("生命", "+" + U.dec(b.hp)) + L("法力", "+" + U.dec(b.mana))
-        + DATA.elements.map(e => L(`${e.name}抗性`, "+" + U.dec(b.res[e.id] || 0))).join("");
+      const zd = ["def", "atk", "hit", "speed", "dodge", "hp", "mana"].map(k => L(DATA.WD_BAT_NM[k], "+" + U.dec(b[k]))).join("")
+        + DATA.elements.map(e => L(`${e.name}抗性`, "+" + U.dec(b.res[e.id] || 0))).join("") + L(DATA.WD_BAT_NM.cult, "+" + U.dec(b.cult)) + L(DATA.WD_BAT_NM.body, "+" + U.dec(b.body));
       this.modal(`<h2>${DATA.caveName("wudao")}</h2><h3>神魂之道&nbsp;&nbsp;&nbsp;已悟道 ${n.shenhun || 0} 次</h3><div class="stats">${sh}</div><br><br><h3>战斗之道&nbsp;&nbsp;&nbsp;已悟道 ${n.zhandou || 0} 次</h3><div class="stats">${zd}</div>
         <div class="btns"><button class="primary" onclick="G.closeModal()">关闭</button></div>`);
     },

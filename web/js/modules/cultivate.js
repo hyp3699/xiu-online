@@ -108,7 +108,8 @@ G.module({
       const rs = DATA.crossSpeed((s.bodyL === undefined ? -1 : s.bodyL) + 1);   // 肉身突破加修为修炼速度（config/realm.js CROSS_SPEED）
       const gfc = this.gongfaBonus().cultivate;
       const xs = DATA.selfSpeed(s.mortal ? 0 : s.L + 1);   // 修为突破加修为修炼速度（config/realm.js SELF_SPEED，用户定）
-      const base = xs + gfc + mifa + lgc + sjc + rs;
+      const wdc = this.wdBat ? this.wdBat().cult || 0 : 0;   // 悟道室战斗之道：固定加基础修炼速度
+      const base = xs + gfc + mifa + lgc + sjc + rs + wdc;
       const arr = this.arrayFactor();                     // 聚灵阵常开
       let pill = 0;
       for (const t in s.buffs) { const b = s.buffs[t]; if (b && b.left > 0) pill += b.pct; }
