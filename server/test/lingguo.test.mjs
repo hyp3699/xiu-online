@@ -11,18 +11,18 @@ test("灵果：服用永久加属性，无上限；修为 / 气血速度加数�
   for (const [n, c] of [["赤龙果", 3], ["长生果", 2], ["冰魄花", 1], ["玄元果", 1], ["血菩提", 1], ["火灵枣", 4]]) G.addLg(idx(n), c);
   const eatAll = n => { const i = s.bag.findIndex(x => x && x.t === "lg" && x.k === idx(n)); G.eatLg(i, 99); };
   ["赤龙果", "长生果", "冰魄花", "玄元果", "血菩提", "火灵枣"].forEach(eatAll);
-  assert.equal(G.stats().atk - a0, 81); assert.equal(G.stats().hp - hp0, 360); assert.equal(G.stats().res.huo - r0, 0); assert.equal(G.lgBonus().dr.huo, 25);
+  assert.equal(G.stats().atk - a0, 81); assert.equal(G.stats().hp - hp0, 360); assert.equal(G.stats().res.huo - r0, 0); assert.equal(G.lgBonus().dr.huo, D.LG().list.find(x => x.k === "dr_huo").v);
   assert.equal(G.computeSpeed().base - c0, 120); assert.equal(G.bodySpeed().gf - b0, 120);
-  assert.equal(G.lgDmg("huo"), 100);
+  assert.equal(G.lgDmg("huo"), 4 * D.LG().list[idx("火灵枣")].v);
   G.addLg(0, 1); assert.equal(G.sellPrice(s.bag.find(x => x && x.t === "lg")), 100);
   G.addSeed(D.LG_BASE + 3, 1); assert.equal(G.sellPrice(s.bag.find(x => x && x.t === "seed")), 100);
 });
 
-test("灵果种植：81 小时、扣 240 万灵气和 1 颗种子，收获 1~3 颗进传音", () => {
+test("灵果种植：GROW 分钟、扣 240 万灵气和 1 颗种子，收获 1~3 颗进传音", () => {
   const { G, D, s } = mk(); s.stone = 1e9; s.ling = 3e6;
   const g = D.LG_BASE + 5; G.addSeed(g, 2); [0, 1, 2].forEach(g => G.addMat("ore", D.ores[g], g, 5000)); G.openField(); G.plantField(0, g);
   assert.equal(s.fields[0].g, g); assert.equal(s.ling, 600000); assert.equal(G.seedCount(g), 1);
-  assert.equal(D.growTime(g), 81 * 3600000);
+  assert.equal(D.growTime(g), D.LG().GROW * 60000);
   s.ling = 3e6; s.fields[0].start -= G.fieldTime(g) + 1000; G.tickAll(false);
   const got = G.mailboxList().filter(x => x && x.it && x.it.t === "lg" && x.it.k === 5).reduce((t, x) => t + x.it.n, 0);   // 灵药园产出进传音
   assert.ok(got >= 1 && got <= 3); assert.equal(G.seedCount(g), 0);

@@ -1440,7 +1440,7 @@ G.module({
         if (BDON) bdPre = [["怪物攻击", Math.round(mA)], [`${k === "spell" ? "法术" : "法宝"}伤害 ${c.pct}%`, Math.round(mA * c.pct / 100)]];
         const d = roll(mE(), st, X => Math.max(MIN(m), el ? EL(mA * c.pct / 100, X, el, mL) : ATK(mA * c.pct / 100, X, mL)), k === "spell" ? 1 : 2);
         act.e = el;
-        if (!el || d <= 0) return d; const uk = mUpK(el), dd = d * uk, dr = Math.max(0, dd - lgR(el, dd)); bdUp(el, 1, d, dd); bdC("灵果减伤 −", dd, dr); return dr;   // 天赋灵性 / 金灵等、经脉腿部按 mUpK 相加；灵果减伤最后直接减，不吃任何加成
+        if (!el || d <= 0) return d; const uk = mUpK(el), dd = d * uk; lgR(el, dd); bdUp(el, 1, d, dd); return dd;   // 天赋灵性 / 金灵等、经脉腿部按 mUpK 相加；lgR 记下属性（zfEl），灵果减伤在 him() 境界伤害之后最后减
       };
       // 怪物主动神通：还有没用完的就先放（按配置顺序，每种每场 USES 次），sp = 第几种（战斗过程里怪物法术 sp 是 -1，靠这个区分）
       const mStCast = () => {
@@ -1450,7 +1450,7 @@ G.module({
         const up = F.t === "pshield" && shield ? 1 + F.p / 100 : F.t === "hp50" && php > st.hp * 0.5 ? 1 + F.p / 100 : 1;
         if (BDON) bdPre = [["怪物攻击", Math.round(A.atk)], [`神通伤害 ${pct}%`, Math.round(A.atk * pct / 100)]];
         let d = roll(A, st, X => Math.max(MIN(m), EL(A.atk * pct / 100, X, el, mL)), 1, j, true);
-        if (d > 0) { const uk = mUpK(el, up), dd = d * uk, d0 = d; d = Math.max(0, dd - lgR(el, dd)); bdUp(el, up, d0, dd); bdC("灵果减伤 −", dd, d); }   // 同怪物法术：天赋灵性、X灵（该系神通也算）、经脉腿部；灵果减伤最后直接减
+        if (d > 0) { const uk = mUpK(el, up), dd = d * uk, d0 = d; d = dd; lgR(el, dd); bdUp(el, up, d0, dd); }   // 同怪物法术：天赋灵性、X灵（该系神通也算）、经脉腿部；灵果减伤在 him() 最后减
         if (act.f !== 1) mStFx(D, d, up > 1);
         return d;
       };
@@ -1563,6 +1563,8 @@ G.module({
           const rp = (mL - myL) * (BT.REALM_PCT || 0) + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) : 0); b0 = d;
           d = Math.floor(Math.max(0, d) * (1 + rp / 100)); if (BDON && act.bd && rp) { const R0 = []; bdAdd(R0, b0, [[`境界伤害（高 ${mL - myL} 层）`, 1 + (mL - myL) * (BT.REALM_PCT || 0) / 100], [`境界伤害（高 ${rd} 个大境界）`, 1 + (rd > 0 ? rd * (BT.REALM_BIG_PCT || 0) : 0) / 100]]); if (R0.length) R0[R0.length - 1][1] = d; act.bd.push(...R0); } b0 = d;   // 境界百分比伤害：本次伤害 × (1 + 高几层 × REALM_PCT% + 高几个大境界 × REALM_BIG_PCT%)，先乘再加点数（2026-11-29 用户定）
           d += ((mL - myL) * (BT.REALM_DMG || 0) + (rd > 0 ? rd * (BT.REALM_BIG_DMG || 0) : 0)) * (Math.floor(mL / DATA.LAYERS) + 1); bdC(`境界伤害点数（× 怪物大境界序号 ${Math.floor(mL / DATA.LAYERS) + 1}）+`, b0, d); }
+        // 灵果减伤（2026-11-30 用户定）：在保底、境界伤害之后直接减该系点数，最低 0；之后才是主动阵法、护盾
+        if (zfEl && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = lgDr[zfEl && zfEl.id || zfEl] || 0; if (r) { b0 = d; d = Math.max(0, d - r); bdC("灵果减伤 −", b0, d); } }
         if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); b0 = d; d = r > 0 ? Math.max(1, d - r) : d - r; bdC("主动阵法 −", b0, d); }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
         if (act.f !== 1 && !(act.x & 128) && !meSeal && cnt.mob.zh < pMob.zhT && ch(pMob.zh)) { meSeal = pMob.zhR; sealR.me = rounds; cnt.mob.zh++; act.x = (act.x || 0) | 64; }
         if (shield && act.f !== 1 && d > 0) {   // 人物护盾：伤害按盾防御算（代替本身防御），再减「受到伤害减少%」，剩下先扣护盾值

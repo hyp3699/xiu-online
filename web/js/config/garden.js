@@ -65,10 +65,10 @@ CFG.garden = {
     星魂神藤: { grow: 3000, yield: [40, 55], div: 1.2, star: 9 },
   },
   // ★ 灵果（18 种）：服用后永久加属性，每颗加一次、没有上限；种子种在灵药园（每季耗 1 颗种子，同 PLANT_SEED）
-  //   k：dmg_属性 该系属性伤害（法术 / 神通 / 法宝） dr_属性 减少受到该系真实伤害 atk 攻击 def 防御 hp 生命 mana 法力 cult 修为修炼速度 body 气血修炼速度；v 每颗加多少（具体数字）
+  //   k：dmg_属性 该系属性伤害（法术 / 神通 / 法宝） dr_属性 减少受到该系真实伤害 atk 攻击 def 防御 hp 生命 mana 法力 cult 修为修炼速度 body 气血修炼速度；v 每颗加多少（具体数字；属性伤害 / 减伤 2026-11-30 用户定 8，原 25；减伤在保底、境界伤害之后最后减）
   //   图片：img/lg/序号.png（灵果）、img/lg/seed序号.png（种子）
   LINGGUO: {
-    GROW: 4860,          // 成熟时间（分钟，81 小时），灵植夫 / 秘法 / 道童的种植速度照样缩短
+    GROW: 7200,          // 成熟时间（分钟，120 小时，2026-11-30 用户定），灵植夫 / 秘法 / 道童的种植速度照样缩短
     LING: 2400000,       // 每季消耗灵气
     YIELD: [[1, 88], [2, 8], [3, 4]],   // 每季收获：[颗数, 几率%]（不吃收获加成）
     SELL: 100,           // 灵果出售价
@@ -81,10 +81,10 @@ CFG.garden = {
     YS_DAY: 1,           // 每天每个宗门能兑换几颗
     EXP_TIER: 15,        // 收获每颗灵果给灵植夫的经验，按第几品药材算（config/craftsman.js ling.ITEM_EXP）
     list: [
-      { name: "金乌果", k: "dmg_jin",  v: 25 }, { name: "九叶果", k: "dmg_mu",  v: 25 }, { name: "玉露果", k: "dmg_shui", v: 25 },
-      { name: "火灵枣", k: "dmg_huo",  v: 25 }, { name: "黄中李", k: "dmg_tu",  v: 25 }, { name: "紫阳果", k: "dmg_lei",  v: 25 },
-      { name: "铁骨藤", k: "dr_jin",  v: 25 }, { name: "枯荣草", k: "dr_mu",  v: 25 }, { name: "定海莲", k: "dr_shui", v: 25 },
-      { name: "冰魄花", k: "dr_huo",  v: 25 }, { name: "黄玉参", k: "dr_tu",  v: 25 }, { name: "雷公藤", k: "dr_lei",  v: 25 },
+      { name: "金乌果", k: "dmg_jin",  v: 8 }, { name: "九叶果", k: "dmg_mu",  v: 8 }, { name: "玉露果", k: "dmg_shui", v: 8 },
+      { name: "火灵枣", k: "dmg_huo",  v: 8 }, { name: "黄中李", k: "dmg_tu",  v: 8 }, { name: "紫阳果", k: "dmg_lei",  v: 8 },
+      { name: "铁骨藤", k: "dr_jin",  v: 8 }, { name: "枯荣草", k: "dr_mu",  v: 8 }, { name: "定海莲", k: "dr_shui", v: 8 },
+      { name: "冰魄花", k: "dr_huo",  v: 8 }, { name: "黄玉参", k: "dr_tu",  v: 8 }, { name: "雷公藤", k: "dr_lei",  v: 8 },
       { name: "玄元果", k: "cult", v: 120 }, { name: "血菩提", k: "body", v: 120 },
       { name: "赤龙果", k: "atk",  v: 27 },  { name: "玄灵草", k: "def",  v: 27 },
       { name: "长生果", k: "hp",   v: 180 }, { name: "碧灵花", k: "mana", v: 90 },

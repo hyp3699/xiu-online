@@ -20,11 +20,11 @@ test("灵果：防御、法力生效；属性伤害真的加进法术伤害", ()
   const run = () => seeded(() => { const m = G.makeMob(0, 0, "boss"); m.hp = 1e13; m.atk = 1; m.def = 0; m.mf = []; m.tf = []; m.shield = null; m.dodge = 0; m.res = {}; m.speed = G.stats().speed; s.mana = 1e9; s.hp = G.stats().hp;
     const r = G.battle(m, {}); return r.detail.log.filter(x => x[1] === 0 && x[2] === 1).map(x => x[5]); });
   const a = run();
-  s.lgEat[k] = 40;   // +1000 该系属性伤害
+  s.lgEat[k] = 40; const V = 40 * D.LG().list[k].v;   // +40×v 该系属性伤害
   const b = run();
   assert.ok(a.length > 0, "法术要打出来");
   console.log("spell hits before/after:", a.slice(0, 3), b.slice(0, 3));
-  assert.ok(Math.abs(b[0] - a[0] - 1000) <= 1, "属性伤害最后直接加 1000，不吃加成");
+  assert.ok(Math.abs(b[0] - a[0] - V) <= 1, "属性伤害最后直接加 40×v，不吃加成");
 });
 
 test("灵果田：离线结算也能收获；灵果种子随秘境结算发放；存档重载后服用记录保留", () => {
@@ -47,6 +47,6 @@ test("灵果减伤：受到该系属性伤害直接减少，不是加抗性", ()
   const avg = () => { let t = [], i = 0; while (i++ < 8) t = t.concat(run()); return t.reduce((a, b) => a + b, 0) / t.length; };
   const a = avg(); const k = D.LG().list.findIndex(x => x.k === "dr_huo"); s.lgEat = { [k]: 40 }; const b = avg();
   console.log("taken avg before/after:", a, b);
-  assert.ok(Math.abs(a - b - 1000) <= 200, "受到火系伤害最后直接减 1000");
+  assert.ok(Math.abs(a - b - 40 * D.LG().list[k].v) <= 40 * D.LG().list[k].v * 0.2, "受到火系伤害最后直接减 40×v");
   assert.equal(G.stats().res.huo, (() => { s.lgEat = {}; G._cache = null; return G.stats().res.huo; })());
 });
