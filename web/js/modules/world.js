@@ -1641,7 +1641,7 @@ G.module({
             critQ[w] += n; }   // 后台计算，不写战斗记录（用户定）
           if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (BT.DODGE_HEAL_PCT ?? 5) / 100;
             for (let i = 0; i < n; i++) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P)); php += v; }
-              if (v >= 1) { act = { k: 7, sp: 1, f: 0, st: `闪避累计，恢复生命 ${U.fmt(Math.round(v))}` }; rec(w, v); } } }   // 满血不刷屏
+              if (v >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 满血不刷屏
           act = a0; }
         // 速度额外出手（2026-12-02 用户定）：快的一方每回合累计「快 − 慢 − 1」（只用于算额外出手，不加到速度上；每场从 0 开始，怪物同样）
         //   先正常出手一次，累计 > 慢方速度就扣「慢方速度 + 1」再出手一次，一直扣到不大于慢方速度；例：300 对 100 → 第 1 回合累计 199，额外 1 次剩 98；第 2 回合 297，额外 2 次剩 95
