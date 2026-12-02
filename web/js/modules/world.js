@@ -1425,7 +1425,7 @@ G.module({
       };
       // 本场人物速度 × 随机 SPEED_RAND%（config/battle.js，怪物不随机），谁快谁先出手
       const SR = BT.SPEED_RAND || [100, 100], spMe = (SR[0] + Math.random() * (SR[1] - SR[0])) / 100, spMob = 1;
-      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0], hitAcc = [0, 0], ddAcc = [0, 0], critQ = [0, 0]; let rSide = 0;   // 命中 / 闪避累计、存着的必定暴击次数（0 你 / 1 怪物），rSide = 当前出手方   // 速度额外出手的累计值（0 你 / 1 怪物）
+      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0], hitAcc = [0, 0], ddAcc = [0, 0], critQ = [0, 0], stunR = [-1, -1]; let rSide = 0;   // 命中 / 闪避累计、存着的必定暴击次数（0 你 / 1 怪物），rSide = 当前出手方   // 速度额外出手的累计值（0 你 / 1 怪物）
       // 怪物法术 / 法宝出手（mCast）：伤害按 防御×RES_RATE + 该系抗性×RES_EL_RATE 减免；选哪种出手见下面 mobHit
       let mSp = 0, mFb = 0;
       const mUpK = (el, up = 1) => Math.max(0, up + (tf("lingxing") ? (TL.LINGXING || 0) / 100 : 0) + (tf(el + "ling") ? (TL.EL_LING ?? 18) / 100 : 0) + jmDn(el) - 1);   // 灵性、X灵、经脉腿部减伤 % 相加（用户定）
@@ -1554,7 +1554,8 @@ G.module({
       let syUsed = 0;
       const him = (lx, lj) => {
         rSide = 1;
-        if (m.stun > 0) { m.stun--; act = { k: 4, f: 0 }; rec(1, 0); return; }   // 被眩晕：这次不能出手
+        if (stunR[1] === rounds) { act = { k: 4, f: 0 }; return; }   // 这回合已被眩晕：额外出手 / 连击也不能动
+        if (m.stun > 0) { m.stun--; stunR[1] = rounds; act = { k: 4, f: 0 }; rec(1, 0); return; }   // 被眩晕：按回合扣（2026-12-02 用户定）
         mobShield();
         const pj = ch(pMob.pj), def0 = st.def; if (shield) st.def = shield.def;   // 有护盾：按盾防御算（代替人物本身防御）
         if (pj) st.def = st.def * (1 - pMob.pjI / 100);
@@ -1624,7 +1625,8 @@ G.module({
         // 连星秘法：这回合有几率再出手一次（[10] 标记 8）
         const meX = lx => { txGo = false; me(lx); for (let n = 0; txGo && mhp > 0 && php > 0 && n < 20; n++) { txGo = false; me(lx, true); } };   // 通玄：本命法宝不占回合就再出手
         // ex = 速度额外出手：不触发连星秘法、连击（2026-11-29 用户定）
-        const meT = ex => { if (meStun > 0) { meStun--; act = { k: 4, f: 0 }; rec(0, 0); return; }   // 被怪物神通眩晕：这次不能出手
+        const meT = ex => { if (stunR[0] === rounds) { act = { k: 4, f: 0 }; return; }   // 这回合已被眩晕：速度额外出手也不能动（不再扣、不重复记）
+          if (meStun > 0) { meStun--; stunR[0] = rounds; act = { k: 4, f: 0 }; rec(0, 0); return; }   // 被怪物神通眩晕：按回合扣（2026-12-02 用户定，不被多次出手提前用完）
           meX(); if (!ex && mhp > 0 && php > 0 && Math.random() * 100 < lxMe) meX(true); };
         const himT = ex => {
           him(); if (ex) return; if (act.k === 0 && mhp > 0 && php > 0 && tf("lianji") && ch(TL.LIANJI || 0)) him(false, true);   // 天赋连击：普通攻击后再普通攻击一次
