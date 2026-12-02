@@ -35,7 +35,7 @@ CFG.battle = {
   TEST_ROUNDS: 100,  // 宗门「实力测试」最多回合
   // 命中率% = HIT_BASE ± 档数：相对差 = (命中 − 对方闪避) ÷ (对方闪避 + HIT_PAD) × 100
   //   高于对方每满 HIT_UP_STEP% 加 HIT_UP_ADD%；低于对方每满 HIT_DN_STEP% 减 HIT_DN_ADD%；结果限制在 HIT_MIN ~ HIT_MAX
-  HIT_BASE: 70, HIT_UP_STEP: 2, HIT_UP_ADD: 1, HIT_DN_STEP: 1.5, HIT_DN_ADD: 1, HIT_MAX: 95, HIT_MIN: 10, HIT_PAD: 0,
+  HIT_BASE: 70, HIT_UP_STEP: 2, HIT_UP_ADD: 1, HIT_DN_STEP: 1.5, HIT_DN_ADD: 1, HIT_MAX: 95, HIT_MIN: 1, HIT_PAD: 0,
   SPELL_HIT_ADD: 12,   // 法术命中率额外 +%（加完仍不超过 HIT_MAX）
   FABAO_HIT_ADD: 10,   // 法宝命中率额外 +%（同上）
   // 境界命中（2026-12-02 用户定）：先算正常命中（HIT_MIN~HIT_MAX），再按境界加减：比对方每高/低 1 层 ±HIT_LAYER_SUB%，每跨 1 个大境界再 ±HIT_REALM_SUB%；可突破 HIT_MAX，最高 100%
