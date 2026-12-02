@@ -154,8 +154,10 @@ DATA.hitChance = (hit, dodge, k, aL, dL) => { const B = CFG.battle, d = Math.max
   const add = diff >= 0 ? Math.floor(diff / B.HIT_UP_STEP + 1e-9) * B.HIT_UP_ADD : -Math.floor(-diff / B.HIT_DN_STEP + 1e-9) * B.HIT_DN_ADD;
   // k：0 普通攻击 / 1 法术（+ SPELL_HIT_ADD）/ 2 法宝（+ FABAO_HIT_ADD），加完仍不超过 HIT_MAX
   const bonus = k === 1 ? (B.SPELL_HIT_ADD || 0) : k === 2 ? (B.FABAO_HIT_ADD || 0) : 0;
-  let rp = 0; if (aL >= 0 && dL > aL) { const LY = DATA.LAYERS; rp = (dL - aL) * (B.HIT_LAYER_SUB || 0) + Math.max(0, Math.floor(dL / LY) - Math.floor(aL / LY)) * (B.HIT_REALM_SUB || 0); }   // 境界命中：低 1 层 −1%，低 1 个大境界再 −5%
-  return Math.min(B.HIT_MAX, Math.max(B.HIT_MIN, B.HIT_BASE + add - rp) + bonus); };
+  const hit0 = Math.min(B.HIT_MAX, Math.max(B.HIT_MIN, B.HIT_BASE + add) + bonus);   // 先算正常命中（10% ~ 95%）
+  // 境界命中（2026-12-02 用户定）：正常命中算完再加减，比对方每高/低 1 层 ±HIT_LAYER_SUB%，每跨 1 个大境界再 ±HIT_REALM_SUB%；可突破 HIT_MAX，最高 100%，最低 HIT_MIN
+  let rp = 0; if (aL >= 0 && dL >= 0 && dL !== aL) { const LY = DATA.LAYERS, sg = aL > dL ? 1 : -1; rp = sg * (Math.abs(dL - aL) * (B.HIT_LAYER_SUB || 0) + Math.abs(Math.floor(dL / LY) - Math.floor(aL / LY)) * (B.HIT_REALM_SUB || 0)); }
+  return Math.min(100, Math.max(B.HIT_MIN, hit0 + rp)); };
 DATA.dodgeChance = (hit, dodge, k, aL, dL) => 100 - DATA.hitChance(hit, dodge, k, aL, dL);   // 闪避几率 = 100 − 命中率
 DATA.CRIT_CAP = _P.CRIT_CAP;
 
