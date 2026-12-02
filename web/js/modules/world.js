@@ -1424,7 +1424,7 @@ G.module({
       };
       // 本场人物速度 × 随机 SPEED_RAND%（config/battle.js，怪物不随机），谁快谁先出手
       const SR = BT.SPEED_RAND || [100, 100], spMe = (SR[0] + Math.random() * (SR[1] - SR[0])) / 100, spMob = 1;
-      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob;
+      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0];   // 速度额外出手的累计值（0 你 / 1 怪物）
       // 怪物法术 / 法宝出手（mCast）：伤害按 防御×RES_RATE + 该系抗性×RES_EL_RATE 减免；选哪种出手见下面 mobHit
       let mSp = 0, mFb = 0;
       const mUpK = (el, up = 1) => Math.max(0, up + (tf("lingxing") ? (TL.LINGXING || 0) / 100 : 0) + (tf(el + "ling") ? (TL.EL_LING ?? 18) / 100 : 0) + jmDn(el) - 1);   // 灵性、X灵、经脉腿部减伤 % 相加（用户定）
@@ -1628,11 +1628,13 @@ G.module({
           him(); if (ex) return; if (act.k === 0 && mhp > 0 && php > 0 && tf("lianji") && ch(TL.LIANJI || 0)) him(false, true);   // 天赋连击：普通攻击后再普通攻击一次
           if (act.k !== 4 && mhp > 0 && php > 0 && Math.random() * 100 < lxMob) him(true);
         };
-        // 速度多次出手（2026-11-29 用户定）：快的一方比慢的每多快 SPEED_EXTRA_STEP 倍（(快 − 慢) ÷ 慢），这回合额外出手一次；快的一方本身那次和额外几次连着出完，再轮到慢的一方
-        const vMe = st.speed * spMe, vMob = mE().speed * spMob, XS_ = BT.SPEED_EXTRA_STEP || 0, XM = BT.SPEED_EXTRA_MAX || 0;
-        const xN = (f, w) => { if (!(XS_ > 0) || !(w > 0) || f <= w) return 0; const n = Math.floor((f - w) / (w * XS_) + 1e-9); return XM > 0 ? Math.min(XM, n) : n; };
-        if (vMe >= vMob) { meT(); for (let n = xN(vMe, vMob); n > 0 && mhp > 0 && php > 0; n--) meT(true); if (mhp > 0) himT(); }   // 每回合按当前速度定先手（鼎会降低对方速度）
-        else { himT(); for (let n = xN(vMob, vMe); n > 0 && mhp > 0 && php > 0; n--) himT(true); if (php > 0) meT(); }
+        // 速度额外出手（2026-12-02 用户定）：快的一方每回合累计「快 − 慢 − 1」（只用于算额外出手，不加到速度上；每场从 0 开始，怪物同样）
+        //   先正常出手一次，累计 > 慢方速度就扣「慢方速度 + 1」再出手一次，一直扣到不大于慢方速度；例：300 对 100 → 第 1 回合累计 199，额外 1 次剩 98；第 2 回合 297，额外 2 次剩 95
+        const vMe = st.speed * spMe, vMob = mE().speed * spMob, XO = BT.SPEED_EXTRA === undefined ? 1 : +BT.SPEED_EXTRA, XM = BT.SPEED_EXTRA_MAX || 0;
+        const xN = (f, w, who) => { if (!XO || !(f > w)) return 0; spAcc[who] += Math.max(0, f - w - 1); let n = 0;
+          while (spAcc[who] > w && n < 200 && !(XM > 0 && n >= XM)) { spAcc[who] -= w + 1; n++; } return n; };
+        if (vMe >= vMob) { meT(); for (let n = xN(vMe, vMob, 0); n > 0 && mhp > 0 && php > 0; n--) meT(true); if (mhp > 0) himT(); }   // 每回合按当前速度定先手（鼎会降低对方速度）
+        else { himT(); for (let n = xN(vMob, vMe, 1); n > 0 && mhp > 0 && php > 0; n--) himT(true); if (php > 0) meT(); }
         if (m.deb && --m.deb.left <= 0) m.deb = null;
         for (const k in mD) if (--mD[k].left <= 0) delete mD[k];   // 神通减益 / 增益到期
         let chg = 0; for (const k in meB) if (--meB[k].left <= 0) { delete meB[k]; chg = 1; } for (const k in pD) if (--pD[k].left <= 0) { delete pD[k]; chg = 1; } if (chg) applyMe();
