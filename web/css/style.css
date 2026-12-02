@@ -404,7 +404,7 @@ body.nologin #app, body.nologin #toast { display: none; }
 @keyframes btv-sh{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}30%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}}
 .btv-log{flex:1;min-height:0;overflow-y:auto;padding:8px 12px;background:#f3ebd6;font-size:15px;line-height:1.6}
 .btv-log p{color:#3b2f22;margin:0 0 4px}
-.btv .bt-p{color:#b3261e}.btv .bt-m{color:#8a2b1c;font-weight:bold}.btv .bt-s{color:#7b2fa0}.btv .bt-d{color:#c8261b}.btv .bt-c{color:#ff5a00;font-weight:bold}
+.btv .bt-p{color:#b3261e}.btv .bt-m{color:#8a2b1c;font-weight:bold}.btv .bt-s{color:#7b2fa0}.btv .bt-d{color:#c8261b}.btv .bt-h{color:#1f9d4c;font-weight:bold}.btv .bt-c{color:#ff5a00;font-weight:bold}
 .btv .bt-rd{color:#a08a63 !important;font-size:12px;text-align:center;border-top:1px dashed #cdb98d;padding-top:2px}
 .btv .bt-gray{color:#7a6a50 !important}
 .btv .bt-res{text-align:center;font-size:17px;font-weight:bold;padding-top:4px}
