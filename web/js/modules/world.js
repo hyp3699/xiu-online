@@ -1239,7 +1239,8 @@ G.module({
         lastCut = null; const pre = rawFn.length >= 2, raw = pre ? rawFn(D, 1) : rawFn(D), lc0 = lastCut; if (altD && raw > 0) act.altR = (pre ? rawFn(altD, 1) : rawFn(altD)) / raw;
         if (stHit ? Math.random() * 100 < 1 : (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k, A === st ? myL : mL, A === st ? mL : myL))) { act.f = 1; return 0; } // 主动神通：固定 99% 命中，不看命中 / 闪避；其他：闪避看命中与闪避之比（法术 / 法宝另加命中率）
         let c = rnd();
-        if (!tfOf(D, "xingyun") && Math.random() * 100 < Math.min(DATA.CRIT_CAP, A.crit + (k === 0 && tfOf(A, "baoji") ? TL.BAOJI || 0 : 0))) { c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; } // 暴击（天赋：幸运不被暴击、暴击加普攻暴击率）；锤：critMul 暴击伤害 % 代替普通倍率
+        if (critQ[rSide] > 0) { critQ[rSide]--; c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; act.cq = 1; }   // 命中累计攒下的必定暴击（2026-12-02 用户定）：命中了才用掉，无视幸运
+        else if (!tfOf(D, "xingyun") && Math.random() * 100 < Math.min(DATA.CRIT_CAP, A.crit + (k === 0 && tfOf(A, "baoji") ? TL.BAOJI || 0 : 0))) { c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; } // 暴击（天赋：幸运不被暴击、暴击加普攻暴击率）；锤：critMul 暴击伤害 % 代替普通倍率
         if (!BDON) return pre ? rawFn(D, c) : raw * c;
         const B = act.bd = [], r0 = Math.round, cs = act.f === 2 ? `暴击 ×${(c).toFixed(3)}` : `浮动 ×${c.toFixed(3)}`, PR = bdPre; bdPre = null;
         const head = (v0) => { if (PR && PR.length) B.push(...PR); else B.push([k === 0 ? "攻击" : "威力", r0(v0)]); };
@@ -1424,7 +1425,7 @@ G.module({
       };
       // 本场人物速度 × 随机 SPEED_RAND%（config/battle.js，怪物不随机），谁快谁先出手
       const SR = BT.SPEED_RAND || [100, 100], spMe = (SR[0] + Math.random() * (SR[1] - SR[0])) / 100, spMob = 1;
-      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0];   // 速度额外出手的累计值（0 你 / 1 怪物）
+      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0], hitAcc = [0, 0], ddAcc = [0, 0], critQ = [0, 0]; let rSide = 0;   // 命中 / 闪避累计、存着的必定暴击次数（0 你 / 1 怪物），rSide = 当前出手方   // 速度额外出手的累计值（0 你 / 1 怪物）
       // 怪物法术 / 法宝出手（mCast）：伤害按 防御×RES_RATE + 该系抗性×RES_EL_RATE 减免；选哪种出手见下面 mobHit
       let mSp = 0, mFb = 0;
       const mUpK = (el, up = 1) => Math.max(0, up + (tf("lingxing") ? (TL.LINGXING || 0) / 100 : 0) + (tf(el + "ling") ? (TL.EL_LING ?? 18) / 100 : 0) + jmDn(el) - 1);   // 灵性、X灵、经脉腿部减伤 % 相加（用户定）
@@ -1502,7 +1503,7 @@ G.module({
         act = { k: 3, f: 0 }; rec(1, mShield.hp);
       };
       const me = (lx, txF) => {
-        lgMe = null; freeShield();
+        rSide = 0; lgMe = null; freeShield();
         const pj = ch(pMe.pj), def0 = m.def; if (mShield) m.def = mShield.def;   // 有护盾：按盾防御算（代替怪物本身防御）
         if (pj) m.def = m.def * (1 - pMe.pjI / 100);   // 破军：这一下无视部分防御
         altD = mShield ? Object.assign({}, mE(), { def: def0 * (pj ? 1 - pMe.pjI / 100 : 1) }) : null;
@@ -1552,6 +1553,7 @@ G.module({
       };
       let syUsed = 0;
       const him = (lx, lj) => {
+        rSide = 1;
         if (m.stun > 0) { m.stun--; act = { k: 4, f: 0 }; rec(1, 0); return; }   // 被眩晕：这次不能出手
         mobShield();
         const pj = ch(pMob.pj), def0 = st.def; if (shield) st.def = shield.def;   // 有护盾：按盾防御算（代替人物本身防御）
@@ -1628,6 +1630,17 @@ G.module({
           him(); if (ex) return; if (act.k === 0 && mhp > 0 && php > 0 && tf("lianji") && ch(TL.LIANJI || 0)) him(false, true);   // 天赋连击：普通攻击后再普通攻击一次
           if (act.k !== 4 && mhp > 0 && php > 0 && Math.random() * 100 < lxMob) him(true);
         };
+        // 命中 / 闪避累计（2026-12-02 用户定，同速度额外出手的算法，原命中率 / 闪避效果不变，怪物同样）：
+        //   命中高的一方每回合累计「高命中 − 低命中 − 1」，累计 > 对方命中就扣「对方命中 + 1」，存一次必定暴击（下次命中的出手必暴，可叠加）
+        //   闪避高的一方每回合累计「高闪避 − 低闪避 − 1」，累计 > 对方闪避就扣「对方闪避 + 1」，立即恢复 DODGE_HEAL_PCT% 生命上限（可连续多次）
+        { const acc = (A, f, w, who) => { if (!(f > w)) return 0; A[who] += Math.max(0, f - w - 1); let n = 0; while (A[who] > w && n < 200) { A[who] -= w + 1; n++; } return n; };
+          const hM = st.hit, hO = mE().hit, dM = st.dodge, dO = mE().dodge, a0 = act;
+          if (BT.HIT_EXTRA !== 0) { const w = hM >= hO ? 0 : 1, n = w ? acc(hitAcc, hO, hM, 1) : acc(hitAcc, hM, hO, 0);
+            if (n > 0) { critQ[w] += n; act = { k: 7, sp: 0, f: 0, st: `命中累计，存下 ${n} 次必定暴击（共 ${critQ[w]} 次）` }; rec(w, 0); } }
+          if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (BT.DODGE_HEAL_PCT ?? 5) / 100;
+            for (let i = 0; i < n; i++) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P)); php += v; }
+              if (v >= 1) { act = { k: 7, sp: 1, f: 0, st: `闪避累计，恢复生命 ${U.fmt(Math.round(v))}` }; rec(w, v); } } }   // 满血不刷屏
+          act = a0; }
         // 速度额外出手（2026-12-02 用户定）：快的一方每回合累计「快 − 慢 − 1」（只用于算额外出手，不加到速度上；每场从 0 开始，怪物同样）
         //   先正常出手一次，累计 > 慢方速度就扣「慢方速度 + 1」再出手一次，一直扣到不大于慢方速度；例：300 对 100 → 第 1 回合累计 199，额外 1 次剩 98；第 2 回合 297，额外 2 次剩 95
         const vMe = st.speed * spMe, vMob = mE().speed * spMob, XO = BT.SPEED_EXTRA === undefined ? 1 : +BT.SPEED_EXTRA, XM = BT.SPEED_EXTRA_MAX || 0;
@@ -1665,6 +1678,7 @@ G.module({
       const P = `<span class="bt-p">你</span>`, M = `<span class="bt-m">${b.name}</span>`, who = w ? M : P, tgt = w ? P : M;
       const S = t => `<span class="bt-s">${t}</span>`, D = n => `<span class="bt-d">${U.fmt(n)}</span>`;
       const pre = (fx & 4096 ? `${S("通玄")}发动，` : "") + (fx & 8 ? `发动${S("连星秘法")}，` : "") + (fx & 1024 ? `发动${S("连击")}，` : "") + (fx & 32 ? `发动${S("破军秘法")}，` : "");
+      if (k === 7) return `<p>${who}${stx || ""}。</p>`;   // 命中 / 闪避累计
       if (k === 6) return `<p>${who}的被动神通${S(`「${((w ? b.mPasN : b.pasN) || [])[sp] || "神通"}」`)}发动，${stx || ""}。</p>`;
       const isSt = !w && k === 1 && b.stI !== undefined && sp >= b.stI, isMSt = w && k === 1 && sp >= 0 && b.mSt && b.mSt[sp];   // 怪物神通：w = 1、sp ≥ 0（怪物法术 sp = -1）
       const how = isSt ? `施展神通${S(`「${b.sp[sp] || "神通"}」`)}` : isMSt ? `施展神通${S(`「${b.mSt[sp].name}」`)}` : k === 1 ? `施放${S(w ? `${el ? el + "系" : ""}法术` : `《${b.sp[sp] || "法术"}》`)}` : k === 2 ? `祭出${S(w ? `${el ? el + "系" : ""}法宝` : !b.sp[sp] ? "法宝" : `「${b.sp[sp]}」`)}`
@@ -1839,6 +1853,7 @@ G.module({
       const el = b.el && !w ? "" : b.el;   // 怪物法术 / 法宝带属性色
       const mSt = w && k === 1 && sp >= 0 && b.mSt ? b.mSt[sp] : null;   // 怪物神通
       const name = mSt ? mSt.name : k === 1 ? (w ? (b.el ? DATA.elById[b.el].name + "系法术" : "法术") : (b.sp[sp] || "法术")) : k === 2 ? (w || !b.sp[sp] ? "法宝" : b.sp[sp]) : k === 3 ? (b.sp[sp] || "护盾") : k === 5 ? "金蝉秘法" : "";
+      if (k === 7) { add("btv-skill", sp ? "闪避累计" : "命中累计", w); if (sp && d >= 1) add("btv-pop heal", "+" + U.fmt(d), w); H(); return; }   // 闪避回血：绿色 +数值
       if (k === 6) { add("btv-skill", ((w ? b.mPasN : b.pasN) || [])[sp] || "神通", w); if (d >= 1) add("btv-pop heal", "+" + U.fmt(d), w); H(); return; }   // 被动神通回血 / 回蓝
       if (name) add("btv-skill", name, w);
       const hit = () => {

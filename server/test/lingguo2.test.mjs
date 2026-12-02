@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GameEngine } from "../game-engine.mjs";
 
-const mk = () => { const e = new GameEngine(), G = e.G, now = Date.now(); const s = e.createState("灵果2", now); e.bindState(s, now); G.after = () => {}; G.silent = true; G.s = s; ENG = e; return { e, G, D: e.DATA, s }; };
+const mk = () => { const e = new GameEngine(), G = e.G, now = Date.now(); Object.assign(e.CFG.battle, { HIT_EXTRA: 0, DODGE_EXTRA: 0 }); const s = e.createState("灵果2", now); e.bindState(s, now); G.after = () => {}; G.silent = true; G.s = s; ENG = e; return { e, G, D: e.DATA, s }; };
 // 引擎跑在 vm 里，用的是 e.random（不是这里的 Math.random），固定种子要设到引擎上
 let ENG = null;
 const seeded = fn => { let x = 12345; const rnd = () => ((x = (x * 1103515245 + 12345) % 2147483648) / 2147483648); const R = ENG.random; ENG.random = rnd; try { return fn(); } finally { ENG.random = R; } };

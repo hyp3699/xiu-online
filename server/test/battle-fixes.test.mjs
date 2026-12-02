@@ -52,7 +52,7 @@ test("#9 战斗设置里勾了“不使用”的法术，不能经低血/前三�
 test("#14 神佑复活时“共造成伤害”要扣掉复活回来的血", () => {
   const { engine, G, st } = newPlayer();
   const CFG = engine.context.CFG;
-  CFG.battle.TALENT.SHENYOU.CHANCE = 100;   // 必定触发，否则这测例要看脸
+  CFG.battle.TALENT.SHENYOU.CHANCE = 100; CFG.battle.HIT_EXTRA = 0; CFG.battle.DODGE_EXTRA = 0;   // 命中 / 闪避累计会回血、必暴，这里关掉   // 必定触发，否则这测例要看脸
   CFG.battle.MAX_ROUNDS = 1;
   const m = bossMob(G);
   m.hp = 3; m.def = 0; m.dodge = 0;   // 新号普攻约 3.8~4.2（暴击约 6），必一击致命

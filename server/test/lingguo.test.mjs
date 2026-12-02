@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GameEngine } from "../game-engine.mjs";
 
-const mk = () => { const e = new GameEngine(), G = e.G; const s = e.createState("灵果", 1_800_004_000_000); e.bindState(s, 1_800_004_000_000); G.s = s; return { e, G, D: e.DATA, C: e.CFG || globalThis.CFG, s }; };
+const mk = () => { const e = new GameEngine(), G = e.G; Object.assign(e.CFG.battle, { HIT_EXTRA: 0, DODGE_EXTRA: 0 }); const s = e.createState("灵果", 1_800_004_000_000); e.bindState(s, 1_800_004_000_000); G.s = s; return { e, G, D: e.DATA, C: e.CFG || globalThis.CFG, s }; };
 
 test("灵果：服用永久加属性，无上限；修为 / 气血速度加数值；可出售 100", () => {
   const { G, D, s } = mk();
