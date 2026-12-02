@@ -1638,7 +1638,7 @@ G.module({
         { const acc = (A, f, w, who) => { if (!(f > w)) return 0; A[who] += Math.max(0, f - w - 1); let n = 0; while (A[who] > w && n < 200) { A[who] -= w + 1; n++; } return n; };
           const hM = st.hit, hO = mE().hit, dM = st.dodge, dO = mE().dodge, a0 = act;
           if (BT.HIT_EXTRA !== 0) { const w = hM >= hO ? 0 : 1, n = w ? acc(hitAcc, hO, hM, 1) : acc(hitAcc, hM, hO, 0);
-            if (n > 0) { critQ[w] += n; act = { k: 7, sp: 0, f: 0, st: `命中累计，存下 ${n} 次必定暴击（共 ${critQ[w]} 次）` }; rec(w, 0); } }
+            critQ[w] += n; }   // 后台计算，不写战斗记录（用户定）
           if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (BT.DODGE_HEAL_PCT ?? 5) / 100;
             for (let i = 0; i < n; i++) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P)); php += v; }
               if (v >= 1) { act = { k: 7, sp: 1, f: 0, st: `闪避累计，恢复生命 ${U.fmt(Math.round(v))}` }; rec(w, v); } } }   // 满血不刷屏
@@ -1680,7 +1680,7 @@ G.module({
       const P = `<span class="bt-p">你</span>`, M = `<span class="bt-m">${b.name}</span>`, who = w ? M : P, tgt = w ? P : M;
       const S = t => `<span class="bt-s">${t}</span>`, D = n => `<span class="bt-d">${U.fmt(n)}</span>`;
       const pre = (fx & 4096 ? `${S("通玄")}发动，` : "") + (fx & 8 ? `发动${S("连星秘法")}，` : "") + (fx & 1024 ? `发动${S("连击")}，` : "") + (fx & 32 ? `发动${S("破军秘法")}，` : "");
-      if (k === 7) return `<p>${who}${stx || ""}。</p>`;   // 命中 / 闪避累计
+      if (k === 7) return "";   // 闪避累计回血：不显示文字，只在战斗画面飘绿色 +数值（用户定）
       if (k === 6) return `<p>${who}的被动神通${S(`「${((w ? b.mPasN : b.pasN) || [])[sp] || "神通"}」`)}发动，${stx || ""}。</p>`;
       const isSt = !w && k === 1 && b.stI !== undefined && sp >= b.stI, isMSt = w && k === 1 && sp >= 0 && b.mSt && b.mSt[sp];   // 怪物神通：w = 1、sp ≥ 0（怪物法术 sp = -1）
       const how = isSt ? `施展神通${S(`「${b.sp[sp] || "神通"}」`)}` : isMSt ? `施展神通${S(`「${b.mSt[sp].name}」`)}` : k === 1 ? `施放${S(w ? `${el ? el + "系" : ""}法术` : `《${b.sp[sp] || "法术"}》`)}` : k === 2 ? `祭出${S(w ? `${el ? el + "系" : ""}法宝` : !b.sp[sp] ? "法宝" : `「${b.sp[sp]}」`)}`
@@ -1855,7 +1855,7 @@ G.module({
       const el = b.el && !w ? "" : b.el;   // 怪物法术 / 法宝带属性色
       const mSt = w && k === 1 && sp >= 0 && b.mSt ? b.mSt[sp] : null;   // 怪物神通
       const name = mSt ? mSt.name : k === 1 ? (w ? (b.el ? DATA.elById[b.el].name + "系法术" : "法术") : (b.sp[sp] || "法术")) : k === 2 ? (w || !b.sp[sp] ? "法宝" : b.sp[sp]) : k === 3 ? (b.sp[sp] || "护盾") : k === 5 ? "金蝉秘法" : "";
-      if (k === 7) { add("btv-skill", sp ? "闪避累计" : "命中累计", w); if (sp && d >= 1) add("btv-pop heal", "+" + U.fmt(d), w); H(); return; }   // 闪避回血：绿色 +数值
+      if (k === 7) { if (sp && d >= 1) add("btv-pop heal", "+" + U.fmt(d), w); H(); return; }   // 闪避回血：绿色 +数值
       if (k === 6) { add("btv-skill", ((w ? b.mPasN : b.pasN) || [])[sp] || "神通", w); if (d >= 1) add("btv-pop heal", "+" + U.fmt(d), w); H(); return; }   // 被动神通回血 / 回蓝
       if (name) add("btv-skill", name, w);
       const hit = () => {
