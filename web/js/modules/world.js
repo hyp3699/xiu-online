@@ -1237,7 +1237,7 @@ G.module({
       const roll = (A, D, rawFn, k, sp, stHit) => {
         act = { k, sp, f: 0 };
         lastCut = null; const pre = rawFn.length >= 2, raw = pre ? rawFn(D, 1) : rawFn(D), lc0 = lastCut; if (altD && raw > 0) act.altR = (pre ? rawFn(altD, 1) : rawFn(altD)) / raw;
-        if (stHit ? Math.random() * 100 < 1 : (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k, A === st ? myL : mL, A === st ? mL : myL))) { act.f = 1; return 0; } // 主动神通：固定 99% 命中，不看命中 / 闪避；其他：闪避看命中与闪避之比（法术 / 法宝另加命中率）
+        if (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k, A === st ? myL : mL, A === st ? mL : myL)) { act.f = 1; return 0; } // 闪避看命中与闪避之比 + 境界命中；法术（含主动神通，人物怪物都是，2026-12-02 用户定，原固定 99%）+SPELL_HIT_ADD，法宝（含本命法宝）+FABAO_HIT_ADD
         let c = rnd();
         if (critQ[rSide] > 0) { critQ[rSide]--; c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; act.cq = 1; }   // 命中累计攒下的必定暴击（2026-12-02 用户定）：命中了才用掉，无视幸运
         else if (!tfOf(D, "xingyun") && Math.random() * 100 < Math.min(DATA.CRIT_CAP, A.crit + (k === 0 && tfOf(A, "baoji") ? TL.BAOJI || 0 : 0))) { c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; } // 暴击（天赋：幸运不被暴击、暴击加普攻暴击率）；锤：critMul 暴击伤害 % 代替普通倍率
@@ -1254,7 +1254,7 @@ G.module({
       // 鼎 → 对方速度 / 命中 / 闪避降低（m.deb，剩 left 回合）；印 → 对方眩晕（m.stun 回合）；盾 → 护盾（shield，打光为止）
       // 神通：对手减益 mD / 自身增益 meB，各 { 键: { p 百分比, left 剩余回合 } }，键 = atk / def / speed / hit / dodge / res_X
       const mD = {}, meB = {}, B0 = { atk: st.atk, def: st.def, hit: st.hit, dodge: st.dodge, speed: st.speed, res: Object.assign({}, st.res) };
-      // 怪物神通（config/mobs.js 的 神通: [[id, 等级]]，data/mobs.js → m.stl）：主动每场各 USES 次，伤害 = 怪物攻击 × (PCT + 等级 × LV_PCT)%，固定 99% 命中；被动每回合开始生效
+      // 怪物神通（config/mobs.js 的 神通: [[id, 等级]]，data/mobs.js → m.stl）：主动每场各 USES 次，伤害 = 怪物攻击 × (PCT + 等级 × LV_PCT)%，命中同法术（2026-12-02 起不再固定 99%）；被动每回合开始生效
       const SC = this.ysStCfg ? this.ysStCfg() : {}, mStl = (m.stl || []).map(([id, lv]) => { const d = this.stDef && this.stDef(id); return d && DATA.elById[d.el] ? { d, lv } : null; }).filter(Boolean);
       const mStA = mStl.filter(x => x.d.type !== "pas"), mStN = {}, mPas = mStl.filter(x => x.d.type === "pas").map(x => { const f = x.d.fx || {}, n = x.lv, p = (f.p || 0) + n * (f.lvP || 0), e = (f.eld || 0) + n * (f.lvE || 0), r = f.n || 30; return { fx: f, v: { p, e, n: r, max: p * r, maxE: e * r }, name: x.d.name }; });
       const mB = {}, pD = {}, mG = {}; let meStun = 0;   // mB 怪物神通自身增益 / pD 怪物神通对你的减益（同 meB / mD 的格式）/ mG 怪物被动每回合累加 / meStun 你被眩晕剩几次出手
@@ -1321,7 +1321,7 @@ G.module({
           if (BDON) { const R0 = [], b = sp.stn ? st.atk : sp.atk * atkK(), p = b * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul; R0.push(["攻击", Math.round(b)], [`伤害 ${Math.round((sp.pct + (sp.fuPct || 0)) * 10) / 10}%${sp.mul !== 1 ? ` × 倍率 ${Math.round(sp.mul * 1000) / 1000}` : ""}`, Math.round(p)]);
             if (sp.jyDmg) R0.push(["精研附加 +", Math.round(p + sp.jyDmg)]); bdAdd(R0, p + (sp.jyDmg || 0), [...jmParts(sp.el.id), ["主神纹", swSp], ["灵根", lgSp(sp.el)], ["神识功法", ssSp], ["神通增伤", up]]); bdPre = R0; }
           let d = roll(st, mE(), (X, c) => Math.max(MIN(st), EL((((sp.stn ? st.atk : sp.atk * atkK()) * (sp.pct + (sp.fuPct || 0)) / 100 * sp.mul + (sp.jyDmg || 0)) * dmgAdd(jmUp(sp.el.id), swSp, lgSp(sp.el), ssSp, up)) * c, X, sp.el.id, myL)), 1, j, !!sp.stn);
-          if (d > 0) lgMe = sp.el.id;   // 灵果属性伤害：记下属性，me() 里境界压制之后最后加（2026-11-30 用户定）；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通固定 99% 命中）
+          if (d > 0) lgMe = sp.el.id;   // 灵果属性伤害：记下属性，me() 里境界压制之后最后加（2026-11-30 用户定）；上一行：融合 +% 加进法术%（fuPct），吃灵根、经脉该系属性伤害 +%（神通命中同法术）
           if (sp.stn) { if (act.f !== 1) stFx(sp.stn, d, up > 1); return d; }   // 神通附加效果（没闪避才触发）
           if (!opt.test && !opt.noXd) { const xd = CFG.gongfa.XD_GAIN === undefined ? 1 : CFG.gongfa.XD_GAIN; if (xd > 0) { const X = this.s.spXd = this.s.spXd || {}; X[sp.el.id] = (X[sp.el.id] || 0) + xd; act.x = (act.x || 0) | 256; } }   // 法术心得
           return d; }
