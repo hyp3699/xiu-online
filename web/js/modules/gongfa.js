@@ -483,6 +483,7 @@ G.module({
       return html;
     },
     // 神识功法《御法凝神篇》：法术伤害 +%（标签）与减后法力（绿色）；战斗 world.js 同样生效
+    ssFbManaTxt(m) { const v = this.ssGfSum ? this.ssGfSum("fbMana") : 0; return v ? `<b class="c-green">${U.fmt(Math.round(m * Math.max(0, 1 - v / 100)))}</b>` : U.fmt(m); },   // 神识功法《驭宝通灵诀》：法宝法力 −%
     ssSpManaTxt(g) { const v = this.ssGfSum ? this.ssGfSum("spMana") : 0; return v ? `<b class="c-green">${U.fmt(Math.round(g.mana * Math.max(0, 1 - v / 100)))}</b>` : U.fmt(g.mana); },
     // 显示用伤害 % 加成（同战斗 world.js dmgAdd，相加）：经脉 + 出身灵体、主神纹、灵根、神识功法（法术 spDmg / 法宝 fbDmg）；破盾、对手半血以上等条件增伤不算（2026-12-03 用户定：直接加进「攻击×%」）
     dmgAddK(el, fb) { el = el && el.id || el; const ss = this.ssGfSum ? this.ssGfSum(fb ? "fbDmg" : "spDmg") : 0, sw = this.sjSwBonus ? this.sjSwBonus().spDmg || 0 : 0;

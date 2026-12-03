@@ -291,7 +291,8 @@ DATA.attrText = (a, e) => {
     // 属性和法宝不同的附加伤害 / 无视抗性不生效：红字标出
     return (a.k === "elDmg" || a.k === "ignRes") && a.el !== e.el ? `<span class="fb-bad">${txt} 与法宝属性不合</span>` : txt;
   }
-  return `${a.m ? "" : "附加 "}${DATA.attrNames[a.k]} +${v}（${col}）`;
+  const ad = +(a._enh || 0), vv = ad ? U.num(DATA.attrVal(a, e.g, e) + ad) : v;   // 装备 / 戒指：a._enh = 显示时并进来的强化数值（bag.js equipDesc，2026-12-03 用户定）
+  return `${a.m ? "" : "附加 "}${DATA.attrNames[a.k]} +${ad ? `<b class="c-green">${vv}</b>` : vv}（${col}）`;
 };
 // 法宝第 g 阶的参考属性：config/forge.js 的 fabao.REF[阶] 那个境界的人物属性（修为突破 + 肉身突破，不算功法），含 manaBr
 DATA._fbRef = {};

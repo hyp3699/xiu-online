@@ -87,7 +87,7 @@ G.module({
         let head = "";
         if (e.slot === "fabao") {
           const f = e.bm && this.bmEq() === e ? this.bmInfo() : DATA.fabaoInfo(e);   // 本命：含通玄加的使用次数
-          head = `${DATA.elById[e.el].name}属性${e.name} · 每次祭出消耗法力 ${U.fmt(f.mana)}<br>`;
+          head = `${DATA.elById[e.el].name}属性${e.name} · 每次祭出消耗法力 ${this.ssFbManaTxt(f.mana)}<br>`;
           // 合计（攻击 / 护盾 / 鼎）单独一块，和下面的属性条隔开
           let sum = f.shield ? `护盾值 生命×${U.num(f.shield.hpPct)}%${f.shield.hpAdd ? ` +${U.int(f.shield.hpAdd)}` : ""} · 防御 ${U.num(f.shield.defPct)}%` : `攻击 ${U.int(f.atk || 0)}`;
           sum += `<br>每场战斗最多祭出 ${f.uses} 次`;
@@ -97,8 +97,10 @@ G.module({
           if (e.enh) head += `<span class="fb-sum">强化${e.enh}次　${f.shield ? "护盾值" : "附加伤害"} +${U.fmt(DATA.fbEnh(e))}</span>`;
         }
         if (e.slot !== "fabao" && DATA.eqRed(e)) head += `<span class="fb-sum">减少伤害 ${U.fmt(DATA.eqRed(e))}</span>`;   // 主属性：按星级（config/forge.js DMG_RED）
-        if (e.slot !== "fabao" && e.enh) head += `<span class="fb-sum">强化${e.enh}次　${this.enhText(e, e.enh).replace(/、/g, "　")}</span>`;
-        return head + e.attrs.map(a => `<span class="${e.bm ? "" : "ac" + a.c}">${DATA.attrText(a, e)}</span>`).join("<br>");
+        // 装备 / 戒指：强化数值直接并进同种属性的第一条（绿色）；没有同种属性条的强化仍单独写（2026-12-03 用户定：显示加成后的数值）
+        const en = e.slot !== "fabao" ? Object.assign({}, DATA.eqEnhStats(e)) : {}, at = e.attrs.map(a => { if (en[a.k]) { const x = Object.assign({}, a, { _enh: en[a.k] }); delete en[a.k]; return x; } return a; });
+        if (e.slot !== "fabao" && e.enh) { const rest = Object.keys(en).filter(k => en[k] > 0).map(k => `${DATA.attrNames[k]} +${U.fmt(en[k])}`).join("　"); head += `<span class="fb-sum">强化${e.enh}次${rest ? "　" + rest : "（已计入属性）"}</span>`; }
+        return head + at.map(a => `<span class="${e.bm ? "" : "ac" + a.c}">${DATA.attrText(a, e)}</span>`).join("<br>");
       }
       return "";
     },
