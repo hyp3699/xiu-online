@@ -1634,12 +1634,12 @@ G.module({
         };
         // 命中 / 闪避累计（2026-12-02 用户定，同速度额外出手的算法，原命中率 / 闪避效果不变，怪物同样）：
         //   命中高的一方每回合累计「高命中 − 低命中 − 1」，累计 > 对方命中就扣「对方命中 + 1」，存一次必定暴击（下次命中的出手必暴，可叠加）
-        //   闪避高的一方每回合累计「高闪避 − 低闪避 − 1」，累计 > 对方闪避就扣「对方闪避 + 1」，立即恢复 DODGE_HEAL_PCT% 生命上限（可连续多次）
+        //   闪避高的一方每回合累计「高闪避 − 低闪避 − 1」，累计 > 对方闪避就扣「对方闪避 + 1」，立即恢复生命上限的 DODGE_HEAL_ME%（人物）/ DODGE_HEAL_MOB%（怪物）（可连续多次）
         { const acc = (A, f, w, who) => { if (!(f > w)) return 0; A[who] += Math.max(0, f - w - 1); let n = 0; while (A[who] > w && n < 200) { A[who] -= w + 1; n++; } return n; };
           const hM = st.hit, hO = mE().hit, dM = st.dodge, dO = mE().dodge, a0 = act;
           if (BT.HIT_EXTRA !== 0) { const w = hM >= hO ? 0 : 1, n = w ? acc(hitAcc, hO, hM, 1) : acc(hitAcc, hM, hO, 0);
             critQ[w] += n; }   // 后台计算，不写战斗记录（用户定）
-          if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (BT.DODGE_HEAL_PCT ?? 5) / 100;
+          if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (w ? BT.DODGE_HEAL_MOB ?? 2.5 : BT.DODGE_HEAL_ME ?? 0.5) / 100;   // 人物 / 怪物回血 % 分开（2026-12-03 用户定）
             for (let i = 0; i < n; i++) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P)); php += v; }
               if (v >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 满血不刷屏
           act = a0; }
