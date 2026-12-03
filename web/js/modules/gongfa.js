@@ -482,6 +482,9 @@ G.module({
           : `<p class="desc">队列为空。</p>`) + `</div>`;
       return html;
     },
+    // 神识功法《御法凝神篇》：法术伤害 +%（标签）与减后法力（绿色）；战斗 world.js 同样生效
+    ssSpDmgTag() { const v = this.ssGfSum ? this.ssGfSum("spDmg") : 0; return v ? `<span class="c-green">（神识功法 伤害 +${U.dec(v)}%）</span>` : ""; },
+    ssSpManaTxt(g) { const v = this.ssGfSum ? this.ssGfSum("spMana") : 0; return v ? `<b class="c-green">${U.fmt(Math.round(g.mana * Math.max(0, 1 - v / 100)))}</b>` : U.fmt(g.mana); },
     // 法术伤害文字：先显示法术攻击（同法宝，已按星级封顶），再写 伤害 = 攻击 × 伤害%
     spellDmgTxt(g, noAtk) {   // noAtk：攻击另外显示（法术详情窗口放在层数后面）
       return `${noAtk ? "" : `攻击 ${U.fmt(g.atk)} · `}伤害 = 攻击×<b class="gf-base">${U.dec(g.pct + (g.fuPct || 0))}%</b>${g.jyDmg ? ` + 属性伤害 ${U.fmt(g.jyDmg)}` : ""}`;
@@ -502,8 +505,7 @@ G.module({
         : g.kind === "mf"
         ? (g.mk.id === "explore" || g.mk.full ? `${g.label} ${max ? mfv(g.value) : `圆满后 ${mfv(g.perLv)}`}` : `${g.label} ${mfv(g.value)}${max ? "" : `，下一层 ${mfv(g.next)}`}`)
         : g.kind === "sp"
-        ? (() => { const sd = this.ssGfSum ? this.ssGfSum("spDmg") : 0, sm = this.ssGfSum ? this.ssGfSum("spMana") : 0;   // 神识功法《御法凝神篇》：显示加成后的伤害 % 和法力（战斗里同样生效）
-            return `${this.spellDmgTxt(g)}${sd ? `<span class="c-green">（神识功法 伤害 +${U.dec(sd)}%）</span>` : ""}，耗法力 ${sm ? `<b class="c-green">${U.fmt(Math.round(g.mana * Math.max(0, 1 - sm / 100)))}</b>` : U.fmt(g.mana)}，每场战斗 ${g.uses} 次${max ? "" : `，下一层 攻击×${U.dec(g.next)}%`}`; })()
+        ? `${this.spellDmgTxt(g)}${this.ssSpDmgTag()}，耗法力 ${this.ssSpManaTxt(g)}，每场战斗 ${g.uses} 次${max ? "" : `，下一层 攻击×${U.dec(g.next)}%`}`
         : `${g.label} ${cv("+" + this.gfValue(g, g.value * lgK))}${lgTxt}${max ? "" : `，下一层 ${cv("+" + this.gfValue(g, g.next * lgK))}`}` +
           (g.label2 ? `；${g.label2} ${cv("+" + this.gfValue(g, g.value2 * lgK))}${max ? "" : `，下一层 ${cv("+" + this.gfValue(g, g.next2 * lgK))}`}` : "");
       const nxV = [], nx = { v: nxV, d: desc.replace(/，下一层 ([^，；]*)/g, (_, v) => { nxV.push(v); return ""; }) };   // 描述里的「下一层 X」移到下一层那行（用户定）
