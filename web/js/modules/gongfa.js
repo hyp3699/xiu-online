@@ -502,7 +502,8 @@ G.module({
         : g.kind === "mf"
         ? (g.mk.id === "explore" || g.mk.full ? `${g.label} ${max ? mfv(g.value) : `圆满后 ${mfv(g.perLv)}`}` : `${g.label} ${mfv(g.value)}${max ? "" : `，下一层 ${mfv(g.next)}`}`)
         : g.kind === "sp"
-        ? `${this.spellDmgTxt(g)}，耗法力 ${U.fmt(g.mana)}，每场战斗 ${g.uses} 次${max ? "" : `，下一层 攻击×${U.dec(g.next)}%`}`
+        ? (() => { const sd = this.ssGfSum ? this.ssGfSum("spDmg") : 0, sm = this.ssGfSum ? this.ssGfSum("spMana") : 0;   // 神识功法《御法凝神篇》：显示加成后的伤害 % 和法力（战斗里同样生效）
+            return `${this.spellDmgTxt(g)}${sd ? `<span class="c-green">（神识功法 伤害 +${U.dec(sd)}%）</span>` : ""}，耗法力 ${sm ? `<b class="c-green">${U.fmt(Math.round(g.mana * Math.max(0, 1 - sm / 100)))}</b>` : U.fmt(g.mana)}，每场战斗 ${g.uses} 次${max ? "" : `，下一层 攻击×${U.dec(g.next)}%`}`; })()
         : `${g.label} ${cv("+" + this.gfValue(g, g.value * lgK))}${lgTxt}${max ? "" : `，下一层 ${cv("+" + this.gfValue(g, g.next * lgK))}`}` +
           (g.label2 ? `；${g.label2} ${cv("+" + this.gfValue(g, g.value2 * lgK))}${max ? "" : `，下一层 ${cv("+" + this.gfValue(g, g.next2 * lgK))}`}` : "");
       const nxV = [], nx = { v: nxV, d: desc.replace(/，下一层 ([^，；]*)/g, (_, v) => { nxV.push(v); return ""; }) };   // 描述里的「下一层 X」移到下一层那行（用户定）
