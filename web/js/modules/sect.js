@@ -102,8 +102,11 @@ G.module({
     //   存档字段 s.studyBuff = { pct, end（毫秒时间戳）, min }；功法/法术/秘法（含开局功法书 noEl）都吃
     //   b.min：服用时的单颗持续分钟；配置改了（如测试改成 3 分钟），旧存档剩余时间压到 现在 + 新的单颗时长
     studyPillFix(b) { const m = (CFG.alchemy.recipes.wuzhen || {}).studyMin || 360; if (b.min !== m) { b.end = Math.min(b.end, this.now() + m * 60000); b.min = m; } },
-    studyPillPct() { const b = this.s && this.s.studyBuff; if (!b || !b.end) return 0; this.studyPillFix(b); return this.now() < b.end ? (b.pct || 0) : 0; },
-    studyPillLeft() { const b = this.s && this.s.studyBuff; if (!b || !b.end) return 0; this.studyPillFix(b); return Math.max(0, b.end - this.now()); },
+    // 普通悟真丹 s.studyBuff、上品 s.studyBuff2 各自计时；同时生效效果相加（2026-12-03 用户定：可以一起使用）
+    studyPillOne(up) { const b = this.s && this.s[up ? "studyBuff2" : "studyBuff"]; if (!b || !b.end) return null; if (!up) this.studyPillFix(b); return this.now() < b.end ? b : null; },
+    studyPillPct() { const a = this.studyPillOne(1), b = this.studyPillOne(0); return (a ? a.pct || 0 : 0) + (b ? b.pct || 0 : 0); },
+    studyPillLeft(g) { const one = u => { const b = this.studyPillOne(u); return b ? Math.max(0, b.end - this.now()) : 0; };
+      if (g === 0 || g === 1) return one(g); const a = this.studyPillOne(1), b = this.studyPillOne(0); return a && (!b || (a.pct || 0) >= (b.pct || 0)) ? one(1) : one(0); },   // 不传 g：正在起作用的那颗剩余
     gfRedFor(g) {
       if (!g || g.noEl) return 0;   // 秘法和功法一样（悟道 + 经脉 + 聚灵阵）
       const m = this.mifaBonus ? this.mifaBonus() : {};

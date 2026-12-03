@@ -377,7 +377,7 @@ export class GameEngine {
     shiftEnd(s.cqzjL);
     shiftEnd(s.svPick);
     shiftEnd(s.freeGf);
-    shiftEnd(s.studyBuff);
+    shiftEnd(s.studyBuff); shiftEnd(s.studyBuff2);
     // 开始 / 过去锚点
     for (const x of [s.explore, s.cq]) {
       if (!x) continue;

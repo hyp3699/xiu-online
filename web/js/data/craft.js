@@ -60,9 +60,11 @@ DATA.isSpeedRecipe = type => !!(_AL.recipes[type] && _AL.recipes[type].speed);
 // 一阶破军丹；修炼速度丹显示为 一阶聚气丹（练气期）
 // 上古丹名（不含阶）：上古 + 原名去掉「丹」+ 分类名（config/alchemy.js 的 SHANGGU）
 DATA.sgDanBase = type => ((_AL.SHANGGU || {}).PREFIX || "上古") + _AL.recipes[type].name.replace(/丹$/, "") + (((_AL.SHANGGU || {}).CAT_NAME || {})[DATA.danCat(type)] || _AL.CATS[DATA.danCat(type)] || "丹");
-DATA.danName = (type, g, sg) => type === "wuzhen" || DATA.danYs(type) ? _AL.recipes[type].name : DATA.recipeItem(type) ? _AL.recipes[type].name : DATA.JIE[g] + (sg ? DATA.sgDanBase(type) : _AL.recipes[type].name) + (DATA.isSpeedRecipe(type) ? `（${DATA.realmLabel(DATA.pillGrade(type, g))}）` : "");
+// 悟真丹参数：g = 0 普通（丹方），g = 1 上品（只在礼包码，config/alchemy.js wuzhen.up）
+DATA.wzCfg = g => { const R = _AL.recipes.wuzhen || {}, U0 = g === 1 ? (R.up || {}) : R; return { name: U0.name || (g === 1 ? "上品悟真丹" : "悟真丹"), pct: U0.studyPct || (g === 1 ? 360 : 120), min: U0.studyMin || (g === 1 ? 3600 : 360) }; };
+DATA.danName = (type, g, sg) => type === "wuzhen" && g === 1 ? DATA.wzCfg(1).name : type === "wuzhen" || DATA.danYs(type) ? _AL.recipes[type].name : DATA.recipeItem(type) ? _AL.recipes[type].name : DATA.JIE[g] + (sg ? DATA.sgDanBase(type) : _AL.recipes[type].name) + (DATA.isSpeedRecipe(type) ? `（${DATA.realmLabel(DATA.pillGrade(type, g))}）` : "");
 // 丹方效果说明
-DATA.recipeEffect = (type, g) => type === "wuzhen" ? (_AL.recipes[type].effect || "") : DATA.recipeItem(type) ? (_AL.recipes[type].effect || "养神用") : DATA.isSpeedRecipe(type) ? `修炼速度+${Math.round(DATA.pillPct(type, DATA.pillGrade(type, g)))}%` : `${_AL.recipes[type].label}+${U.num(_AL.recipes[type].val[g])}`;
+DATA.recipeEffect = (type, g) => type === "wuzhen" ? (g === 1 ? `功法/法术/秘法修炼时间 -${DATA.wzCfg(1).pct}%（持续${DATA.wzCfg(1).min}分钟）` : _AL.recipes[type].effect || "") : DATA.recipeItem(type) ? (_AL.recipes[type].effect || "养神用") : DATA.isSpeedRecipe(type) ? `修炼速度+${Math.round(DATA.pillPct(type, DATA.pillGrade(type, g)))}%` : `${_AL.recipes[type].label}+${U.num(_AL.recipes[type].val[g])}`;
 DATA.danVal = (type, g) => (_AL.recipes[type].val || [])[g] || 0;
 DATA.danLimit = (type, g) => (_AL.recipes[type].limit || [])[g] || 0;
 DATA.danRecipe = (type, g) => DATA.parseMats(_AL.recipes[type].herbs[g]);

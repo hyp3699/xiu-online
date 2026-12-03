@@ -718,8 +718,8 @@ G.module({
           <div class="btns"><button class="primary" onclick="G.usePill(${i});G.closeModal()" ${ok ? "" : "disabled"}>服用</button>${sell}</div>`;
       } else if (it.t === "dan") {
         if (it.type === "wuzhen") {
-          const left = this.studyPillLeft(), on = left > 0;
-          h += `<p>功法/法术/秘法修炼时间 -${(CFG.alchemy.recipes.wuzhen || {}).studyPct || 120}%，持续 ${(CFG.alchemy.recipes.wuzhen || {}).studyMin || 360} 分钟。${on ? `<br><span class='q5'>已生效，剩余 ${U.dur(left / 1000)}，再次服用效果增加${(CFG.alchemy.recipes.wuzhen || {}).studyMin || 360}分钟。</span>` : ""}</p>
+          const W = DATA.wzCfg(it.g === 1 ? 1 : 0), left = this.studyPillLeft(it.g === 1 ? 1 : 0), on = left > 0;
+          h += `<p>功法/法术/秘法修炼时间 -${W.pct}%，持续 ${W.min} 分钟。${it.g === 1 ? "<br>可与悟真丹同时生效，效果相加，各自计时。" : ""}${on ? `<br><span class='q5'>已生效，剩余 ${U.dur(left / 1000)}，再次服用效果增加${W.min}分钟。</span>` : ""}</p>
           <div class="btns"><button class="primary" onclick="G.eatWuzhen(${i})">服用</button>${sell}</div>`;
         } else {
         const left = this.danLeft(it.type, it.g, it.sg), d = DATA.dans[it.type];

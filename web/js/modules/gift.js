@@ -60,9 +60,9 @@ G.module({
       if (c === "tc") return [{ k: "name", label: "名称", opts: [...this.giftSpecial().filter(n => DATA.matByName[n]).map(n => [n, n]), ...["wdg", "yhg", "nhz"].map(k => [DATA.smName(k), DATA.smName(k)])] }, N];   // 悟道果、神识功法药材（元魂果、凝魂芝）也放在特产里（2026-12-03 用户定）
       if (c === "dan") {
         const items = [...Object.keys(DATA.pills).map(t => ["p:" + t, DATA.pills[t].name]),
-          ...Object.keys(DATA.dans).map(t => ["d:" + t, DATA.recipes[t].name]), ["s:cmd", DATA.smName("cmd")]];   // 冲脉丹（秘境专用材料，无品质/阶）
+          ...Object.keys(DATA.dans).map(t => ["d:" + t, DATA.recipes[t].name]), ["u:wuzhen", DATA.wzCfg(1).name], ["s:cmd", DATA.smName("cmd")]];   // u:wuzhen 上品悟真丹（只在礼包码，2026-12-03）   // 冲脉丹（秘境专用材料，无品质/阶）
         const it = a.item || items[0][0];
-        if (it[0] === "s") return [{ k: "item", label: "丹药", opts: items }, N];
+        if (it[0] === "s" || it[0] === "u") return [{ k: "item", label: "丹药", opts: items }, N];
         const R = DATA.recipes[it.slice(2)] || {};
         // 阶数按配方行数算（悟真丹没有 val 数组，只有 1 行配方，不能按 val 算，否则阶下拉为空，giftNorm 会出错）
         const tiers = it[0] === "p" ? 0 : Math.max(1, (R.herbs || R.val || []).length);
@@ -113,7 +113,7 @@ G.module({
           case "hx": return DATA.HX + n;
           case "st": return `神通「${this.stName(it.id)}」`;
           case "bm": return this.bmCfg().MIFA;
-          case "dan": { const [k, t] = it.item.split(":"); return (k === "s" ? DATA.smName(t) : k === "p" ? `${DATA.realms[it.g]}·${DATA.pills[t].name}` : DATA.danName(t, it.g)) + n; }
+          case "dan": { const [k, t] = it.item.split(":"); return (k === "s" ? DATA.smName(t) : k === "u" ? DATA.danName(t, 1) : k === "p" ? `${DATA.realms[it.g]}·${DATA.pills[t].name}` : DATA.danName(t, it.g)) + n; }
           case "bp": { const [k, t] = it.item.split(":"); if (k === "z") return this.zfBpName(t, it.g + 1) + n; if (k === "za") return this.zfBpName(t, 0) + n; return (k === "f" ? DATA.furnaceName(t, it.g) + "图纸" : DATA.ringBpName(it.g, +t)) + n; }
         }
       } catch (e) {}
@@ -150,7 +150,7 @@ G.module({
           return true;
         }
         case "tc": { const sk = ["wdg", "yhg", "nhz"].find(k => it.name === DATA.smName(k)); if (sk) return this.addSm(sk, n); const m = DATA.matByName[it.name]; return !!m && this.addMat(m.kind, it.name, m.g, n); }
-        case "dan": { const [k, t] = it.item.split(":"); if (k === "s") return t === "cmd" && this.addSm(t, n); return k === "p" ? this.addPill(t, it.g, n) : this.addDan(t, it.g, n); }
+        case "dan": { const [k, t] = it.item.split(":"); if (k === "s") return t === "cmd" && this.addSm(t, n); if (k === "u") return t === "wuzhen" && this.addDan("wuzhen", 1, n); return k === "p" ? this.addPill(t, it.g, n) : this.addDan(t, it.g, n); }
         case "bp": { const [k, t] = it.item.split(":");
           if (k === "za") return rep(() => { if (!this.zfAct(t)) return false; this.bagPutOrMail({ t: "zfbp", kind: t, g: 0 }); return true; });
           if (k === "z") return rep(() => { if (!this.zfStat(t) || !(it.g >= 0 && it.g < this.zfTiers())) return false; this.bagPutOrMail({ t: "zfbp", kind: t, g: it.g + 1 }); return true; });

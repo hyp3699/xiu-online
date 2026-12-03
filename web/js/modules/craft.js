@@ -891,11 +891,11 @@ G.module({
     eatWuzhen(i) {
       if (this.tribBusy && this.tribBusy()) return this.log("渡劫中不能服用丹药。", "sys");
       const it = this.s.bag[i]; if (!it || it.t !== "dan" || it.type !== "wuzhen") return;
-      const R = CFG.alchemy.recipes.wuzhen || {}, pct = R.studyPct || 120, mins = R.studyMin || 360, now = this.now();
-      const wasOn = !!(this.s.studyBuff && this.s.studyBuff.end > now);
-      const from = wasOn ? this.s.studyBuff.end : now;
-      this.s.studyBuff = { pct, end: from + mins * 60000, min: mins };
-      this.log(`服下悟真丹，功法/法术/秘法修炼时间 -${pct}%，持续 ${mins} 分钟`, "good");
+      const up = it.g === 1, W = DATA.wzCfg(up ? 1 : 0), pct = W.pct, mins = W.min, now = this.now(), key = up ? "studyBuff2" : "studyBuff";   // 上品另存 studyBuff2，各自计时
+      const wasOn = !!(this.s[key] && this.s[key].end > now);
+      const from = wasOn ? this.s[key].end : now;
+      this.s[key] = { pct, end: from + mins * 60000, min: mins };
+      this.log(`服下${W.name}，功法/法术/秘法修炼时间 -${pct}%，持续 ${mins} 分钟`, "good");
       this.removeAt(i, 1); this.closeModal(); this.after();
     },
     // 所有已服用丹药的属性总和（computeStats 里用）

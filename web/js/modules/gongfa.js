@@ -386,7 +386,8 @@ G.module({
       const gf = [[K("gfStudy"), (m.gfStudy || 0) - ori], ["出身「书香门第」", ori], ["经脉", this.jmGfCut ? this.jmGfCut() : 0], [`聚灵阵（${(this.s.array || {}).lv || 0} 级）`, this.arrayGfCut ? this.arrayGfCut() : 0], ["《识海演道诀》", this.ssGfSum("gf")]];
       const osp = this.oriSum ? this.oriSum("spStudyPct") : 0;
       const sp = [[K("spStudy"), (m.spStudy || 0) - osp], ["出身「书香门第」", osp], ["《万法通明录》", this.ssGfSum("sp")]];
-      const shared = [room, pill > 0 ? [`悟真丹（剩 ${U.dur(this.studyPillLeft() / 1000)}）`, pill] : null].filter(Boolean);
+      const wz = u => { const b = this.studyPillOne && this.studyPillOne(u); return b ? [`${DATA.wzCfg(u).name}（剩 ${U.dur(this.studyPillLeft(u) / 1000)}）`, b.pct || 0] : null; };   // 悟真丹、上品悟真丹各一行（可同时生效，相加）
+      const shared = [room, wz(0), wz(1)].filter(Boolean);
       const sec = (t, a) => { const r = a.filter(x => x && x[1] > 0), tot = r.reduce((s, x) => s + x[1], 0);
         return `<h3>${t}<small>合计 -${U.num(tot)}%</small></h3>${r.length ? r.map(x => `<div class="line"><div>${x[0]}</div><b>-${U.num(x[1])}%</b></div>`).join("") : `<p class="desc">暂无</p>`}`; };
       this.modal(`<h2>功法加成</h2><p class="desc">修炼时间 = 基础时间 ÷ (1 + 减少% 合计)，秘法和功法相同。</p>
