@@ -875,13 +875,13 @@ G.module({
       return `<button class="primary" onclick="G.jxMerge(${it.ft},1);G.closeModal()" ${M && this.jxMergeMax(it.ft) >= 1 ? "" : "disabled"}>合成</button><button onclick="G.openJxAbs(${it.ft})" ${N && n < N ? "" : "disabled"}>吸收</button><button onclick="G.closeModal()">关闭</button>`; },
     openJxAbs(ft) { ft = Math.floor(+ft); const sp = Math.floor(ft / 4), q = ft % 4; if (!(sp >= 0 && sp < DATA.jxSp.length) || !this.jmNodes) return;
       if (this.ngHas && !this.ngHas()) return this.modal(`<h2>${DATA.smName("jx", ft)}</h2><p class="desc">需要先学会《${CFG.neiguan.NAME}》才能打开经脉。</p><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
-      const c = this.smCount("jx", ft), ord = this.jmNodes().map((d, i) => i).filter(i => !this.jmJxHas(i, sp, q));   // 已吸收的隐藏；能吸收的在上，要境界的在下（2026-12-03 用户定）
-      const okA = i => this.jmInOk(i) ? 0 : 1; ord.sort((a, b) => okA(a) - okA(b) || (okA(a) ? this.jmReq(a) - this.jmReq(b) : 0) || a - b);   // 要境界的按需要境界从低到高
-      const rows = ord.map(i => { const d = this.jmNodes()[i], ok = this.jmInOk(i);
+      const c = this.smCount("jx", ft), ord = this.jmNodes().map((d, i) => i);   // 能吸收的在上，要境界的在中，已吸收的放最下面（2026-12-03 用户定）
+      const okA = i => this.jmJxHas(i, sp, q) ? 2 : this.jmInOk(i) ? 0 : 1; ord.sort((a, b) => okA(a) - okA(b) || (okA(a) === 1 ? this.jmReq(a) - this.jmReq(b) : 0) || a - b);   // 要境界的按需要境界从低到高
+      const rows = ord.map(i => { const d = this.jmNodes()[i], ok = this.jmInOk(i); if (this.jmJxHas(i, sp, q)) return `<div class="line"><div>${d.n.name}<small>${d.m.name}</small></div><div><b class="q4">已吸收</b></div></div>`;
         return `<div class="line${ok ? "" : " dimrow"}"><div>${d.n.name}<small>${d.m.name}${ok ? "" : ` · 需要${DATA.realmLabel(Math.max(this.jmReq(i), +(CFG.jingmai || {}).UNLOCK_REALM || 0))}`}</small></div>
           <div><button class="sm" onclick="G.jmJxRefine(${i},${sp},${q});G.openJxAbs(${ft})" ${c && ok ? "" : "disabled"}>吸收</button></div></div>`; }).join("");
       const [n, N] = this.jxAbsN(ft);
-      this.modal(`<h2>${DATA.smName("jx", ft)}</h2><p class="desc">拥有 ${U.fmt(c)} · 已吸收 ${n}/${N} · 每次 ${this.jmJxTxt(q)}</p><div class="runlist">${rows || "<p>所有光点都已吸收</p>"}</div><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`); },
+      this.modal(`<h2>${DATA.smName("jx", ft)}</h2><p class="desc">拥有 ${U.fmt(c)} · 已吸收 ${n}/${N} · 每次 ${this.jmJxTxt(q)}</p><div class="runlist">${rows}</div><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`); },
     jxMerge(ft, times) {
       ft = Math.floor(+ft); const M = this.jxMergeOf(ft); if (!M || !(ft >= 0 && ft < DATA.jxSp.length * 4)) return;
       const mx = this.jxMergeMax(ft), n = times === "all" ? mx : Math.min(mx, Math.max(1, Math.floor(+times) || 1));
