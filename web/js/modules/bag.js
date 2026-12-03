@@ -324,7 +324,7 @@ G.module({
         for (let i = 0; i < rj; i++) {   // 第 1~10 次按 1 星材料，第 11~20 次按 2 星……
           const t = Math.min(g, Math.floor(i / 10));
           v += this.matsValue(ring ? DATA.ringMats(t) : DATA.forgeEqMats(t));
-          if (fb) v += this.smVal("ys", (Y.fabao || [])[t] || 0, DATA.elIdx(e.el));
+          v += this.smVal("ys", (Y[fb ? "fabao" : ring ? "ring" : "equip"] || [])[t] || 0, fb ? DATA.elIdx(e.el) : 0);
         }
         return v;
       }

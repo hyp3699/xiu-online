@@ -40,7 +40,7 @@ DATA.rjName = e => `已精炼${DATA.rjCount(e)}次`;
 // 法宝精炼材料：同炼制对应档星级法宝的材料（三种矿石 + 同属性耀石 YAOSHI.fabao）
 // 精炼材料按次数分档：第 1~10 次用 1 星的材料，第 11~20 次用 2 星……（不超过本身星级）
 DATA.rjMatG = e => Math.min(Math.max(0, (e && e.g) || 0), Math.floor(DATA.rjCount(e) / 10));
-DATA.refineSm = e => { if (!e || e.slot !== "fabao") return []; const n = (((_FG.YAOSHI || {}).fabao || [])[DATA.rjMatG(e)] || 0); return n ? [{ k: "ys", ft: DATA.elIdx(e.el), n }] : []; };
+DATA.refineSm = e => { if (!e) return []; const fb = e.slot === "fabao", n = (((_FG.YAOSHI || {})[fb ? "fabao" : e.slot === "ring" ? "ring" : "equip"] || [])[DATA.rjMatG(e)] || 0); return n ? [{ k: "ys", ft: fb ? DATA.elIdx(e.el) : -1, n }] : []; };   // 装备 / 戒指精炼也要耀石（任意一种，2026-12-03 用户定）
 // 精炼材料：炼制对应档星级时的三种矿石（数量相同）
 DATA.eqRed = e => e && e.attrs && e.slot !== "fabao" ? +((CFG.forge.DMG_RED || [])[e.g] || 0) : 0;   // 装备 / 戒指主属性「减少伤害」（按星级，config/forge.js DMG_RED）
 DATA.refineMats = e => e.slot === "ring" ? DATA.ringMats(DATA.rjMatG(e)) : DATA.forgeEqMats(DATA.rjMatG(e));
