@@ -2550,7 +2550,9 @@ G.module({
         for (const ck in loot.cxp || {}) add(DATA.cxpName(ck), loot.cxp[ck]);
         for (const g in loot.seed || {}) add(DATA.seedName(+g), loot.seed[g]);
       }
-      let st = loot.stone; if (owe > 0 && st > 0) { const left = this.bankApply(st), used = st - left; st = left; if (used > 0) parts.push(`抵扣钱庄欠款 ${U.fmt(used)}${cv ? `（含矿石、药材、灵识碎片折 ${U.fmt(cv)}）` : ""}`); }
+      let st = loot.stone; if (owe > 0 && st > 0) { const left = this.bankApply(st), used = st - left; st = left;
+        if (o && used > 0) { if (s.explore && s.explore.cq) o.cq.stone -= used; else o.exStone -= used; }   // 离线账本只记实际到手的灵石
+        if (used > 0) parts.push(`抵扣钱庄欠款 ${U.fmt(used)}${cv ? `（含矿石、药材、灵识碎片折 ${U.fmt(cv)}）` : ""}`); }
       s.stone += st; if (st) parts.push(`灵石${U.fmt(st)}`);
       let lost = 0;
       for (const k in loot.mats) { const x = loot.mats[k]; if (this.addMat(x.kind, x.name, x.g, x.n)) parts.push(`${DATA.matFull(x.kind, x.g)}×${U.fmt(x.n)}`); else lost++; }
