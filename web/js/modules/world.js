@@ -3291,7 +3291,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
 
     /* ---------- 钱庄（CFG.player.BANK，只有管理员可见、可用）----------
      * s.bank = { dep 存款, at 存款上次结息时间, ln: [借款…], day 上次 0 点扣款处理的北京日序号, blk 扣款失败的北京日期 }
-     * 借款 = 等额本息分期：{ p 本金, n 天数（期数，1~MAX_DAYS）, a 每期本息, k 已还期数, d0 借款当天的北京日序号 }
+     * 借款 = 分期：每期 本金 ÷ 天数 + 本金 × 日利率：{ p 本金, n 天数（期数，1~MAX_DAYS）, a 每期本息, k 已还期数, d0 借款当天的北京日序号 }
      *   每天北京时间 0 点自动扣到期的本息；灵石不够没扣成 → 当天（b.blk = 今天）不能元婴出窍、自动探索，正在进行的也停下；手动把欠的期数还清即解除
      *   也可以手动提前还当期本息（k + 1）。最多借：剩余本金合计 ≤ (大境界序号 + 1) × LOAN_PER_REALM（凡人不能借）（2026-12-03 用户定）
      */
@@ -3306,8 +3306,8 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       if (d > 0 && b.dep > 0) b.dep *= Math.pow(1 + (+C.DEP_RATE || 0), d);
       b.at = now; return b;
     },
-    bankAmt(p, n) { const r = +this.bankCfg().LOAN_RATE || 0; return Math.ceil(r > 0 ? p * r / (1 - Math.pow(1 + r, -n)) : p / n); },   // 等额本息每期
-    bankBal(L) { const r = +this.bankCfg().LOAN_RATE || 0, q = Math.pow(1 + r, L.k); return Math.max(0, r > 0 ? L.p * q - L.a * (q - 1) / r : L.p - L.a * L.k); },   // 剩余本金
+    bankAmt(p, n) { const r = +this.bankCfg().LOAN_RATE || 0; return Math.ceil(p / n + p * r); },   // 每期本息 = 本金 ÷ 天数 + 本金 × 日利率（利息按借款本金算，2026-12-03 用户定：1 亿 30 天 = 3333334 + 50000）
+    bankBal(L) { return Math.max(0, L.p - L.p / L.n * L.k); },   // 剩余本金
     bankDue(L) { return Math.max(0, Math.min(L.n, this.bjDayN() - L.d0) - L.k); },   // 已到期没还的期数
     bankLate() { const b = this.s.bank; return !!(b && Array.isArray(b.ln) && b.ln.some(L => this.bankDue(L) > 0)); },
     bankBlocked() { const b = this.s.bank; return !!(b && b.blk === this.bjDay() && this.bankLate()); },   // 当天扣款失败且还欠着
@@ -3336,7 +3336,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 每天本息 ${F(L.a)} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}</small></div>
           <button class="sm" onclick="G.bankDo('pay',${i})" ${(s.stone || 0) >= L.a ? "" : "disabled"}>还当期</button></div>`; }).join("");
       this.modal(`<h2>钱庄<small>仅管理员可见</small></h2>
-        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num((+C.DEP_RATE || 0) * 10000)}‱，按天复利）<br>借款日利率 ${U.num((+C.LOAN_RATE || 0) * 10000)}‱，等额本息，每天北京时间 0 点自动扣当期本息 · 可借 ${F(canB)} / ${F(lim)}${this.bankBlocked() ? `<br><span class="q5">${this.bankBlockTxt}</span>` : ""}</p>
+        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num((+C.DEP_RATE || 0) * 10000)}‱，按天复利）<br>借款日利率 ${U.num((+C.LOAN_RATE || 0) * 10000)}‱（按借款本金算），每天北京时间 0 点自动扣当期本息 · 可借 ${F(canB)} / ${F(lim)}${this.bankBlocked() ? `<br><span class="q5">${this.bankBlockTxt}</span>` : ""}</p>
         ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}
         <div class="line"><div>借款<small>最多 ${F(canB)}，天数 1 ~ ${C.MAX_DAYS}</small></div><div>${inp("bk-bor", "数量", 100)}${inp("bk-days", "天数", 60, 30)}
           <button class="sm" onclick="G.bankDo('bor',+(document.getElementById('bk-bor')||{}).value||0,+(document.getElementById('bk-days')||{}).value||0)" ${canB >= 1 ? "" : "disabled"}>借款</button></div></div>
