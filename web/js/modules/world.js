@@ -3287,6 +3287,37 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
             <button class="sm" onclick="G.openShopMat('${t}',${g})" ${s.stone < c ? "disabled" : ""}>购买</button></div>`; }).join("") + `</div>`;
     },
 
+    /* ---------- 钱庄（CFG.player.BANK，只有管理员可见、可用；s.bank = { dep 存款, loan 欠款（含利息）, at 上次结息时间 }）---------- */
+    bankCfg() { return (CFG.player || {}).BANK || { DEP_RATE: 0.0002, LOAN_RATE: 0.0005, LOAN_PER_REALM: 1e8 }; },
+    // 结息：按天复利（不足一天按比例），存款、欠款各算各的
+    bankSettle() {
+      const s = this.s, b = s.bank = s.bank || { dep: 0, loan: 0, at: this.now() }, C = this.bankCfg(), now = this.now(), d = Math.max(0, (now - (b.at || now)) / 86400000);
+      if (d > 0) { if (b.dep > 0) b.dep *= Math.pow(1 + (+C.DEP_RATE || 0), d); if (b.loan > 0) b.loan *= Math.pow(1 + (+C.LOAN_RATE || 0), d); }
+      b.at = now; return b;
+    },
+    bankLimit() { return this.s.mortal ? 0 : (this.r() + 1) * (+this.bankCfg().LOAN_PER_REALM || 0); },   // 最多欠款（含利息）
+    openBank() { if (!DATA._admin) return; this.bankSettle(); this.drawBank(); },
+    drawBank() {
+      const s = this.s, b = this.bankSettle(), C = this.bankCfg(), lim = this.bankLimit(), canB = Math.max(0, Math.floor(lim - b.loan)), F = v => U.fmt(Math.floor(v));
+      const row = (k, t, max) => `<div class="line"><div>${t}<small>最多 ${F(max)}</small></div><div><input id="bk-${k}" type="number" min="1" placeholder="数量" style="width:110px">
+        <button class="sm" onclick="G.bankDo('${k}',+(document.getElementById('bk-${k}')||{}).value||0)" ${max >= 1 ? "" : "disabled"}>${t}</button><button class="sm" onclick="G.bankDo('${k}',${Math.floor(max)})" ${max >= 1 ? "" : "disabled"}>全部</button></div></div>`;
+      this.modal(`<h2>钱庄<small>仅管理员可见</small></h2>
+        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num((+C.DEP_RATE || 0) * 10000)}‱）<br>欠款 ${F(b.loan)}（日利率 ${U.num((+C.LOAN_RATE || 0) * 10000)}‱）· 借款上限 ${F(lim)}</p>
+        ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}${row("bor", "借款", canB)}${row("pay", "还款", Math.min(s.stone || 0, Math.ceil(b.loan)))}
+        <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
+    },
+    // k：dep 存入 / wd 取出 / bor 借款 / pay 还款；n 灵石数（取整，超出按最多）
+    bankDo(k, n) {
+      if (!DATA._admin) return this.log("钱庄暂未开放。", "sys");
+      const s = this.s, b = this.bankSettle(); n = Math.floor(+n || 0); if (!(n > 0)) return this.log("请输入数量。", "sys");
+      if (k === "dep") { n = Math.min(n, Math.floor(s.stone || 0)); if (n <= 0) return; s.stone -= n; b.dep += n; this.log(`存入钱庄 ${U.fmt(n)} 灵石。`, "good"); }
+      else if (k === "wd") { n = Math.min(n, Math.floor(b.dep)); if (n <= 0) return; b.dep -= n; if (b.dep < 1) b.dep = 0; s.stone = (s.stone || 0) + n; this.log(`从钱庄取出 ${U.fmt(n)} 灵石。`, "good"); }
+      else if (k === "bor") { n = Math.min(n, Math.floor(this.bankLimit() - b.loan)); if (n <= 0) return this.log("已达借款上限。", "sys"); b.loan += n; s.stone = (s.stone || 0) + n; this.log(`向钱庄借款 ${U.fmt(n)} 灵石。`, "good"); }
+      else if (k === "pay") { n = Math.min(n, Math.floor(s.stone || 0), Math.ceil(b.loan)); if (n <= 0) return; s.stone -= n; b.loan -= n; if (b.loan < 1) b.loan = 0; this.log(`归还钱庄 ${U.fmt(n)} 灵石。`, "good"); }
+      else return;
+      this.dirty(); this.after(); this.drawBank();
+    },
+
     // 其他设置（修炼页 → 设置 → 其他设置）：管理员、礼包码、账号（人物形象、背景在「背景设置」）
     otherSetHtml() {
       const isAdmin = !!(this.adminInfo && this.adminInfo.admin);
@@ -3429,4 +3460,4 @@ G.views.aset = function () {
   return `<div class="mpage"><div class="pghead">设置</div>` + this.otherSetHtml() + fback("G.backToCultSet()") + "</div>";
 };
 // 凡界坊市：独立页面（tab "fshop"，修炼页进），和世界页完全分开（用户定）
-G.views.fshop = function () { return `<div class="mpage" style="background-image:url(img/map/bg_fan.webp)"><div class="pghead">${DATA.nmPick(CFG.names.worldTab, "shop", "坊市")}</div>${this.shopView()}<div class="fback"><button onclick="G.backFromShop()">返回</button></div></div>`; };
+G.views.fshop = function () { return `<div class="mpage" style="background-image:url(img/map/bg_fan.webp)"><div class="pghead">${DATA.nmPick(CFG.names.worldTab, "shop", "坊市")}</div>${this.shopView()}<div class="fback"><div class="fl">${DATA._admin ? `<button onclick="G.openBank()">钱庄</button>` : ""}</div><button onclick="G.backFromShop()">返回</button></div></div>`; };
