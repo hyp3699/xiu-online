@@ -3303,7 +3303,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       // 手续费：每笔借款一次性 LOAN_FEE；旧借款（没有 fe）补收，灵石不够的记 fo（欠手续费），之后先扣它（2026-12-03 用户定）
       const F = +this.bankCfg().LOAN_FEE || 0;
       for (const L of b.ln) if (L.fe === undefined) { L.fe = Math.ceil(L.p * F); L.fo = L.fe; const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; }
-        if (!this.silent) this.log(`钱庄补收借款手续费 ${U.fmt(L.fe)} 灵石${L.fo > 0 ? `（还欠 ${U.fmt(L.fo)}）` : ""}。`, "sys"); this.dirty(); }
+        if (!this.silent) this.log(`钱庄补收借款手续费 ${U.fmt(L.fe)} 灵石${L.fo > 0 ? `（还欠 ${U.fmt(L.fo)}）` : ""}。`, "sys"); if (L.fo > 0) this.bankStopOut(); this.dirty(); }
       return b; },
     bankFeePay(L) { if (!(L.fo > 0)) return 0; const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; } return x; },   // 先还欠的手续费
     // 存款结息：按天复利（不足一天按比例）
@@ -3318,12 +3318,12 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
     bankBal(L) { return Math.max(0, L.p - L.p / L.n * L.k); },   // 剩余本金
     bankDue(L) { return Math.max(0, Math.min(L.n, this.bjDayN() - L.d0) - L.k); },   // 已到期没还的期数
     bankLate() { const b = this.s.bank; return !!(b && Array.isArray(b.ln) && b.ln.some(L => this.bankDue(L) > 0 || L.fo > 0)); },
-    bankBlocked() { const b = this.s.bank; return !!(b && b.blk === this.bjDay() && this.bankLate()); },   // 当天扣款失败且还欠着
+    bankBlocked() { const b = this.s.bank; return !!(b && Array.isArray(b.ln) && (b.ln.some(L => L.fo > 0) || b.blk === this.bjDay() && this.bankLate())); },   // 欠手续费：马上不能出窍 / 自动探索；本息当天扣款失败且还欠着   // 当天扣款失败且还欠着
     bankLimit() { return this.s.mortal ? 0 : (this.r() + 1) * (+this.bankCfg().LOAN_PER_REALM || 0); },
     bankCanBorrow() { const b = this.bankObj(); return Math.max(0, Math.floor(this.bankLimit() - b.ln.reduce((t, L) => t + this.bankBal(L), 0))); },
     // 每天北京时间 0 点：自动扣到期本息（tick 里调用，离线跨天也补扣）
     bankDaily() {
-      if (this.s.bank) this.bankObj();
+      if (this.s.bank) { this.bankObj(); if (this.s.bank.ln.some(L => L.fo > 0)) this.bankStopOut(); }   // 欠手续费：正在进行的自动探索 / 出窍也停
       const b = this.s.bank; if (!b || !Array.isArray(b.ln) || !b.ln.length) { if (b) b.day = this.bjDayN(); return; }
       const today = this.bjDayN(); if (b.day === today) return; b.day = today;
       let paid = 0, fail = false;
@@ -3336,7 +3336,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       this.dirty();
     },
     bankStopOut() { const s = this.s; if (s.explore && !s.explore.once && !s.explore.cq && s.explore.mj === undefined) this.stopExplore("钱庄欠款，停止自动探索"); if (s.cq) this.stopCq("钱庄欠款，停止出窍"); },
-    bankBlockTxt: "钱庄本息今天没扣成，还清欠款前不能元婴出窍和自动探索。",
+    bankBlockTxt: "钱庄有欠款（手续费或到期本息），还清前不能元婴出窍和自动探索。",
     openBank() { if (!DATA._admin) return; this.bankSettle(); this.drawBank(); },
     drawBank() {
       const s = this.s, b = this.bankSettle(), C = this.bankCfg(), lim = this.bankLimit(), canB = this.bankCanBorrow(), F = v => U.fmt(Math.floor(v)), inp = (id, ph, w, v) => `<input id="${id}" type="number" min="1" placeholder="${ph}" ${v ? `value="${v}"` : ""} style="width:${w}px;height:30px;padding:0 8px;font-size:13px;flex:none;box-sizing:border-box;margin:0">`, rt = h => `<div style="display:flex;gap:4px;align-items:center;flex:none;white-space:nowrap">${h}</div>`;
