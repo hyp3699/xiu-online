@@ -3327,7 +3327,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       else delete b.blk;
       this.dirty();
     },
-    bankStopOut() { const s = this.s; if (s.explore && !s.explore.once && !s.explore.cq) this.stopExplore("钱庄欠款，停止自动探索"); if (s.cq) this.stopCq("钱庄欠款，停止出窍"); },
+    bankStopOut() { const s = this.s; if (s.explore && !s.explore.once && !s.explore.cq && s.explore.mj === undefined) this.stopExplore("钱庄欠款，停止自动探索"); if (s.cq) this.stopCq("钱庄欠款，停止出窍"); },
     bankBlockTxt: "钱庄本息今天没扣成，还清欠款前不能元婴出窍和自动探索。",
     openBank() { if (!DATA._admin) return; this.bankSettle(); this.drawBank(); },
     drawBank() {

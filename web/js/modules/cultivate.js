@@ -164,6 +164,7 @@ G.module({
       // 灵石低于下限且灵气不足才去
       if (s.stone < c.low && lack && (this.hasMijue() || this.hasTijue())) {
         if (!this.cultTargets().some(t => t[0] === c.tgt)) return;
+        if (this.bankBlocked && this.bankBlocked()) return;   // 钱庄本息没扣成：当天不能自动探索（不每 10 秒刷提示）
         this.toggleExplore(p[1], p[2], false);
         if (this.s.explore) { c.went = true; this.s.explore.cs = 1; this.exploreOpen = false; this.log("灵石不足且灵气不够修炼，自动前往探索。", "sys"); }
       }

@@ -62,6 +62,7 @@
       if (s.gfLearn) ev.push(s.gfLearn.end);
       if (s.studyBuff && s.studyBuff.end && this.studyPillFix) this.studyPillFix(s.studyBuff);
       if (s.studyBuff && s.studyBuff.end) ev.push(s.studyBuff.end);   // 悟真丹到期：重新算练功房倍率
+      if (s.studyBuff2 && s.studyBuff2.end) ev.push(s.studyBuff2.end);   // 上品悟真丹到期
       if (s.cqzjL) ev.push(s.cqzjL.end);   // 出窍真诀学完
       if (s.ngL) ev.push(s.ngL.end);   // 太上内观经学完
       // 门派：炼体池、事务堂、免费练功房到时
