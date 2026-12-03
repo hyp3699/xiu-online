@@ -298,7 +298,7 @@ G.module({
       if (it.e.attrs) return `${DATA.XING[it.e.g]}·${it.e.name}${it.e.enh ? ` +${it.e.enh}` : ""}`;
       return `${DATA.realms[it.e.g]}·${it.e.name}`;
     },
-    // 炼制物品出售价：洞府炼丹房、炼器室炼出的物品 = 所耗全部材料的出售价合计 × CRAFT_SELL（1.1），向下取整
+    // 炼制物品出售价：洞府炼丹房、炼器室炼出的物品 = 所耗全部材料的出售价合计 × CRAFT_SELL（0.72，2026-12-03 用户定，原 1.1），向下取整
     //   按物品现在的星级、精炼次数推算（掉落、礼包、旧存档同样算）；失败损耗、图谱 / 图纸、强化、洗练不算
     matUnit(m) {
       if (m.kind === "herb" || m.kind === "ore") return DATA.matPrice(m.kind, m.g) || 0;
@@ -354,7 +354,7 @@ G.module({
       if (it.t === "lg") return DATA.LG().SELL ?? 100;   // 灵果（config/garden.js LINGGUO.SELL）
       if (it.t === "eq" && !it.e.attrs) return 0;
       const cv = this.craftValue(it);
-      if (cv >= 0) return Math.floor(cv * (CFG.price.CRAFT_SELL || 1.1));
+      if (cv >= 0) return Math.floor(cv * (CFG.price.CRAFT_SELL || 0.72));
       if (it.t === "pill") return Math.floor(DATA.pillPrice(it.type, it.g) * CFG.price.PILL_SELL);
       if (it.t === "dan") return DATA.danPrice(it.type, it.g);
       if (it.t === "mat") return DATA.matPrice(it.kind, it.g);
