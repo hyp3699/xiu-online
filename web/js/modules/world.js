@@ -923,7 +923,7 @@ G.module({
         regen: `每回合恢复生命 ${q(V.p)}`, mana: `每回合恢复法力 ${q(V.p)}，属性伤害每回合 +${q(V.e)}（最多 ${V.n} 回合，共 +${q(V.maxE)}）`, grow: `每回合${ks(f.k)} +${q(V.p)}（最多 ${V.n} 回合，共 +${q(V.max)}）` }[f.t] || "";
     },
     stDescTxt(id) { const d = this.stDef(id), C = this.ysStCfg(); if (!d) return ""; const el = (DATA.elById[d.el] || {}).name || "";
-      return d.type === "pas" ? `被动神通，出战即生效：${this.stFxTxt(id)}` : `${el}系主动神通，每场战斗限用 ${C.USES || 1} 次，造成全部攻击 ${this.stPct(id)}%${this.stJyDmg(id) ? ` + ${U.fmt(this.stJyDmg(id))} ${el}系属性` : ""} 的伤害并${this.stFxTxt(id)}`; },
+      return d.type === "pas" ? `被动神通，出战即生效：${this.stFxTxt(id)}` : `${el}系主动神通，每场战斗限用 ${C.USES || 1} 次，造成全部攻击 ${U.dec(this.stPct(id) * (this.dmgAddK ? this.dmgAddK(d.el) : 1))}%${this.stJyDmg(id) ? ` + ${U.fmt(this.stJyDmg(id))} ${el}系属性` : ""} 的伤害并${this.stFxTxt(id)}`; },
     // 修炼（kind = "up"，最多 UP_MAX 级）/ 精研（kind = "jy"，只有主动，不限次数）
     stUpgrade(id, kind = "up") {
       const s = this.s; if (!this.stLearned(id)) return; const y = this.stSect(id); if (!y) return;

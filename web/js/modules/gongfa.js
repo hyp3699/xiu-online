@@ -483,11 +483,13 @@ G.module({
       return html;
     },
     // 神识功法《御法凝神篇》：法术伤害 +%（标签）与减后法力（绿色）；战斗 world.js 同样生效
-    ssSpDmgTag() { const v = this.ssGfSum ? this.ssGfSum("spDmg") : 0; return v ? `<span class="c-green">（神识功法 伤害 +${U.dec(v)}%）</span>` : ""; },
     ssSpManaTxt(g) { const v = this.ssGfSum ? this.ssGfSum("spMana") : 0; return v ? `<b class="c-green">${U.fmt(Math.round(g.mana * Math.max(0, 1 - v / 100)))}</b>` : U.fmt(g.mana); },
+    // 显示用伤害 % 加成（同战斗 world.js dmgAdd，相加）：经脉 + 出身灵体、主神纹、灵根、神识功法（法术 spDmg / 法宝 fbDmg）；破盾、对手半血以上等条件增伤不算（2026-12-03 用户定：直接加进「攻击×%」）
+    dmgAddK(el, fb) { el = el && el.id || el; const ss = this.ssGfSum ? this.ssGfSum(fb ? "fbDmg" : "spDmg") : 0, sw = this.sjSwBonus ? this.sjSwBonus().spDmg || 0 : 0;
+      const jm = this.jmElDmg ? this.jmElDmg(el) : 0, lg = this.lingenSp ? this.lingenSp(el) - 1 : 0; return 1 + (ss + sw + jm) / 100 + lg; },
     // 法术伤害文字：先显示法术攻击（同法宝，已按星级封顶），再写 伤害 = 攻击 × 伤害%
     spellDmgTxt(g, noAtk) {   // noAtk：攻击另外显示（法术详情窗口放在层数后面）
-      return `${noAtk ? "" : `攻击 ${U.fmt(g.atk)} · `}伤害 = 攻击×<b class="gf-base">${U.dec(g.pct + (g.fuPct || 0))}%</b>${g.jyDmg ? ` + 属性伤害 ${U.fmt(g.jyDmg)}` : ""}`;
+      return `${noAtk ? "" : `攻击 ${U.fmt(g.atk)} · `}伤害 = 攻击×<b class="gf-base">${U.dec((g.pct + (g.fuPct || 0)) * this.dmgAddK(g.el))}%</b>${g.jyDmg ? ` + 属性伤害 ${U.fmt(g.jyDmg)}` : ""}`;
     },
     // 一行：功法或法术，带修炼按钮
     skillLine(g) {
@@ -505,7 +507,7 @@ G.module({
         : g.kind === "mf"
         ? (g.mk.id === "explore" || g.mk.full ? `${g.label} ${max ? mfv(g.value) : `圆满后 ${mfv(g.perLv)}`}` : `${g.label} ${mfv(g.value)}${max ? "" : `，下一层 ${mfv(g.next)}`}`)
         : g.kind === "sp"
-        ? `${this.spellDmgTxt(g)}${this.ssSpDmgTag()}，耗法力 ${this.ssSpManaTxt(g)}，每场战斗 ${g.uses} 次${max ? "" : `，下一层 攻击×${U.dec(g.next)}%`}`
+        ? `${this.spellDmgTxt(g)}，耗法力 ${this.ssSpManaTxt(g)}，每场战斗 ${g.uses} 次${max ? "" : `，下一层 攻击×${U.dec(g.next)}%`}`
         : `${g.label} ${cv("+" + this.gfValue(g, g.value * lgK))}${lgTxt}${max ? "" : `，下一层 ${cv("+" + this.gfValue(g, g.next * lgK))}`}` +
           (g.label2 ? `；${g.label2} ${cv("+" + this.gfValue(g, g.value2 * lgK))}${max ? "" : `，下一层 ${cv("+" + this.gfValue(g, g.next2 * lgK))}`}` : "");
       const nxV = [], nx = { v: nxV, d: desc.replace(/，下一层 ([^，；]*)/g, (_, v) => { nxV.push(v); return ""; }) };   // 描述里的「下一层 X」移到下一层那行（用户定）

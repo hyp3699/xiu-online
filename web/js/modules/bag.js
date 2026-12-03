@@ -574,13 +574,13 @@ G.module({
       const R = B.REF_STONES || [], n = this.bmRfCost(n0 + 1);
       if (!this.craftFree()) { const lack = R.filter(x => this.herbCount(x.name) < n); if (lack.length) return this.log(`${lack.map(x => x.name).join("、")}不足，需要各 ${U.fmt(n)} 个。`, "sys");
         R.forEach(x => this.herbTake(x.name, n)); }
-      e.bmRf = n0 + 1; this.log(`本命法宝精炼到 ${e.bmRf} 次：伤害 攻击×${U.fmt(DATA.bmPct(e))}%。`, "gold"); this.dirty(); this.after();
+      e.bmRf = n0 + 1; this.log(`本命法宝精炼到 ${e.bmRf} 次：伤害 攻击×${U.dec(DATA.bmPct(e) * this.dmgAddK(e.el, 1))}%。`, "gold"); this.dirty(); this.after();
     },
     openBmRefine() {
       const e = this.bmEq(); if (!e) return; const B = this.bmCfg(), R = B.REF_STONES || [], M = B.RF_MAX || 300, n0 = e.bmRf || 0, full = n0 >= M, n = full ? 0 : this.bmRfCost(n0 + 1),
         ok = !full && (this.craftFree() || R.every(x => this.herbCount(x.name) >= n));
       const rows = R.map(x => `<div class="line bm-fs"><div><img src="${this.bmStoneDef(x.name).img}" alt=""><span class="q${x.q || 0}">${x.name}</span></div><span>拥有 ${U.fmt(this.herbCount(x.name))}</span></div>`).join("");
-      this.modal(`<h2>精炼</h2><p class="desc">已精炼 ${n0} / ${M} 次，伤害 攻击×${U.fmt(DATA.bmPct(e))}%${full ? "" : ` → ${U.fmt(DATA.bmPct(Object.assign({}, e, { bmRf: n0 + 1 })))}%`}。${full ? "" : `下一次每种 ${U.fmt(n)} 个。`}</p>${rows}<div class="btns"><button onclick="G.bmRefine()" ${ok ? "" : "disabled"}>${full ? "已满级" : "精炼"}</button><button onclick="G.closeModal()">关闭</button></div>`);
+      this.modal(`<h2>精炼</h2><p class="desc">已精炼 ${n0} / ${M} 次，伤害 攻击×${U.dec(DATA.bmPct(e) * this.dmgAddK(e.el, 1))}%${full ? "" : ` → ${U.dec(DATA.bmPct(Object.assign({}, e, { bmRf: n0 + 1 })) * this.dmgAddK(e.el, 1))}%`}。${full ? "" : `下一次每种 ${U.fmt(n)} 个。`}</p>${rows}<div class="btns"><button onclick="G.bmRefine()" ${ok ? "" : "disabled"}>${full ? "已满级" : "精炼"}</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     bmShield(e) { return !!(DATA.fabaoTypes[e.ft] || {}).shield; },   // 盾不能炼成本命法宝
     // 本命法宝的特效列表（config/benming.js 的 FX，图 img/icons/bmfx1~5.png）；强化见 bmFxModes / bmFxUp
@@ -1025,7 +1025,7 @@ G.module({
         const fu = g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%（${DATA.fuseTxt(g.fu)}）</span>` : "未融合";
         const jy = g.jy ? `<span class="c-green">精研 ${U.fmt(g.jy)} 次 · 属性伤害 +${U.fmt(g.jyDmg)}</span>` : "未精研";
         const nx = g.lv < this.spMax() ? ` · 下一层攻击×${U.dec(g.next)}%` : "";
-        return `<div class="line"><div>《${g.name}》<span class="tag c-red">${g.star}星</span><small>${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)} · 伤害×${U.dec(g.pct)}%${this.ssSpDmgTag()} · 耗法力 ${this.ssSpManaTxt(g)} · 每场 ${g.uses} 次${nx}</small><small>${fu} · ${jy}</small></div>
+        return `<div class="line"><div>《${g.name}》<span class="tag c-red">${g.star}星</span><small>${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)} · 伤害×${U.dec((g.pct + (g.fuPct || 0)) * this.dmgAddK(g.el))}% · 耗法力 ${this.ssSpManaTxt(g)} · 每场 ${g.uses} 次${nx}</small><small>${fu} · ${jy}</small></div>
           <button class="sm" onclick="G.slotSpell('${g.id}'${r})">${rep === undefined ? "放入" : "更换"}</button></div>`; }).join("") + `<div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     slotSpell(id, rep) {
@@ -1074,7 +1074,7 @@ G.module({
     // 点法术栏：显示详细，可卸下
     openSpellSlot(i) {
       const id = this.s.spellSlots[i], g = id && DATA.spellInfo(id, this.s.gongfa[id]); if (!g) return;
-      this.modal(`<h2 class="q1">《${g.name}》</h2><p><span class="c-red">${g.star}星</span> · ${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)}<br>${this.spellDmgTxt(g, 1)}${this.ssSpDmgTag()}<br>耗法力 ${this.ssSpManaTxt(g)} · 每场战斗最多 ${g.uses} 次<br>${g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%（${DATA.fuseTxt(g.fu)}）</span>` : "未融合"} · ${g.jy ? `<span class="c-green">已精研 ${U.fmt(g.jy)} 次</span>` : "未精研"}</p>
+      this.modal(`<h2 class="q1">《${g.name}》</h2><p><span class="c-red">${g.star}星</span> · ${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)}<br>${this.spellDmgTxt(g, 1)}<br>耗法力 ${this.ssSpManaTxt(g)} · 每场战斗最多 ${g.uses} 次<br>${g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%（${DATA.fuseTxt(g.fu)}）</span>` : "未融合"} · ${g.jy ? `<span class="c-green">已精研 ${U.fmt(g.jy)} 次</span>` : "未精研"}</p>
         <div class="btns g2"><button onclick="G.openSpellJy('${id}')">精研</button><button onclick="G.openSpellFuse('${id}')">融合</button>
         <button onclick="G.unslotSpell(${i})">卸下</button><button onclick="G.openSpellPick(${i})">更换</button><button class="row-full" onclick="G.closeModal()">关闭</button></div>`);
     },
