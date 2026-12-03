@@ -1800,6 +1800,7 @@ G.module({
       const step = () => {
         if (this._bp !== bp) return clearInterval(bp.timer);
         let x = null; if (bp.shown < bp.acts.length) this.btAct(x = bp.acts[bp.shown++], true);
+        if (x && x[2] === 7 && bp.shown < bp.acts.length) return step();   // 闪避回血只飘 +数值，不占一拍，直接接下一下（2026-12-03 用户反馈停顿）
         if (bp.shown >= bp.acts.length) { clearInterval(bp.timer);
           if (bp.test) setTimeout(() => { if (this._bp === bp) this.btTestEnd(bp); }, Math.max(0, (bp.hitAt || 0) - Date.now() + 300));
           else setTimeout(() => { if (this._bp === bp) this.btFinish(); }, Math.max(isSt(x) ? (CFG.battle.ST_ACT_SEC || 3) * 1000 : 600, (bp.hitAt || 0) - Date.now() + 500)); }   // 等最后一下打到身上再结算
