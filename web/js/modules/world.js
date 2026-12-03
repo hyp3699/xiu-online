@@ -1640,8 +1640,8 @@ G.module({
           if (BT.HIT_EXTRA !== 0) { const w = hM >= hO ? 0 : 1, n = w ? acc(hitAcc, hO, hM, 1) : acc(hitAcc, hM, hO, 0);
             critQ[w] += n; }   // 后台计算，不写战斗记录（用户定）
           if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (w ? BT.DODGE_HEAL_MOB ?? 2.5 : BT.DODGE_HEAL_ME ?? 0.5) / 100;   // 人物 / 怪物回血 % 分开（2026-12-03 用户定）
-            for (let i = 0; i < n; i++) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P)); php += v; }
-              if (v >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 满血不刷屏
+            if (n > 0) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P * n)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P * n)); php += v; }
+              if (v >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 同一回合多次回血合成一条记录（满血不记）
           act = a0; }
         // 速度额外出手（2026-12-02 用户定）：快的一方每回合累计「快 − 慢 − 1」（只用于算额外出手，不加到速度上；每场从 0 开始，怪物同样）
         //   先正常出手一次，累计 > 慢方速度就扣「慢方速度 + 1」再出手一次，一直扣到不大于慢方速度；例：300 对 100 → 第 1 回合累计 199，额外 1 次剩 98；第 2 回合 297，额外 2 次剩 95
@@ -3309,7 +3309,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       if (b.day === undefined) b.day = this.bjDayN();
       // 手续费：每笔借款一次性 LOAN_FEE；旧借款（没有 fe）补收，灵石不够的记 fo（欠手续费），之后先扣它（2026-12-03 用户定）
       const F = +this.bankCfg().LOAN_FEE || 0;
-      for (const L of b.ln) if (L.fe === undefined) { L.fe = Math.ceil(L.p * F); L.fo = L.fe; const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; }
+      for (const L of b.ln) if (L.fe === undefined) { L.fe = Math.ceil(L.p * F); L.fo = L.fe; L.foD = this.bjDayN(); const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; }
         if (!this.silent) this.log(`钱庄补收借款手续费 ${U.fmt(L.fe)} 灵石${L.fo > 0 ? `（还欠 ${U.fmt(L.fo)}）` : ""}。`, "sys"); this.dirty(); }
       return b; },
     bankFeePay(L) { if (!(L.fo > 0)) return 0; const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; } return x; },   // 先还欠的手续费
@@ -3358,7 +3358,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankNeed(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}${L.fo > 0 ? ` · <span class="q5">欠手续费 ${F(L.fo)}</span>` : ""}</small></div>
           <button class="sm" onclick="G.bankDo('pay',${i})" ${(L.fo > 0 ? (s.stone || 0) >= 1 : L.k < L.n && (s.stone || 0) >= this.bankNeed(L)) ? "" : "disabled"}>${L.fo > 0 ? "还手续费" : "还当期"}</button></div>`; }).join("");
       this.modal(`<h2>钱庄</h2>
-        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num((+C.DEP_RATE || 0) * 10000)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num((+C.LOAN_RATE || 0) * 10000)}‱）${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
+        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num(Math.round((+C.DEP_RATE || 0) * 1e6) / 100)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
         ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}
         <div class="line"><div>借款<small>最多 ${F(canB)}，天数 1 ~ ${C.MAX_DAYS}</small></div>${rt(`${inp("bk-bor", "数量", 96)}${inp("bk-days", "天数", 52, 30)}<button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('bor',+(document.getElementById('bk-bor')||{}).value||0,+(document.getElementById('bk-days')||{}).value||0)" ${canB >= 1 ? "" : "disabled"}>借款</button>`)}</div>
         ${lns}
@@ -3379,7 +3379,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         if (k === "dep") { n = Math.min(n, Math.floor(s.stone || 0)); if (n <= 0) return; s.stone -= n; b.dep += n; this.log(`存入钱庄 ${U.fmt(n)} 灵石。`, "good"); }
         else if (k === "wd") { n = Math.min(n, Math.floor(b.dep)); if (n <= 0) return; b.dep -= n; if (b.dep < 1) b.dep = 0; s.stone = (s.stone || 0) + n; this.log(`从钱庄取出 ${U.fmt(n)} 灵石。`, "good"); }
         else if (k === "bor") { const D = Math.floor(+days || 0); if (!(D >= 1 && D <= C.MAX_DAYS)) return this.log(`借款天数 1 ~ ${C.MAX_DAYS} 天。`, "sys");
-          n = Math.min(n, this.bankCanBorrow()); if (n <= 0) return this.log("已达借款上限。", "sys");
+          const cb = this.bankCanBorrow(); if (cb <= 0) return this.log("已达借款上限。", "sys"); if (n > cb) return this.log(`最多还能借 ${U.fmt(cb)} 灵石。`, "sys");
           const a = this.bankAmt(n, D), fe = Math.ceil(n * (+C.LOAN_FEE || 0)); b.ln.push({ p: n, n: D, a, k: 0, d0: this.bjDayN(), fe, fo: 0 }); b.day = this.bjDayN(); s.stone = (s.stone || 0) + n - fe;
           this.log(`向钱庄借款 ${U.fmt(n)} 灵石（扣手续费 ${U.fmt(fe)}），分 ${D} 天，首日本息 ${U.fmt(a)}，之后每天递减。`, "good"); }
         else return;

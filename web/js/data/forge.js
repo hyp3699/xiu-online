@@ -171,7 +171,7 @@ DATA.attrBase = (a, g, e) => {
     const ap = DATA.eqPct(a, A.AFFIX_PCT || A.PCT) / 100, mm = e && e.attrs && e.attrs.find(b => b.m === 1 && b.k === a.k);
     if (mm) return ref * DATA.eqPct(mm) / 100 * (e.slot === "ring" ? (_FG.ring.MULT || 1) * (1 + DATA.ringBonus(e.r) / 100) : 1) * ap;
     const P = (A.PCT[a.c] || A.PCT[A.PCT.length - 1]);
-    return ref * (P[0] + P[1]) / 2 / 100 * ap * rm; }   // 附加：同颜色主属性值（不含精炼）× 附加%；同种属性整件合计 = 主属性 × (1 + 附加%) + 精炼   // 精炼只加主属性（暴击走下面，不吃精炼）
+    return ref * (P[0] + P[1]) / 2 / 100 * ap * (e && e.slot === "ring" ? (_FG.ring.MULT || 1) * (1 + DATA.ringBonus(e.r) / 100) : 1); }   // 戒指：同有同种主属性时一样带主属性加成（灵犀 / 烈阳 / 玄武）   // 附加：同颜色主属性值（不含精炼）× 附加%；同种属性整件合计 = 主属性 × (1 + 附加%) + 精炼   // 精炼只加主属性（暴击走下面，不吃精炼）
   // 附加暴击单独设置了「每阶金色最高值」（AFFIX_TOP，装备 / 戒指）
   const TOP = !a.m && !fb && A.AFFIX_TOP;
   if (TOP && TOP[a.k] && TOP[a.k][g] !== undefined) {

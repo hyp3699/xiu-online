@@ -97,7 +97,7 @@ test("active shentong buff and passive growth stack in the same battle", () => {
   for (let i = 0; i < 20 && !cast; i++) {   // 主动神通可能被闪避（没命中不触发附加效果），重打直到命中
     const m = G.makeMob(0, 0, "boss"); m.hp = 1e13; m.atk = 1; m.mf = []; m.tf = []; m.shield = null; st.hp = base.hp; st.mana = base.mana;
     seen = []; const r = G.battle(m, { onRound: (R, a) => seen.push(a) });
-    cast = r.detail.log.find(x => x[1] === 0 && x[12]);
+    cast = r.detail.log.find(x => x[1] === 0 && x[2] !== 6 && x[12]);   // k=6 是被动神通生长记录，不是主动神通出手
   }
   assert.ok(cast, "active shentong was cast");
   const C = cast[0], near = (a, b, msg) => assert.ok(Math.abs(a - b) <= 1, `${msg}: ${a} vs ${b}`);

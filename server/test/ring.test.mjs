@@ -23,14 +23,14 @@ test("保留 6 种戒指，主属性都是攻击/防御/生命/法力里的两�
   for (const r of list) { const x = D.rollForged("ring", 3, r); assert.deepEqual([...x.attrs].filter(a => a.m).map(a => a.k), [...M[r]]); }
 });
 
-test("灵犀 +5% / 烈阳 +10% / 玄武 +20% 主属性，附加属性不加", () => {
+test("灵犀 +5% / 烈阳 +10% / 玄武 +20% 主属性；附加按主属性值算，也带加成（2026-12-03）", () => {
   const { D } = setup();
   const val = (r, k, m) => D.attrBase({ k, c: 2, p: 0.5, m }, 5, { slot: "ring", r, g: 5, attrs: [] });
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, b), `${a} vs ${b}`);
   near(val(3, "mana", 1), val(2, "mana", 1) * 1.05);
   near(val(4, "hp", 1), val(2, "hp", 1) * 1.10);
   near(val(5, "def", 1), val(1, "def", 1) * 1.20);
-  near(val(4, "def", 0), val(1, "def", 0));
+  near(val(4, "def", 0), val(1, "def", 0) * 1.10);
   near(val(0, "atk", 1), val(3, "atk", 1) / 1.05);
 });
 

@@ -496,7 +496,7 @@ G.module({
       const jm = this.jmElDmg ? this.jmElDmg(el) : 0, lg = this.lingenSp ? this.lingenSp(el) - 1 : 0; return 1 + (ss + sw + jm) / 100 + lg; },
     // 法术伤害文字：先显示法术攻击（同法宝，已按星级封顶），再写 伤害 = 攻击 × 伤害%
     spellDmgTxt(g, noAtk) {   // noAtk：攻击另外显示（法术详情窗口放在层数后面）
-      return `${noAtk ? "" : `攻击 ${U.fmt(g.atk)} · `}伤害 = 攻击×<b class="gf-base">${U.dec((g.pct + (g.fuPct || 0)) * this.dmgAddK(g.el))}%</b>${g.jyDmg ? ` + 属性伤害 ${U.fmt(g.jyDmg)}` : ""}`;
+      return `${noAtk ? "" : `攻击 ${U.fmt(g.atk)} · `}伤害 = 攻击×<b class="gf-base">${U.dec((g.pct + (g.fuPct || 0)) * this.dmgAddK(g.el))}%</b>${g.jyDmg ? ` + 属性伤害 ${U.fmt(g.jyDmg * this.dmgAddK(g.el))}` : ""}`;   // 精研属性伤害战斗中也乘增伤（dmgAdd），显示同步
     },
     // 一行：功法或法术，带修炼按钮
     skillLine(g) {
