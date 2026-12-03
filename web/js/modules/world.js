@@ -3337,7 +3337,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankPer(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}</small></div>
           <button class="sm" onclick="G.bankDo('pay',${i})" ${(s.stone || 0) >= this.bankPer(L) ? "" : "disabled"}>还当期</button></div>`; }).join("");
       this.modal(`<h2>钱庄</h2>
-        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num((+C.DEP_RATE || 0) * 10000)}‱）<br>借款日利率 ${U.num((+C.LOAN_RATE || 0) * 10000)}‱${this.bankBlocked() ? `<br><span class="q5">${this.bankBlockTxt}</span>` : ""}</p>
+        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num((+C.DEP_RATE || 0) * 10000)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num((+C.LOAN_RATE || 0) * 10000)}‱）${this.bankBlocked() ? `<br><span class="q5">${this.bankBlockTxt}</span>` : ""}</p>
         ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}
         <div class="line"><div>借款<small>最多 ${F(canB)}，天数 1 ~ ${C.MAX_DAYS}</small></div>${rt(`${inp("bk-bor", "数量", 96)}${inp("bk-days", "天数", 52, 30)}<button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('bor',+(document.getElementById('bk-bor')||{}).value||0,+(document.getElementById('bk-days')||{}).value||0)" ${canB >= 1 ? "" : "disabled"}>借款</button>`)}</div>
         ${lns}

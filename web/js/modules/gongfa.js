@@ -390,7 +390,7 @@ G.module({
       const shared = [room, wz(0), wz(1)].filter(Boolean);
       const sec = (t, a) => { const r = a.filter(x => x && x[1] > 0), tot = r.reduce((s, x) => s + x[1], 0);
         return `<h3>${t}<small>合计 -${U.num(tot)}%</small></h3>${r.length ? r.map(x => `<div class="line"><div>${x[0]}</div><b>-${U.num(x[1])}%</b></div>`).join("") : `<p class="desc">暂无</p>`}`; };
-      this.modal(`<h2>功法加成</h2><p class="desc">修炼时间 = 基础时间 ÷ (1 + 减少% 合计)，秘法和功法相同。</p>
+      this.modal(`<h2>修炼加成</h2><p class="desc">修炼时间 = 基础时间 ÷ (1 + 减少% 合计)，秘法和功法相同。</p>
         ${sec("功法", gf.concat(shared))}${sec("法术", sp.concat(shared))}${sec("秘法", gf.concat(shared))}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
@@ -442,7 +442,7 @@ G.module({
       return `<div class="card"><h3 class="gf-cur-h"><span class="gf-cur-l">修炼中 ·《${info ? info.name : st.id}》</span><span class="gf-tags">${info && !info.noEl ? `<span class="tag">${info.star}星</span>` : ""}${info ? `<span class="tag gf-to">第${info.lv + 1}层</span>` : ""}</span></h3>
         <div class="bar tick"><div id="gf-cd-bar"></div></div>
         <div class="gf-info"><div class="gf-info-l"><div class="row small"><span>${st.stalled ? `<b class='q5'>${st.stone ? "灵气或灵石" : "灵气"}不足，暂停中</b>` : `${info ? `<span class="c-green">${this.gfGainTxt(info)}</span> · ` : ""}倒计时 <b><span class="cd" id="gf-cd"></span></b>`}</span></div>
-        <div class="row small gf-cost"><span>每 10 秒消耗 <b>${U.fmt(this.ssGfPer(st.per * mul) * DATA.STUDY_SETTLE())}</b> 灵气${st.stone ? ` + ${U.fmt(Math.round(st.stone * mul * DATA.STUDY_SETTLE()))} 灵石` : ""} · 已消耗 <b>${U.fix(U.fmt(st.spent))}</b> / ${U.fmt(this.ssGfPer(st.per * mul) * st.total / (DATA.STUDY_STEP * 1000 * mul))}</span></div></div><div class="gf-btns">${this.gfAutoBtn()}<button class="sm" onclick="G.gfBonusView()">功法加成</button></div></div></div>`;
+        <div class="row small gf-cost"><span>每 10 秒消耗 <b>${U.fmt(this.ssGfPer(st.per * mul) * DATA.STUDY_SETTLE())}</b> 灵气${st.stone ? ` + ${U.fmt(Math.round(st.stone * mul * DATA.STUDY_SETTLE()))} 灵石` : ""} · 已消耗 <b>${U.fix(U.fmt(st.spent))}</b> / ${U.fmt(this.ssGfPer(st.per * mul) * st.total / (DATA.STUDY_STEP * 1000 * mul))}</span></div></div><div class="gf-btns">${this.gfAutoBtn()}<button class="sm" onclick="G.gfBonusView()">修炼加成</button></div></div></div>`;
     },
     // 排队中每部的耗时与累计完成时间（毫秒），供列表渲染与倒计时实时刷新共用
     gfQueueTimes() {
