@@ -1,0 +1,68 @@
+// 钱庄每天北京 0 点自动扣本息：单笔 / 多笔 / 离线跨多天，本金和利息逐日核对（2026-12-04）
+import test from "node:test";
+import assert from "node:assert/strict";
+import { GameEngine } from "../game-engine.mjs";
+
+const DAY = 86400000, R = 0.0036;
+const T0 = Date.UTC(2027, 0, 10, 15, 0, 0);   // 北京 2027-01-10 23:00
+const mid = d => Date.UTC(2027, 0, 10, 16, 0, 1) + (d - 1) * DAY;   // 第 d 个北京 0 点刚过
+const per = (p, n, k) => Math.ceil(p / n + (p - p / n * k) * R);   // 等额本金：本金/天数 + 剩余本金×日利率
+
+const mk = () => {
+  const e = new GameEngine(), G = e.G; e.context.DATA._admin = true;
+  const s = e.createState("钱庄", T0); e.bindState(s, T0); G.silent = true;
+  s.mortal = false; G.r = () => 5; s.stone = 1e12;
+  const at = t => e.setNow(t);
+  return { e, G, s, at };
+};
+const borrow = (G, s, n, days) => { const before = s.stone; G.bankDo("bor", n, days); assert.equal(s.stone - before, n - Math.ceil(n * 0.1), "到手 = 借款 − 10% 手续费"); };
+
+test("单笔借款：每天 0 点扣 本金/天数 + 剩余本金×36‱，到期结清", () => {
+  const { G, s, at } = mk(); at(T0); borrow(G, s, 100_000_000, 5);
+  let total = 0;
+  for (let d = 1; d <= 5; d++) {
+    at(mid(d) - 2000); G.bankDaily(); const s0 = s.stone;   // 0 点前不扣
+    at(mid(d)); G.bankDaily(); const paid = s0 - s.stone; total += paid;
+    assert.equal(paid, per(1e8, 5, d - 1), `第 ${d} 天`);
+    G.bankDaily(); assert.equal(s0 - s.stone, paid, "同一天不重复扣");
+  }
+  assert.equal(s.bank.ln.length, 0, "还清后借款消失");
+  assert.equal(total, 1e8 + [0, 1, 2, 3, 4].reduce((a, k) => a + Math.ceil(1e8 / 5 + (1e8 - 2e7 * k) * R) - 2e7, 0));
+  at(mid(6)); const s0 = s.stone; G.bankDaily(); assert.equal(s.stone, s0, "结清后不再扣");
+});
+
+test("多笔借款：不同天借，各按自己的期数同时扣", () => {
+  const { G, s, at } = mk();
+  at(T0); borrow(G, s, 30_000_000, 3);                       // A：第 0 天借，3 天
+  at(mid(1) + 12 * 3600000);                                  // 第 1 天中午借 B（当天 0 点 A 已扣第 1 期）
+  const A1 = s.stone; G.bankDaily(); assert.equal(A1 - s.stone, per(3e7, 3, 0), "A 第 1 期");
+  borrow(G, s, 50_000_000, 4);                                // B：第 1 天借，4 天
+  at(mid(2) - 60000); borrow(G, s, 10_000_000, 1);            // C：第 1 天 23:59 借，1 天
+  const exp = [
+    per(3e7, 3, 1) + per(5e7, 4, 0) + per(1e7, 1, 0),          // 第 2 天：A2 B1 C1
+    per(3e7, 3, 2) + per(5e7, 4, 1),                           // 第 3 天：A3 B2
+    per(5e7, 4, 2),                                            // 第 4 天：B3
+    per(5e7, 4, 3),                                            // 第 5 天：B4
+  ];
+  exp.forEach((x, i) => { at(mid(i + 2)); const s0 = s.stone; G.bankDaily(); assert.equal(s0 - s.stone, x, `第 ${i + 2} 天`); });
+  assert.equal(s.bank.ln.length, 0);
+});
+
+test("离线跨 3 天：上线那次把 3 期一起补扣", () => {
+  const { G, s, at } = mk(); at(T0); borrow(G, s, 60_000_000, 6);
+  at(mid(3) + 5 * 3600000); const s0 = s.stone; G.bankDaily();
+  assert.equal(s0 - s.stone, per(6e7, 6, 0) + per(6e7, 6, 1) + per(6e7, 6, 2));
+  assert.equal(s.bank.ln[0].k, 3);
+});
+
+test("灵石不够：能扣几期扣几期，剩下记欠期", () => {
+  const { G, s, at } = mk(); at(T0); borrow(G, s, 40_000_000, 4);
+  at(mid(2)); s.stone = per(4e7, 4, 0) + 5; G.bankDaily();
+  assert.equal(s.bank.ln[0].k, 1); assert.equal(s.stone, 5); assert.equal(G.bankDue(s.bank.ln[0]), 1);
+});
+
+test("走引擎 advance（服务器离线结算）：跨 0 点照样扣", () => {
+  const { e, G, s, at } = mk(); at(T0); borrow(G, s, 20_000_000, 2);
+  const s0 = s.stone; e.advance(s, mid(2) + 3600000);
+  assert.equal(s0 - s.stone, per(2e7, 2, 0) + per(2e7, 2, 1)); assert.equal(s.bank.ln.length, 0);
+});
