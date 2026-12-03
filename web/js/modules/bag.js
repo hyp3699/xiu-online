@@ -778,7 +778,7 @@ G.module({
         h += `<p>${DATA.cropName(it.g)}的种子。洞府灵药园每种一季（含自动续种）消耗 ${this.plantSeedN ? this.plantSeedN() : 1} 颗。</p><div class="btns">${sell}</div>`;
       } else if (it.t === "sm") {
         const ysv = /^ysd[1-5]$/.test(it.k) ? +it.k.slice(3) - 1 : -1;   // 延寿丹：服用按钮（sect.js eatYsd）
-        h += `<p>${(CFG.mijing.items[it.k] || {}).desc || ""}${it.k === "jx" ? this.jxMergeTxt(it) : ""}${ysv >= 0 ? `<br>已服用 ${this.syAteN(ysv)}/${this.syPillMax()}` : ""}</p>${it.k === "zq" && this.zqTxt ? `<p class="c-green">${this.zqTxt(it.ft || 0)}</p>` : ""}<div class="btns">${it.k === "jx" ? this.jxMergeBtns(i, it) : ""}${ysv >= 0 ? `<button class="primary" onclick="G.eatYsd(${i})" ${!this.syOn() || this.syAteN(ysv) >= this.syPillMax() ? "disabled" : ""}>服用</button>` : ""}${sell}</div>`;
+        h += `<p>${(CFG.mijing.items[it.k] || {}).desc || ""}${it.k === "jx" ? this.jxMergeTxt(it) + this.jxAbsTxt(it) : ""}${ysv >= 0 ? `<br>已服用 ${this.syAteN(ysv)}/${this.syPillMax()}` : ""}</p>${it.k === "zq" && this.zqTxt ? `<p class="c-green">${this.zqTxt(it.ft || 0)}</p>` : ""}<div class="btns">${it.k === "jx" ? this.jxMergeBtns(i, it) : ""}${ysv >= 0 ? `<button class="primary" onclick="G.eatYsd(${i})" ${!this.syOn() || this.syAteN(ysv) >= this.syPillMax() ? "disabled" : ""}>服用</button>` : ""}${sell}</div>`;
       } else if (it.t === "book") {
         const B = CFG.start.book, has = this.hasGongfa(DATA.START_GF);
         h += `<p>秘诀 · 修炼速度每层 +${U.num(B.SPEED)} · 共 ${B.MAX} 层${has ? "<br><span class='q5'>已学会。</span>" : ""}</p>
@@ -809,6 +809,7 @@ G.module({
         h += `<p>${DATA.slots[it.e.slot]} · ${this.equipDesc(it.e)}</p>
           <div class="btns"><button class="primary" onclick="G.equipItem(${i})">${it.e.slot === "fabao" ? "放入法宝栏" : "装备"}</button>${it.e.attrs ? `<button onclick="G.openReset('b${i}')">洗练</button>` : ""}${this.canEnhance(it.e) ? `<button onclick="G.openEnhance('b${i}')">强化</button>` : ""}${sell}</div>`;
       }
+      if (it.t === "sm" && it.k === "jx") return this.modal(h);   // 精血：合成 / 吸收 / 关闭 在同一排（jxMergeBtns）
       this.modal(h + `<div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     // 点装备栏 / 法宝栏
@@ -865,9 +866,20 @@ G.module({
     // 精血合成（config/drops.js JX.MERGE）：同一首领 N 个低一品 + 灵石 → 1 个高一品；times = 合成几次（"all" = 能合多少合多少）
     jxMergeOf(ft) { const q = (ft || 0) % 4, M = (((CFG.drop || {}).JX || {}).MERGE || [])[q]; return q < 3 && M ? { n: +M[0] || 4, stone: +M[1] || 0, to: ft + 1 } : null; },
     jxMergeMax(ft) { const M = this.jxMergeOf(ft); if (!M) return 0; return Math.floor(Math.min(this.smCount("jx", ft) / M.n, M.stone > 0 ? this.s.stone / M.stone : Infinity)); },
-    jxMergeTxt(it) { const M = this.jxMergeOf(it.ft); return M ? `<br>${M.n} 个 + ${U.fmt(M.stone)} 灵石合成 1 个${DATA.smName("jx", M.to)}` : ""; },
-    jxMergeBtns(i, it) { const M = this.jxMergeOf(it.ft); if (!M) return ""; const mx = this.jxMergeMax(it.ft);
-      return `<button class="primary" onclick="G.jxMerge(${it.ft},1)" ${mx >= 1 ? "" : "disabled"}>合成1个</button><button onclick="G.jxMerge(${it.ft},'all')" ${mx >= 2 ? "" : "disabled"}>全部合成${mx >= 2 ? `<br><small>${mx} 个</small>` : ""}</button>`; },
+    jxMergeTxt(it) { const M = this.jxMergeOf(it.ft); return M ? `<br>${M.n} 个${DATA.JX_Q[(it.ft || 0) % 4]}精血 + ${U.fmt(M.stone)} 灵石合成 1 个${DATA.smName("jx", M.to)}` : ""; },
+    // 精血已吸收几个光点 / 光点总数（每个光点每种每个品质只能吸收 1 次，2026-12-03 用户定在背包里显示）
+    jxAbsN(ft) { if (!this.jmNodes || !this.jmJxHas) return [0, 0]; const N = this.jmNodes().length, sp = Math.floor(ft / 4), q = ft % 4; let n = 0; for (let i = 0; i < N; i++) if (this.jmJxHas(i, sp, q)) n++; return [n, N]; },
+    jxAbsTxt(it) { const [n, N] = this.jxAbsN(it.ft || 0); return N ? `<br>已吸收 ${n}/${N}` : ""; },
+    // 背包点精血：合成（一次合成 1 个）/ 吸收（列出还没吸收这种精血的光点）/ 关闭（2026-12-03 用户定）
+    jxMergeBtns(i, it) { const M = this.jxMergeOf(it.ft), [n, N] = this.jxAbsN(it.ft || 0);
+      return `<button class="primary" onclick="G.jxMerge(${it.ft},1);G.closeModal()" ${M && this.jxMergeMax(it.ft) >= 1 ? "" : "disabled"}>合成</button><button onclick="G.openJxAbs(${it.ft})" ${N && n < N ? "" : "disabled"}>吸收</button><button onclick="G.closeModal()">关闭</button>`; },
+    openJxAbs(ft) { ft = Math.floor(+ft); const sp = Math.floor(ft / 4), q = ft % 4; if (!(sp >= 0 && sp < DATA.jxSp.length) || !this.jmNodes) return;
+      if (this.ngHas && !this.ngHas()) return this.modal(`<h2>${DATA.smName("jx", ft)}</h2><p class="desc">需要先学会《${CFG.neiguan.NAME}》才能打开经脉。</p><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
+      const c = this.smCount("jx", ft), rows = this.jmNodes().map((d, i) => { if (this.jmJxHas(i, sp, q)) return ""; const ok = this.jmInOk(i);
+        return `<div class="line${ok ? "" : " dimrow"}"><div>${d.n.name}<small>${d.m.name}${ok ? "" : ` · 需要${DATA.realmLabel(Math.max(this.jmReq(i), +(CFG.jingmai || {}).UNLOCK_REALM || 0))}`}</small></div>
+          <div><button class="sm" onclick="G.jmJxRefine(${i},${sp},${q});G.openJxAbs(${ft})" ${c && ok ? "" : "disabled"}>吸收</button></div></div>`; }).join("");
+      const [n, N] = this.jxAbsN(ft);
+      this.modal(`<h2>${DATA.smName("jx", ft)}</h2><p class="desc">拥有 ${U.fmt(c)} · 已吸收 ${n}/${N} · 每次 ${this.jmJxTxt(q)}</p><div class="runlist">${rows || "<p>所有光点都已吸收</p>"}</div><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`); },
     jxMerge(ft, times) {
       ft = Math.floor(+ft); const M = this.jxMergeOf(ft); if (!M || !(ft >= 0 && ft < DATA.jxSp.length * 4)) return;
       const mx = this.jxMergeMax(ft), n = times === "all" ? mx : Math.min(mx, Math.max(1, Math.floor(+times) || 1));
