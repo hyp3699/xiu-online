@@ -332,7 +332,7 @@ G.module({
       }
       if (it.t === "ss") return this.matsValue(DATA.stoneMats(it.g)) + this.smVal("kj", DATA.stoneSm(it.g));
       if (it.t === "fu") return this.matsValue(DATA.furnaceMats(it.kind, it.g));
-      if (it.t === "dan") return DATA.recipes[it.type] ? this.matsValue(DATA.danRecipe(it.type, it.g)) : -1;
+      if (it.t === "dan") return DATA.recipes[it.type] && (DATA.recipes[it.type].herbs || [])[it.g] ? this.matsValue(DATA.danRecipe(it.type, it.g)) : -1;   // 没有这一品配方（如上品悟真丹 g=1，只送不炼）不按材料算
       if (it.t === "pill") { const g = it.g - DATA.pillGrade(it.type, 0); return DATA.isSpeedRecipe(it.type) && g >= 0 && (DATA.recipes[it.type].herbs || [])[g] ? this.matsValue(DATA.danRecipe(it.type, g)) : -1; }
       if (it.t === "sm" && it.k === "zq" && CFG.zhenqi) {   // 阵旗跟法宝一样：从凡品一阶炼到这一阶所耗矿石出售价合计（再 × CRAFT_SELL）
         const ft = Math.max(0, it.ft || 0), T = CFG.zhenqi.TIERS * CFG.zhenqi.GRADES.length, b = Math.floor(ft / T) * T; let v = 0;
