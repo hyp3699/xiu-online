@@ -793,6 +793,8 @@ button.sm.pill{padding:4px 12px}
 .gf-cur-h{display:grid!important;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:6px}
 .gf-cur-l{min-width:0}
 .gf-cur-h>button{margin:0}
+.gf-cur-h>button,.gf-info .gf-btns button{width:7.2em;padding-left:0;padding-right:0;text-align:center}   /* 取消修炼与下面两个按钮同宽对齐 */
+.gf-cur-h .gf-tags{display:inline-flex;margin-left:6px;vertical-align:middle}
 .gf-tags{white-space:nowrap;display:flex;align-items:center;gap:3px;font-size:13px;font-weight:normal}
 .gf-tags .tag{margin-left:0}
 .gf-qlist{display:grid;grid-template-columns:minmax(0,1fr) max-content auto;column-gap:6px;align-items:center}

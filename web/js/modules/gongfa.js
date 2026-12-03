@@ -378,6 +378,11 @@ G.module({
     },
     gfAutoBtn() { const A = this.s.gfAuto; return `<button class="sm ${A && A.on ? "active" : ""}" onclick="G.openGfAuto()">自动队列${A && A.on ? "·开" : ""}</button>`; },
     removeQueue(i) { this.s.gfQueue.splice(i, 1); this.after(); },
+    // 取消正在修炼的功法 / 法术 / 秘法：已消耗的灵气、灵石不退，接着修队列里的下一个（2026-12-03 用户定）
+    gfCancelAsk() { const st = this.s.gfStudy; if (!st) return; const info = DATA.skillInfo(st.id, this.s.gongfa[st.id]);
+      this.modal(`<h2>取消修炼</h2><p class="desc">取消修炼《${info ? info.name : st.id}》？已消耗的灵气和灵石不退。</p><div class="btns"><button class="primary" onclick="G.closeModal();G.gfCancelStudy()">取消修炼</button><button onclick="G.closeModal()">返回</button></div>`); },
+    gfCancelStudy() { const s = this.s, st = s.gfStudy; if (!st) return; const info = DATA.skillInfo(st.id, s.gongfa[st.id]);
+      s.gfStudy = null; this.log(`取消修炼《${info ? info.name : st.id}》，已消耗的灵气和灵石不退。`, "sys"); this.nextStudy(); this.dirty(); this.after(); },
     // 「功法加成」：所有正在生效、减少功法 / 法术修炼时间的来源
     gfBonusView() {
       const m = this.mifaBonus(), ori = this.oriSum ? this.oriSum("gfStudyPct") : 0, K = id => (DATA.mifaKinds.find(k => k.id === id) || {}).name || id;
@@ -439,7 +444,7 @@ G.module({
       const info = DATA.skillInfo(st.id, s.gongfa[st.id]), p = this.gfStudyProg(), mul = p.mul;
       // 「已消耗 / 总灵气」按当前练功房倍率估算：每单位灵气 ×mul，总单位数 ÷mul
       // 星级 + 修到第几层（只显示目标层），不换行（用户定）
-      return `<div class="card"><h3 class="gf-cur-h"><span class="gf-cur-l">修炼中 ·《${info ? info.name : st.id}》</span><span class="gf-tags">${info && !info.noEl ? `<span class="tag">${info.star}星</span>` : ""}${info ? `<span class="tag gf-to">第${info.lv + 1}层</span>` : ""}</span></h3>
+      return `<div class="card"><h3 class="gf-cur-h"><span class="gf-cur-l">修炼中 ·《${info ? info.name : st.id}》<span class="gf-tags">${info && !info.noEl ? `<span class="tag">${info.star}星</span>` : ""}${info ? `<span class="tag gf-to">第${info.lv + 1}层</span>` : ""}</span></span><button class="sm" onclick="G.gfCancelAsk()">取消修炼</button></h3>
         <div class="bar tick"><div id="gf-cd-bar"></div></div>
         <div class="gf-info"><div class="gf-info-l"><div class="row small"><span>${st.stalled ? `<b class='q5'>${st.stone ? "灵气或灵石" : "灵气"}不足，暂停中</b>` : `${info ? `<span class="c-green">${this.gfGainTxt(info)}</span> · ` : ""}倒计时 <b><span class="cd" id="gf-cd"></span></b>`}</span></div>
         <div class="row small gf-cost"><span>每 10 秒消耗 <b>${U.fmt(this.ssGfPer(st.per * mul) * DATA.STUDY_SETTLE())}</b> 灵气${st.stone ? ` + ${U.fmt(Math.round(st.stone * mul * DATA.STUDY_SETTLE()))} 灵石` : ""} · 已消耗 <b>${U.fix(U.fmt(st.spent))}</b> / ${U.fmt(this.ssGfPer(st.per * mul) * st.total / (DATA.STUDY_STEP * 1000 * mul))}</span></div></div><div class="gf-btns">${this.gfAutoBtn()}<button class="sm" onclick="G.gfBonusView()">修炼加成</button></div></div></div>`;
