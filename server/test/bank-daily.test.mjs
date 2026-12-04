@@ -67,16 +67,16 @@ test("走引擎 advance（服务器离线结算）：跨 0 点照样扣", () => 
   assert.equal(s0 - s.stone, per(2e7, 2, 0) + per(2e7, 2, 1)); assert.equal(s.bank.ln.length, 0);
 });
 
-test("钱庄还款：没到期的期数提前还只还本金免利息，到期的按本息", () => {
+test("钱庄还款：当天这一期收利息，之后提前还只还本金免利息", () => {
   const e = new GameEngine(), G = e.G; e.context.DATA._admin = true;
   let t = Date.UTC(2026, 11, 4, 4); const s = e.createState("x", t); e.bindState(s, t); G.r = () => 5; s.mortal = false; s.stone = 1e12;
   G.bankDo("bor", 1e8, 5); const L = s.bank.ln[0];
-  let st = s.stone; G.bankDo("pay", 0, 1); assert.equal(st - s.stone, 20000000); assert.equal(L.k, 1);   // 当天借当天还：没到期，只还本金
+  let st = s.stone; G.bankDo("pay", 0, 1); assert.equal(st - s.stone, 20360000); assert.equal(L.k, 1);   // 借了马上算一天：当天还也收一天利息
   st = s.stone; G.bankDo("pay", 0, 2); assert.equal(st - s.stone, 40000000); assert.equal(L.k, 3);
   st = s.stone; G.bankDo("pay", 0, 2); assert.equal(st - s.stone, 40000000); assert.equal(s.bank.ln.length, 0);
   G.bankDo("bor", 1e8, 3); s.bank.ln[0].fo = 500; st = s.stone; G.bankDo("pay", 0, 3);
-  assert.equal(st - s.stone, 100000000 + 500); assert.equal(s.bank.ln.length, 0);
+  assert.equal(st - s.stone, 33693334 + 66666667 + 500); assert.equal(s.bank.ln.length, 0);
   // 欠了 2 期（到期）再全还：前 2 期本息，第 3 期只还本金
   G.bankDo("bor", 9e7, 3); s.stone = 0; const t2 = t + 2 * 86400000; e.setNow(t2); G.bankDaily(); s.stone = 1e12;
-  st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 324000) + (30000000 + 216000) + 30000000); assert.equal(s.bank.ln.length, 0);
+  st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 324000) + (30000000 + 216000) + (30000000 + 108000)); assert.equal(s.bank.ln.length, 0);
 });

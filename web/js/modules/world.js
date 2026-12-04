@@ -3364,8 +3364,8 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         ${lns}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
-    // 还 m 期要多少灵石（含欠的手续费）：已到期的期数按本息；还没到期的提前还，只还本金、免利息（2026-12-04 用户定）
-    bankPayCost(L, m) { let t = L.fo > 0 ? L.fo : 0, pr = 0; const c = Object.assign({}, L), due = Math.min(L.n, this.bjDayN() - L.d0); m = Math.max(0, Math.min(m | 0, L.n - L.k));
+    // 还 m 期要多少灵石（含欠的手续费）：已到期的和当天这一期按本息（借了马上算一天，马上还也收一天利息）；之后的提前还，只还本金、免利息（2026-12-04 用户定）
+    bankPayCost(L, m) { let t = L.fo > 0 ? L.fo : 0, pr = 0; const c = Object.assign({}, L), due = Math.min(L.n, this.bjDayN() - L.d0 + 1); m = Math.max(0, Math.min(m | 0, L.n - L.k));
       for (let i = 0; i < m; i++) { if (c.k < due) t += this.bankNeed(c); else pr += L.p / L.n - (c.pp || 0); c.k++; c.pp = 0; }
       return Math.ceil(t) + Math.ceil(pr - 1e-6); },
     // 还款弹窗（2026-12-04 用户定）：还一期 / 还任意期 / 还全部
@@ -3373,7 +3373,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       const s = this.s, F = v => U.fmt(Math.floor(v)), left = L.n - L.k, st = s.stone || 0, fee = L.fo > 0 ? `<br><span class="q5">欠手续费 ${F(L.fo)}，还款时先还</span>` : "";
       const bs = "width:64px;height:30px;padding:0;margin:0;box-sizing:border-box;flex:none", c1 = this.bankPayCost(L, 1), cA = this.bankPayCost(L, left);
       this.modal(`<h2>还款</h2>
-        <p class="desc">借款 ${F(L.p)} · ${L.n} 天<br>已还 ${L.k} / ${L.n} 期 · 剩余 ${left} 期 · 剩余本金 ${F(this.bankBal(L))}${fee}<br>灵石 ${F(st)}<br><small>提前还没到期的期数只还本金，免利息</small></p>
+        <p class="desc">借款 ${F(L.p)} · ${L.n} 天<br>已还 ${L.k} / ${L.n} 期 · 剩余 ${left} 期 · 剩余本金 ${F(this.bankBal(L))}${fee}<br>灵石 ${F(st)}<br><small>当天这一期收利息，之后提前还的期数只还本金、免利息</small></p>
         ${left > 0 ? `<div class="line"><div>还一期<small>${F(c1)} 灵石</small></div><button class="sm" style="${bs}" onclick="G.bankDo('pay',${i},1)" ${st >= c1 ? "" : "disabled"}>还一期</button></div>
         <div class="line"><div>还任意期<small id="bk-pc">输入期数（1 ~ ${left}）</small></div><div style="display:flex;gap:4px;align-items:center;flex:none"><input id="bk-pm" type="number" min="1" max="${left}" placeholder="期数" style="width:64px;height:30px;padding:0 8px;font-size:13px;flex:none;box-sizing:border-box;margin:0" oninput="var m=Math.floor(+this.value||0);document.getElementById('bk-pc').textContent=m>=1&&m<=${left}?U.fmt(G.bankPayCost(G.s.bank.ln[${i}],m))+' 灵石':'输入期数（1 ~ ${left}）'"><button class="sm" style="${bs}" onclick="G.bankDo('pay',${i},+(document.getElementById('bk-pm')||{}).value||0)">还款</button></div></div>` : ""}
         <div class="line"><div>还全部<small>${F(cA)} 灵石${left > 0 ? `（${left} 期）` : ""}</small></div><button class="sm" style="${bs}" onclick="G.bankDo('pay',${i},${left})" ${st >= cA && cA > 0 ? "" : "disabled"}>还全部</button></div>
