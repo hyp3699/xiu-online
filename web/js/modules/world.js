@@ -3356,7 +3356,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       const row = (k, t, max) => `<div class="line"><div>${t}<small>最多 ${F(max)}</small></div>${rt(`${inp("bk-" + k, "数量", 96)}<button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('${k}',+(document.getElementById('bk-${k}')||{}).value||0)" ${max >= 1 ? "" : "disabled"}>${t}</button><button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('${k}',${Math.floor(max)})" ${max >= 1 ? "" : "disabled"}>全部</button>`)}</div>`;
       const lns = b.ln.map((L, i) => { const due = this.bankDue(L);
         return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankNeed(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}${L.fo > 0 ? ` · <span class="q5">欠手续费 ${F(L.fo)}</span>` : ""}</small></div>
-          <button class="sm" onclick="G.bankDo('pay',${i})" ${(L.fo > 0 ? (s.stone || 0) >= 1 : L.k < L.n && (s.stone || 0) >= this.bankNeed(L)) ? "" : "disabled"}>${L.fo > 0 ? "还手续费" : "还当期"}</button></div>`; }).join("");
+          <button class="sm" onclick="G.openBankPay(${i})" ${L.fo > 0 || L.k < L.n ? "" : "disabled"}>还款</button></div>`; }).join("");
       this.modal(`<h2>钱庄</h2>
         <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num(Math.round((+C.DEP_RATE || 0) * 1e6) / 100)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
         ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}
@@ -3364,16 +3364,31 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         ${lns}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
-    // k：dep 存入 / wd 取出（n 灵石数）；bor 借款（n 灵石数，days 天数）；pay 还第 n 笔借款的当期本息（有欠期先还欠的）
+    // 还 m 期要多少灵石（含欠的手续费）：按每天自动扣款的本息逐期累加，提前还的期数也照这个算
+    bankPayCost(L, m) { let t = L.fo > 0 ? L.fo : 0; const c = Object.assign({}, L); m = Math.max(0, Math.min(m | 0, L.n - L.k)); for (let i = 0; i < m; i++) { t += this.bankNeed(c); c.k++; c.pp = 0; } return Math.ceil(t); },
+    // 还款弹窗（2026-12-04 用户定）：还一期 / 还任意期 / 还全部
+    openBankPay(i) { if (!DATA._admin) return; const b = this.bankSettle(), L = b.ln[i | 0]; if (!L) return this.drawBank();
+      const s = this.s, F = v => U.fmt(Math.floor(v)), left = L.n - L.k, st = s.stone || 0, fee = L.fo > 0 ? `<br><span class="q5">欠手续费 ${F(L.fo)}，还款时先还</span>` : "";
+      const bs = "width:64px;height:30px;padding:0;margin:0;box-sizing:border-box;flex:none", c1 = this.bankPayCost(L, 1), cA = this.bankPayCost(L, left);
+      this.modal(`<h2>还款</h2>
+        <p class="desc">借款 ${F(L.p)} · ${L.n} 天<br>已还 ${L.k} / ${L.n} 期 · 剩余 ${left} 期 · 剩余本金 ${F(this.bankBal(L))}${fee}<br>灵石 ${F(st)}</p>
+        ${left > 0 ? `<div class="line"><div>还一期<small>${F(c1)} 灵石</small></div><button class="sm" style="${bs}" onclick="G.bankDo('pay',${i},1)" ${st >= c1 ? "" : "disabled"}>还一期</button></div>
+        <div class="line"><div>还任意期<small id="bk-pc">输入期数（1 ~ ${left}）</small></div><div style="display:flex;gap:4px;align-items:center;flex:none"><input id="bk-pm" type="number" min="1" max="${left}" placeholder="期数" style="width:64px;height:30px;padding:0 8px;font-size:13px;flex:none;box-sizing:border-box;margin:0" oninput="var m=Math.floor(+this.value||0);document.getElementById('bk-pc').textContent=m>=1&&m<=${left}?U.fmt(G.bankPayCost(G.s.bank.ln[${i}],m))+' 灵石':'输入期数（1 ~ ${left}）'"><button class="sm" style="${bs}" onclick="G.bankDo('pay',${i},+(document.getElementById('bk-pm')||{}).value||0)">还款</button></div></div>` : ""}
+        <div class="line"><div>还全部<small>${F(cA)} 灵石${left > 0 ? `（${left} 期）` : ""}</small></div><button class="sm" style="${bs}" onclick="G.bankDo('pay',${i},${left})" ${st >= cA && cA > 0 ? "" : "disabled"}>还全部</button></div>
+        <div class="btns"><button onclick="G.drawBank()">返回</button></div>`);
+    },
+    // k：dep 存入 / wd 取出（n 灵石数）；bor 借款（n 灵石数，days 天数）；pay 还第 n 笔借款 days 期（先还欠的手续费；不传 days 按 1 期）
     bankDo(k, n, days) {
       if (!DATA._admin) return this.log("钱庄暂未开放。", "sys");
       const s = this.s, b = this.bankSettle(), C = this.bankCfg();
       if (k === "pay") { const L = b.ln[n | 0]; if (!L) return;
-        if (L.fo > 0) { const x = this.bankFeePay(L); if (x <= 0) return this.log("灵石不足。", "sys"); this.log(`归还钱庄手续费 ${U.fmt(x)} 灵石${L.fo > 0 ? `（还欠 ${U.fmt(L.fo)}）` : ""}。`, "good"); }
-        else if (L.k < L.n) { const a = this.bankNeed(L); if ((s.stone || 0) < a) return this.log("灵石不足。", "sys");
-          s.stone -= a; L.k++; L.pp = 0; this.log(`归还钱庄当期本息 ${U.fmt(a)} 灵石（${L.k} / ${L.n} 期）。`, "good"); }
-        if (L.k >= L.n && !(L.fo > 0)) { b.ln.splice(n | 0, 1); this.log("这笔借款已还清。", "good"); }
-        if (!this.bankLate()) delete b.blk; }
+        const left = L.n - L.k, m = days == null ? Math.min(1, left) : Math.floor(+days || 0);
+        if (left > 0 && !(m >= 1 && m <= left)) return this.log(`还款期数 1 ~ ${left} 期。`, "sys");
+        const cost = this.bankPayCost(L, m); if (!(cost > 0)) return; if ((s.stone || 0) < cost) return this.log(`灵石不足，需要 ${U.fmt(cost)} 灵石。`, "sys");
+        const fee = L.fo > 0 ? L.fo : 0; s.stone -= cost; L.fo = 0; L.k += m; L.pp = 0;
+        this.log(`归还钱庄 ${U.fmt(cost)} 灵石${fee ? `（含手续费 ${U.fmt(fee)}）` : ""}${m ? `，还了 ${m} 期（${L.k} / ${L.n} 期）` : ""}。`, "good");
+        if (L.k >= L.n) { b.ln.splice(n | 0, 1); this.log("这笔借款已还清。", "good"); }
+        if (!this.bankLate()) delete b.blk; this.dirty(); this.after(); return this.drawBank(); }
       else {
         n = Math.floor(+n || 0); if (!(n > 0)) return this.log("请输入数量。", "sys");
         if (k === "dep") { n = Math.min(n, Math.floor(s.stone || 0)); if (n <= 0) return; s.stone -= n; b.dep += n; this.log(`存入钱庄 ${U.fmt(n)} 灵石。`, "good"); }
