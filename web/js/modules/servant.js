@@ -12,13 +12,14 @@ G.module({
   defaults: () => ({ servants: [], svPick: null, svAuto: false, svPity: 0 }),
   tick() {
     const s = this.s, C = CFG.servant, p = s.svPick;
+    this.svDedupe();   // 重名的道童改名（道童很少，每次 tick 查一遍）
     if (p && p.end && this.now() >= p.end) {
       const list = [];   // 连续选拔 n 次（用户定）：到点一起出结果，保底几率逐个累计
       for (let i = 0; i < Math.max(1, p.n || 1); i++) {
         const av = Math.floor(Math.random() * C.AVATARS);
         const q = U.weighted(this.svPickW());   // 权重全 0 / 为空时 weighted 返 -1，按最低资质黄品（3）算，不静默取天品（0）
         s.svPity = q === 0 ? 0 : (s.svPity || 0) + 1;   // 出天品后几率降回初始
-        list.push({ q: q < 0 ? 3 : q, el: U.pick(Object.keys(C.EL)), av, name: this.svRandName(av) });
+        list.push({ q: q < 0 ? 3 : q, el: U.pick(Object.keys(C.EL)), av, name: this.svRandName(av, list) });
       }
       s.svPick = { list };
       this.log(`道童选拔结束：选出${list.map(d => this.svName(d)).join("、")}。`, "good"); this.dirty();
@@ -37,7 +38,16 @@ G.module({
     svQ(d) { return d.q !== undefined ? d.q : d.star >= 9 ? 0 : d.star >= 7 ? 1 : d.star >= 4 ? 2 : 3; },
     svQName(d) { return (CFG.servant.QUAL || ["天品", "地品", "玄品", "黄品"])[this.svQ(d)]; },
     svQMul(d) { return ((CFG.servant.QUAL_COST || [100, 130, 160, 200])[this.svQ(d)] ?? 100) / 100; },
-    svRandName(av) { const C = CFG.servant; return (U.pick(C.SURNAME) || "") + (U.pick((C.AV_FEMALE || []).includes(av) ? C.NAME_F : C.NAME_M) || ""); },   // pick 空数组返 undefined 时不拼出“undefined”
+    // 道童名字不重复（2026-12-04 用户定）：避开已有道童、待选道童、本次已选出的名字；全被占了才加序号
+    svUsedNames(extra) { const s = this.s, u = new Set(); for (const d of [...(s.servants || []), ...this.svPickList(s.svPick), ...(extra || [])]) if (d && d.name) u.add(d.name); return u; },
+    svRandName(av, extra, used) {
+      const C = CFG.servant, S = C.SURNAME || [], N = ((C.AV_FEMALE || []).includes(av) ? C.NAME_F : C.NAME_M) || [], u = used || this.svUsedNames(extra);
+      for (let i = 0; i < 300; i++) { const nm = (U.pick(S) || "") + (U.pick(N) || ""); if (nm && !u.has(nm)) return nm; }   // pick 空数组返 undefined 时不拼出“undefined”
+      const all = []; for (const a of S) for (const b of N) if (!u.has(a + b)) all.push(a + b);
+      if (all.length) return U.pick(all);
+      const b0 = (U.pick(S) || "") + (U.pick(N) || ""); for (let k = 2; ; k++) if (!u.has(b0 + k)) return b0 + k; },
+    // 旧存档里重名的道童：后面的改个新名字
+    svDedupe() { const u = new Set(); for (const d of this.s.servants || []) { if (d.name && u.has(d.name)) d.name = this.svRandName(d.av || 0, null, new Set([...u, ...this.svUsedNames()])); if (d.name) u.add(d.name); } },
     svImg(d) { return `img/sv${(d.av || 0) % CFG.servant.AVATARS}.png?v=2`; },
     // 1 级 a、满级 b，中间每级 × 同一个倍率
     svGeo(a, b, lv) { const M = CFG.servant.MAX_LV; return M <= 1 ? b : a * Math.pow(b / a, (Math.min(lv, M) - 1) / (M - 1)); },
@@ -97,7 +107,7 @@ G.module({
       const s = this.s, list = this.svPickList(s.svPick); i = Math.floor(+i || 0); const p = list[i]; if (!p) return;
       if (keep) {
         if (this.svFull()) return this.log("道童已满。", "sys");
-        s.servants.push({ uid: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: this.svQ(p), el: p.el, av: p.av || 0, name: p.name || this.svRandName(p.av || 0), lv: 1, job: null, paid: this.bjDay() });
+        s.servants.push({ uid: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), q: this.svQ(p), el: p.el, av: p.av || 0, name: p.name && !(s.servants || []).some(x => x.name === p.name) ? p.name : this.svRandName(p.av || 0), lv: 1, job: null, paid: this.bjDay() });
         this.log(`收下${this.svName(p)}。`, "good");
       }
       list.splice(i, 1);
