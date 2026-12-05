@@ -55,7 +55,7 @@ G.sectWudaoView = function () {
   // N 星宗门显示 1~N 星秘法（高星在前）
   const cards = [];
   for (let st = x.star; st >= 1; st--) {
-    cards.push({ head: `<h3>${hall} · ${st}星秘法</h3>`, rows: DATA.mifaKinds.map(K => {
+    cards.push({ head: `<h3>${hall} · ${st}星秘法</h3>`, rows: DATA.mifaKinds.filter(K => !K.off).map(K => {
       const id = DATA.mifaId(st, K.id), c = DATA.mifaLearnCost(st, K.id), lv = s.gongfa[id] || 0, g = DATA.mifaInfo(id, Math.max(1, lv));
       const eff = K.id === "explore" ? `圆满后每步 -${U.num2(g.perLv)} 秒` : K.id === "pojun" ? `圆满后 ${fmt(K, g.perLv)}，无视防御 ${U.num(((CFG.wudao.POJUN || {}).IGNORE || [])[st - 1] || 0)}%` : K.full ? `圆满后 ${fmt(K, g.perLv)}` : `每层 ${fmt(K, g.perLv)}`;
       const xp = DATA.mifaFullPct(K.id, st);   // 聚元 / 炼体 / 斗血 / 斗灵 圆满额外 %
@@ -67,6 +67,6 @@ G.sectWudaoView = function () {
   }
   return this.lqBar("gf") +
     U.doneCards(cards.map(c => ({ head: c.head, rows: c.rows.filter(x => !x[0]) }))) +   // 没学会的
-    `<div class="card"><h3>秘法总加成</h3><div class="stats">${DATA.mifaKinds.map(K => `<div><span>${K.label}</span>${fmt(K, tot[K.id])}</div>`).join("")}<div><span>战斗每步回血上限</span>+${U.num(tot.hpBattlePct)}%</div><div><span>战斗每步回法力上限</span>+${U.num(tot.mpBattlePct)}%</div><div><span>破军无视防御</span>${U.num(tot.pojunIgn)}%</div><div><span>金蝉伤害降低</span>${tot.jinchan ? U.num(tot.jinchanCut) + "%" : "-"}</div></div></div>` +
+    `<div class="card"><h3>秘法总加成</h3><div class="stats">${DATA.mifaKinds.filter(K => !K.off).map(K => `<div><span>${K.label}</span>${fmt(K, tot[K.id])}</div>`).join("")}<div><span>战斗每步回血上限</span>+${U.num(tot.hpBattlePct)}%</div><div><span>战斗每步回法力上限</span>+${U.num(tot.mpBattlePct)}%</div><div><span>破军无视防御</span>${U.num(tot.pojunIgn)}%</div><div><span>金蝉伤害降低</span>${tot.jinchan ? U.num(tot.jinchanCut) + "%" : "-"}</div></div></div>` +
     U.doneCard(cards.flatMap(c => c.rows));   // 已学会放最后
 };

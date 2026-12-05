@@ -109,8 +109,7 @@ G.module({
       if (g === 0 || g === 1) return one(g); const a = this.studyPillOne(1), b = this.studyPillOne(0); return a && (!b || (a.pct || 0) >= (b.pct || 0)) ? one(1) : one(0); },   // 不传 g：正在起作用的那颗剩余
     gfRedFor(g) {
       if (!g || g.noEl) return 0;   // 秘法和功法一样（悟道 + 经脉 + 聚灵阵）
-      const m = this.mifaBonus ? this.mifaBonus() : {};
-      return g.kind === "sp" ? (m.spStudy || 0) : (m.gfStudy || 0) + (this.jmGfCut ? this.jmGfCut() : 0) + (this.arrayGfCut ? this.arrayGfCut() : 0);
+      return this.studyCutPct ? this.studyCutPct() : 0;   // 功法 / 法术 / 秘法通用（2026-12-05）
     },
     // 练功房进度倍率：先把练功房 % 加进秘法/经脉减少%里一起除，再换算回进度倍率
     //   实际时间 = base ÷ (1 + (red + roomPct)%) = studySec ÷ mul，

@@ -431,8 +431,8 @@ DATA.mifaKinds = [
   { id: "mpIdle",    name: "养灵秘法", label: "平时法力恢复", unit: "%", sign: "+", el: "shui" },
   { id: "hpBattle",  name: "斗血秘法", label: "战斗每步回血", unit: "点", sign: "+", el: "mu", cfg2: "DOUXUE" },
   { id: "hpIdle",    name: "养血秘法", label: "平时生命恢复", unit: "%", sign: "+", el: "mu" },
-  { id: "spStudy",   name: "悟法秘法", label: "法术修炼时间", unit: "%", sign: "-", el: "lei" },
-  { id: "gfStudy",   name: "悟道秘法", label: "功法修炼时间", unit: "%", sign: "-", el: "jin" },
+  { id: "spStudy",   name: "悟法秘法", label: "法术修炼时间", unit: "%", sign: "-", el: "lei", off: true },   // 2026-12-05 去掉（悟道秘法改为功法、法术、秘法通用）：秘法殿不再显示，已学的不生效
+  { id: "gfStudy",   name: "悟道秘法", label: "修炼时间", unit: "%", sign: "-", el: "jin" },
   { id: "expSpeed",  name: "聚元秘法", label: "修为修炼速度", unit: "", sign: "+", el: "huo" },
   { id: "bodySpeed", name: "炼体秘法", label: "气血修炼速度", unit: "", sign: "+", el: "tu" },
   { id: "explore",   name: "神行秘法", label: "地图每步", unit: "秒", sign: "-", el: "jin" },

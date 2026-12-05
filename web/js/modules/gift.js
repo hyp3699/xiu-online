@@ -48,7 +48,7 @@ G.module({
       if (c === "st") return [{ k: "id", label: "神通", opts: ((CFG.yinshi.SHENTONG || {}).LIST || []).map(d => [d.id, `${d.name}（${d.type === "pas" ? "被动" : "主动"}）`]) }];
       if (c === "sp") return [{ k: "src", label: "门派", opts: [...DATA.sects, ...DATA.twSources].map(x => [x.id, srcName(x)]) }];
       if (c === "mf") return [{ k: "star", label: "星级", opts: Array.from({ length: DATA.SECT_STARS }, (_, i) => [i + 1, `${i + 1}星`]) },
-        { k: "kind", label: "种类", opts: DATA.mifaKinds.map(k => [k.id, k.name]) }];
+        { k: "kind", label: "种类", opts: DATA.mifaKinds.filter(k => !k.off).map(k => [k.id, k.name]) }];
       if (c === "fabao") return [{ k: "ft", label: "形状", opts: DATA.fabaoTypes.map((t, i) => [i, t.name]) }, { k: "el", label: "属性", opts: DATA.elements.map(e => [e.id, e.name]) },
         { k: "g", label: "星", opts: xing }, N];
       if (c === "eq") return [{ k: "slot", label: "部位", opts: [...DATA.eqSlots6.map(x => [x, DATA.slots[x]]), ...DATA.ringList().map(r => ["ring:" + r, DATA.ringNames[r]])] }, { k: "g", label: "星", opts: xing }, N];

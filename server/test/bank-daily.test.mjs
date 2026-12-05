@@ -15,7 +15,7 @@ const mk = () => {
   const at = t => e.setNow(t);
   return { e, G, s, at };
 };
-const borrow = (G, s, n, days) => { const before = s.stone; G.bankDo("bor", n, days); assert.equal(s.stone - before, n - Math.ceil(n * 0.1), "到手 = 借款 − 10% 手续费"); };
+const borrow = (G, s, n, days) => { const before = s.stone; G.bankDo("bor", n, days); assert.equal(s.stone - before, n - Math.ceil(n * G.bankCfg().LOAN_FEE), "到手 = 借款 − 手续费"); };
 
 test("单笔借款：每天 0 点扣 本金/天数 + 剩余本金×36‱，到期结清", () => {
   const { G, s, at } = mk(); at(T0); borrow(G, s, 100_000_000, 5);
