@@ -11,8 +11,8 @@ import { WebSocketServer, WebSocket } from "ws";
 import { GameEngine, CONFIG_OVERRIDE_DIR, configNames, configOverridden, readConfig, validConfigName, configHash } from "./game-engine.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const HOST = process.env.XIU_HOST || "127.0.0.1";
-const PORT = Number(process.env.XIU_PORT || 18301);
+const HOST = process.env.XIU_HOST || (process.env.ALTARE ? "0.0.0.0" : "127.0.0.1");
+const PORT = Number(process.env.XIU_PORT || process.env.PORT) || 18301;
 const DATA_DIR = path.resolve(process.env.XIU_DATA_DIR || path.join(HERE, "data"));
 const DB_FILE = path.resolve(process.env.XIU_DB_PATH || path.join(DATA_DIR, "xiu-online.sqlite3"));
 const WS_PATH = "/api/ws";
@@ -526,6 +526,22 @@ const server = http.createServer(async (req, res) => {
       const data = Buffer.from(code), hash = configHash(code);
       const cache = url.searchParams.get("h") === hash ? "public, max-age=31536000, immutable" : "no-store";
       res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8", "Content-Length": data.length, "Cache-Control": cache, "X-Content-Type-Options": "nosniff" });
+      return res.end(data);
+    }
+
+    // Altare（无 nginx）部署：本进程直接提供 web/ 静态文件。仅 ALTARE=1 时启用，
+    // VPS 上仍由 nginx 提供，走不到这里；/api/ 一律不受影响，继续走下面的接口。
+    // 前端 API.BASE 是相对路径 "api/"，域名根目录部署时正好对上 /api/*。
+    if (process.env.ALTARE && req.method === "GET" && !route.startsWith("/api/")) {
+      const WEB_DIR = path.resolve(HERE, "..", "web");
+      const WEB_MIME = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".woff": "font/woff", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".mp4": "video/mp4" };
+      const file = path.resolve(WEB_DIR, route === "/" ? "index.html" : route.slice(1));
+      if (!file.startsWith(WEB_DIR + path.sep)) { res.writeHead(403); return res.end(); }
+      let data;
+      try { data = fs.readFileSync(file); } catch { res.writeHead(404); return res.end(); }
+      const ext = path.extname(file).toLowerCase();
+      const cache = ext === ".html" ? "no-store" : (url.searchParams.get("v") ? "public, max-age=31536000, immutable" : "no-store");
+      res.writeHead(200, { "Content-Type": WEB_MIME[ext] || "application/octet-stream", "Content-Length": data.length, "Cache-Control": cache, "X-Content-Type-Options": "nosniff" });
       return res.end(data);
     }
 
