@@ -3346,10 +3346,13 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
     bankDaily() {
       if (this.s.bank) this.bankObj();
       const b = this.s.bank; if (!b || !Array.isArray(b.ln) || !b.ln.length) { if (b) b.day = this.bjDayN(); return; }
-      const today = this.bjDayN(); if (b.day === today) return; b.day = today;
-      let paid = 0, fail = false;
-      for (const L of b.ln) { if (L.fo > 0) L.fo = Math.ceil(L.fo * (1 + (+this.bankCfg().LOAN_RATE || 0)) ** Math.max(1, today - (L.foD || today - 1))); L.foD = today; this.bankLiAccrue(L, today); paid += this.bankFeePay(L);   // 欠的手续费也按借款日利率计息
-         if (this.bankEx(L) > 0) fail = true; let due = this.bankDue(L); while (due > 0 && (this.s.stone || 0) >= this.bankNeed(L)) { const a = this.bankNeed(L); this.s.stone -= a; L.k++; L.pp = 0; due--; paid += a; } if (due > 0) fail = true; }
+      const today = this.bjDayN(); if (b.day === today) return; const last = b.day === undefined ? today - 1 : b.day; b.day = today;
+      let paid = 0, fail = false; const r = +this.bankCfg().LOAN_RATE || 0;
+      // 离线跨了几天就逐天补：每天先计欠款的利息，再按当天到期的期数扣（灵石够的那天就按时扣，不产生欠息）
+      for (let x = Math.max(last + 1, today - 400); x <= today; x++) { fail = false;
+        for (const L of b.ln) { if (L.fo > 0 && x > (L.foD || x - 1)) L.fo = Math.ceil(L.fo * (1 + r) ** (x - (L.foD || x - 1))); L.foD = x;   // 欠的手续费也按借款日利率计息
+          this.bankLiAccrue(L, x); paid += this.bankFeePay(L); if (this.bankEx(L) > 0) fail = true;
+          let due = Math.max(0, Math.min(L.n, x - L.d0) - L.k); while (due > 0 && (this.s.stone || 0) >= this.bankNeed(L)) { const a = this.bankNeed(L); this.s.stone -= a; L.k++; L.pp = 0; due--; paid += a; } if (due > 0) fail = true; } }
       b.ln = b.ln.filter(L => L.k < L.n || this.bankEx(L) > 0);
       if (paid > 0 && !this.silent) this.log(`钱庄自动扣除本息 ${U.fmt(paid)} 灵石。`, "sys");
       if (fail) { b.blk = this.bjDay(); if (!this.silent) this.log("灵石不足，钱庄本息未扣成：之后探索、出窍的收益先抵扣欠款。", "bad"); }

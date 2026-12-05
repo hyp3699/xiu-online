@@ -78,7 +78,7 @@ test("钱庄还款：当天这一期收利息，之后提前还只还本金免�
   assert.equal(st - s.stone, 33693334 + 66666667 + 500); assert.equal(s.bank.ln.length, 0);
   // 欠了 2 期（到期）再全还：前 2 期本息，第 3 期只还本金
   G.bankDo("bor", 9e7, 3); s.stone = 0; const t2 = t + 2 * 86400000; e.setNow(t2); G.bankDaily(); s.stone = 1e12;
-  st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 324000) + (30000000 + 216000) + (30000000 + 108000)); assert.equal(s.bank.ln.length, 0);
+  st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 324000) + (30000000 + 216000) + (30000000 + 108000) + Math.ceil(324000 * 0.0036)); assert.equal(s.bank.ln.length, 0);
 });
 
 test("钱庄欠款：到期没还的利息从第二天起按天复利（离线也算），本金不再加", () => {
