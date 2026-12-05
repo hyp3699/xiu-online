@@ -416,12 +416,15 @@ G.module({
         ${sec("功法", gf.concat(shared))}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
-    // 功法很多时列表只画前 GF_PAGE 部，点「再显示」往下加（上万本功法一次全画有几 MB，页面每秒重绘，手机会卡死；2026-12-05）
-    //   显示条数只记在界面（this._gfLim），换分类时回到默认
+    // 功法很多时列表只画前 GF_PAGE 部，滑到底部附近自动再加 GF_PAGE 部（上万本功法一次全画有几 MB，页面每秒重绘，手机会卡死；2026-12-05 用户定：不要按钮，滑到底自动加载）
+    //   显示条数只记在界面（this._gfLim），换分类时回到默认；_gfDrawn 记上次画出的条数，没画出来之前不重复加
     GF_PAGE: 100,
     gfLim(key) { const L = this._gfLim || (this._gfLim = {}); return L[key] || this.GF_PAGE; },
-    gfMoreBtn(key, left) { return left > 0 ? `<button class="sm" style="display:block;width:100%;margin:6px 0" onclick="G.gfMore('${key}')">再显示 ${Math.min(this.GF_PAGE, left)} 部（还有 ${left} 部）</button>` : ""; },
-    gfMore(key) { const L = this._gfLim || (this._gfLim = {}); L[key] = this.gfLim(key) + this.GF_PAGE; this.render(); },
+    gfMoreBtn(key, left) { (this._gfDrawn || (this._gfDrawn = {}))[key] = this.gfLim(key);
+      return left > 0 ? `<div class="gf-more desc" data-k="${key}" style="text-align:center;padding:10px 0">继续下滑加载（还有 ${left} 部）</div>` : ""; },
+    gfMore(key) { const L = this._gfLim || (this._gfLim = {}), D = this._gfDrawn || {}; if (D[key] !== this.gfLim(key)) return; L[key] = this.gfLim(key) + this.GF_PAGE; this.render(); },
+    // 功法列表滑动时调用：离底部不到 800 像素就加载下一批（core/game.js 的 scroll 监听）
+    gfScrollMore(box) { if (box.scrollHeight - box.scrollTop - box.clientHeight > 800) return; const m = box.querySelector(".gf-more[data-k]"); if (m) this.gfMore(m.dataset.k); },
     setGfFilter(t) { this._gfLim = {}; this.gfFilter = t; this.render(); const g = typeof document !== "undefined" && document.getElementById("gf-scroll"); if (g) g.scrollTop = 0; },   // 换分类时列表回到顶部
     // 排序 / 隐藏满级：「按等级」「按星级」只选一个（by），再点切换方向
     //   默认 等级 低层 → 高层（lvUp = true）、星级 高星 → 低星（starUp = false）
@@ -549,7 +552,9 @@ G.module({
     },
   },
 
-  view() {
+  view() {   // 画页面期间秘法合计等只算一遍（每行功法都要算修炼时间，上万本功法时每行都重算一遍秘法很慢）
+    const own = !this._calcMemo; if (own) this._calcMemo = {};
+    try {
     const s = this.s, ids = Object.keys(s.gongfa), filter = this.gfFilter || "all";
     if (!ids.length) return `<div class="card"><h3>功法</h3><p class="desc">你尚未习得任何功法。拜入门派后在功法殿用贡献学习，或在世界 · 坊市用灵石购买。<br>注意：至少学会一部秘诀才能修炼。</p></div>`;
 
@@ -592,5 +597,6 @@ G.module({
       return `<div class="card"><h3>${gr.title}<small>${gr.total} 部</small></h3>${lines(gr.key, gr.items)}</div>`;
     }).join("");
     return tabs + tools + `<div class="gf-scroll" id="gf-scroll">${body || `<div class="card"><p class="desc">没有可显示的功法。</p></div>`}</div>`;
+    } finally { if (own) this._calcMemo = null; }
   },
 });
