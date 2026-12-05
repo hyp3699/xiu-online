@@ -1,7 +1,7 @@
 /* =====================================================================
  * 模块：洞府 · 悟道室（数值在 config/wudaoshi.js）
  * ---------------------------------------------------------------------
- * 修炼之道：每天一次，消耗悟道果，得修为（当前境界升级需要的 2%~5%），按阶段给悟道秘诀（进背包）。
+ * 修炼之道：每天一次，消耗悟道果，得修为（当前境界升级需要的 2%~5%），气血按同一个 %（当前肉身升级需要 × 该 %），按阶段给悟道秘诀（进背包）。
  * 神魂之道：每天一次，消耗悟道果，按阶段给神识强度，永久减修炼灵气消耗（wd.red），每次悟道给灵识点 LS 点（wd.ls），立即减功法修炼时间 CUT_YEAR 年（gfCutTime，累计 wd.cut），按累计次数给炼神诀（LSJ）。
  * 点人物图 openWdInfo：显示神魂之道、战斗之道累计效果。
  * 战斗之道：每天一次，消耗悟道果，每次在攻击 / 防御 / 生命 / 法力 / 六系抗性共 15 种里随机加一种（防御/攻击/命中/速度/闪避/生命/法力/六系抗性/修为修炼速度/炼体速度，wd.bat，各 1/15），点数按大境界（config STEP）；页面上不显示累计，悟道后弹框里显示这次加的属性和得到的功法；
@@ -138,7 +138,9 @@ G.module({
       if (dao === "shenhun") return this.wdShenhun(D0, st);
       const P = _WR.xiulian.EXP_PCT, pct = P[0] + Math.random() * (P[1] - P[0]), gain = Math.max(1, Math.round(this.needExp() * pct / 100));
       s.exp += gain;
-      let msg = `${D0.name}悟道一次，修为 +${U.fmt(gain)}`, book = "";
+      const bg = this.bodyMax && !this.bodyMax() ? Math.max(1, Math.round(this.bodyNeed() * pct / 100)) : 0;   // 气血按同一个 % 加（当前肉身升级所需 × pct，2026-12-05 用户定）
+      if (bg) s.bodyExp = (s.bodyExp || 0) + bg;
+      let msg = `${D0.name}悟道一次，修为 +${U.fmt(gain)}${bg ? `，气血 +${U.fmt(bg)}` : ""}`, book = "";
       const t = st.t + 1, interval = DATA.wdBookInterval(st.k, "xiulian");   // 功法间隔按 BOOK_STEPS 表
       const j = t / interval - 1;
       if (t % interval === 0 && j < DATA.wdBooksCount(st.k)) {
@@ -148,7 +150,7 @@ G.module({
       }
       this._wdFx = Date.now();
       this.log(msg + "。", "gold"); this.dirty(); this.after();
-      this.wdModal(D0, `<div class="line"><div>修为</div><b class="q4">+${U.fmt(gain)}</b></div>${book ? `<div class="line"><div>${book}</div></div>` : ""}`);
+      this.wdModal(D0, `<div class="line"><div>修为</div><b class="q4">+${U.fmt(gain)}</b></div>${bg ? `<div class="line"><div>气血</div><b class="q4">+${U.fmt(bg)}</b></div>` : ""}${book ? `<div class="line"><div>${book}</div></div>` : ""}`);
     },
     // 神魂之道结算：st = 悟道前的阶段
     wdShenhun(D0, st) {
