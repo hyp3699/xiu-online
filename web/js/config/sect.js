@@ -21,6 +21,7 @@ CFG.sect = {
   STAR_MULT: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],   // 星级倍率：1 星 ~ 10 星门派
   RANK_MULT: [1, 1, 1, 1, 1, 1, 1],             // 职务倍率（俸禄、事务堂奖励）：按职务序号
   RANK_COST_STAR_PCT: 10,   // 晋升贡献随宗门星级：每高 1 星 +10%（2 星 +10% … 10 星 +90%，用户定 2026-11-28）；晋升考验贡献不变
+  AFFAIR_STONE_K: 3,       // 事务堂普通任务灵石 = 实得贡献（含星级加成、职务倍率）× 3，下表 stone 不再使用（用户定 2026-12-05）
   AFFAIR_STAR_ADD: 2,       // 事务堂普通任务贡献随宗门星级：每高 1 星每项 +2（2 星 +2 … 10 星 +18，用户定 2026-11-28）
   // 大殿职务（逐级晋升，先过晋升考验）：cost 晋升贡献（× (1 + RANK_COST_STAR_PCT% × (星级 − 1))）；daily 每日俸禄灵石 × 星级倍率 × 职务倍率
   //   需要境界：外门 = REQ_REALM，其余见 config/mobs.js 的 sect 考官
@@ -33,7 +34,7 @@ CFG.sect = {
     { name: "宗门供奉", cost: 2400,  daily: 6000 },
     { name: "宗主",     cost: 3600, daily: 8000 },
   ],
-  // 事务堂（自动循环，离线继续）：rank 最低职务序号  time 每次分钟  contrib / stone 每次奖励 × 职务倍率；贡献另加 AFFAIR_STAR_ADD × (宗门星级 − 1)，灵石不随星级
+  // 事务堂（自动循环，离线继续）：rank 最低职务序号  time 每次分钟  contrib / stone 每次奖励 × 职务倍率；贡献另加 AFFAIR_STAR_ADD × (宗门星级 − 1)；灵石 = 贡献 × AFFAIR_STONE_K
   affair: {
     tasks: [
       { name: "打扫山门",     rank: 0, time: 5,   contrib: 5,   stone: 10 },

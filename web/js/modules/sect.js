@@ -284,7 +284,7 @@ G.module({
     /* ---------- 事务堂 ---------- */
     // 普通任务贡献：每项 + AFFAIR_STAR_ADD × (宗门星级 − 1)，2 星 +2 … 10 星 +18（用户定 2026-11-28；灵石不变）
     affairContrib(i) { const st = (this.sectInfo() || {}).star || 1; return Math.floor((DATA.affairs[i].contrib + (CFG.sect.AFFAIR_STAR_ADD || 0) * (st - 1)) * this.rankMul()); },
-    affairStone(i) { return Math.floor(DATA.affairs[i].stone * this.rankMul()); },
+    affairStone(i) { return this.affairContrib(i) * (CFG.sect.AFFAIR_STONE_K || 3); },   // 灵石 = 实得贡献 × 3（2026-12-05 用户定）
     affairReward(i) {
       const c = this.affairContrib(i), st = this.affairStone(i);
       this.s.contrib += c; this.s.stone += st;
