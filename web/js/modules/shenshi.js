@@ -149,7 +149,7 @@ G.module({
     },
     ssGfEff(g, lv) { const v = this.ssGfVal(g, lv), r = x => +(+x).toFixed(2);
       if (g.key === "spDmg" || g.key === "fbDmg") { const w = g.key === "spDmg" ? "法术" : "法宝"; return `${w}伤害 +${r(v)}%，释放${w}法力消耗 −${r((+g.PER2 || 0) * lv)}%`; }
-      return g.key === "pow" ? `神识强度 +${v}` : g.key === "cq" ? `元婴出窍收益 +${v}%` : g.key === "ls" ? `灵识点 +${v}` : g.key === "ling" ? `灵气消耗每 10 秒 −${U.fmt(v)}` : g.key === "gf" ? `功法修炼时间 −${v}%` : `法术修炼时间 −${v}%`; },
+      return g.key === "pow" ? `神识强度 +${v}` : g.key === "cq" ? `元婴出窍收益 +${v}%` : g.key === "ls" ? `灵识点 +${v}` : g.key === "ling" ? `灵气消耗每 10 秒 −${U.fmt(v)}` : g.key === "gf" ? `修炼时间 −${v}%` : g.key === "gfEff" ? `功法效果 +${r(v)}%` : `法术修炼时间 −${v}%`; },
     ssGfUp(id) {
       const s = this.s, g = this.ssGfDef(String(id)); if (!g) return;
       const lv = this.ssGfLv(g.id); if (lv >= g.MAX) return this.log(`《${g.name}》已修炼圆满。`, "sys");

@@ -225,13 +225,15 @@ G.module({
         if (info.type.stat2) { b[info.type.stat2] += info.value2 * lgK(info.type.stat2); raw[info.type.stat2] = (raw[info.type.stat2] || 0) + info.value2; }
       }
       if (this.sjSwBonus) { const w = this.sjSwBonus(); for (const k in w.gf) if (k in b && k !== "res") b[k] += (raw[k] || 0) * w.gf[k] / 100; for (const e in w.gfRes) if (raw.res[e]) b.res[e] = (b.res[e] || 0) + raw.res[e] * w.gfRes[e] / 100; }   // 主神纹：功法原值 × %（与灵根 % 相加）
+      { const e = this.ssGfSum ? this.ssGfSum("gfEff") : 0;   // 神识功法《万法通明录》：功法效果 +%，按原值加（和灵根、主神纹 % 相加，不加修炼速度，2026-12-05 用户定）
+        if (e > 0) { for (const k of ["def", "atk", "hp", "mana", "speed", "hit", "dodge"]) if (raw[k]) b[k] += raw[k] * e / 100; for (const el in raw.res) b.res[el] = (b.res[el] || 0) + raw.res[el] * e / 100; } }
       return b;
     },
     hasGongfa(id) { return !!this.s.gongfa[id]; },
     // 这一层的修炼时间（秒）= STUDY_MIN × 星级倍率 ÷ (1 + 减少%)，最少 STUDY_MIN_SEC（基础时间本来更短就按基础时间）
-    //   功法 / 法术 / 秘法通用一个合计（2026-12-05 用户定）：悟道秘法 + 主神纹 + 经脉光点冲满（jingmai.js jmGfCut）+ 聚灵阵 + 两本神识功法 + 出身；悟法秘法已去掉；减少% 可以超过 100%
+    //   功法 / 法术 / 秘法通用一个合计（2026-12-05 用户定）：悟道秘法 + 主神纹 + 经脉光点冲满（jingmai.js jmGfCut）+ 聚灵阵 + 《识海演道诀》+ 出身；悟法秘法已去掉；减少% 可以超过 100%
     studyCutPct() { const sw = this.sjSwBonus ? this.sjSwBonus() : {}, m = this.mifaBonus();
-      return (m.gfStudy || 0) + (this.oriSum ? this.oriSum("spStudyPct") : 0) + (sw.gfStudy || 0) + (sw.spStudy || 0) + (this.jmGfCut ? this.jmGfCut() : 0) + (this.arrayGfCut ? this.arrayGfCut() : 0) + this.ssGfSum("gf") + this.ssGfSum("sp"); },
+      return (m.gfStudy || 0) + (this.oriSum ? this.oriSum("spStudyPct") : 0) + (sw.gfStudy || 0) + (sw.spStudy || 0) + (this.jmGfCut ? this.jmGfCut() : 0) + (this.arrayGfCut ? this.arrayGfCut() : 0) + this.ssGfSum("gf"); },
     studySec(g) {
       if (g.noEl && !g.lsj) return Math.max(1, ((g.studyMin || [])[g.lv - 1] || 1) * 60);   // 开局功法书：config/start.js 的 STUDY_MIN
       const red = this.studyCutPct();
@@ -391,7 +393,7 @@ G.module({
       const pill = this.studyPillPct ? this.studyPillPct() : 0, R = this.gfRoomNow ? this.gfRoomNow() : null;
       const room = R && !R.pillOnly ? [`${R.name}${R.free ? "（免费）" : ""}`, R.pct] : null;
       const osp = this.oriSum ? this.oriSum("spStudyPct") : 0, sw = this.sjSwBonus ? this.sjSwBonus() : {};
-      const gf = [[K("gfStudy"), (m.gfStudy || 0) - ori], ["出身「书香门第」", ori + osp], ["主神纹", (sw.gfStudy || 0) + (sw.spStudy || 0)], ["经脉", this.jmGfCut ? this.jmGfCut() : 0], [`聚灵阵（${(this.s.array || {}).lv || 0} 级）`, this.arrayGfCut ? this.arrayGfCut() : 0], ["《识海演道诀》", this.ssGfSum("gf")], ["《万法通明录》", this.ssGfSum("sp")]];
+      const gf = [[K("gfStudy"), (m.gfStudy || 0) - ori], ["出身「书香门第」", ori + osp], ["主神纹", (sw.gfStudy || 0) + (sw.spStudy || 0)], ["经脉", this.jmGfCut ? this.jmGfCut() : 0], [`聚灵阵（${(this.s.array || {}).lv || 0} 级）`, this.arrayGfCut ? this.arrayGfCut() : 0], ["《识海演道诀》", this.ssGfSum("gf")]];
       const wz = u => { const b = this.studyPillOne && this.studyPillOne(u); return b ? [`${DATA.wzCfg(u).name}（剩 ${U.dur(this.studyPillLeft(u) / 1000)}）`, b.pct || 0] : null; };   // 悟真丹、上品悟真丹各一行（可同时生效，相加）
       const shared = [room, wz(0), wz(1)].filter(Boolean);
       const sec = (t, a) => { const r = a.filter(x => x && x[1] > 0), tot = r.reduce((s, x) => s + x[1], 0);
