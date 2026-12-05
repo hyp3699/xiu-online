@@ -12,6 +12,10 @@ G.module({
   api: {
     // 全部已学秘法的效果合计 { 每种秘法（DATA.mifaKinds 的 id）: 值, pojunIgn, expSpeedPct, bodySpeedPct, hpBattlePct, mpBattlePct, zhenhunR, jinchanCut }
     mifaBonus() {
+      const C = this._calcMemo; if (C) return C.mfb || (C.mfb = this.mifaBonus0());   // 重算属性期间只算一遍
+      return this.mifaBonus0();
+    },
+    mifaBonus0() {
       const out = Object.fromEntries(DATA.mifaKinds.map(k => [k.id, 0]));
       for (const id in this.s.gongfa) {
         if (!DATA.isMifa(id)) continue;

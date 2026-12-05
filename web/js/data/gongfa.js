@@ -62,7 +62,7 @@ DATA.gongfaTypes = DATA.gongfaTypes.flatMap((t, i) => { t.ni = i; t.fam = t.id; 
   return r; });
 // 某来源、某星级有哪些功法类别（星级不写 = 第 1 阶段）
 DATA.gfTypesOf = (src, star) => DATA.gongfaTypes.filter(t => t.bk <= DATA.gfBookN(src, star, t.fam));
-DATA.gfTypeKey = id => { const t = DATA.gongfaTypes.find(x => x.id === id); return t && t.base || id; };   // 倍率、价格表用的类别 id
+DATA.gfTypeKey = id => { const t = (DATA.gfTypeById && DATA.gfTypeById[id]) || DATA.gongfaTypes.find(x => x.id === id); return t && t.base || id; };   // 倍率、价格表用的类别 id
 
 /* 功法来源类型（内部标记）：sect 宗门、shop 凡界坊市、jshop 四界坊市、gd 功德司、tower 试炼塔、tianwai 天外天、cc 宗门传承
  *   （yl 游历、ys 隐世宗门、wdroom 悟道室在各自文件里加）；加新类型在这里加一行 + config 加一组 */
@@ -346,19 +346,31 @@ DATA.lsjInfo = (id, lv = 1) => {
   return { kind: "gf", id, sect: { id: "lsj_" + k, src: "wdroom", dao: "shenhun", star, juan: k }, src: "wdroom", star, type: DATA.LSJ_TYPE, lv, noEl: true, lsj: true, el: { id: "", name: "" },
     label: DATA.LSJ_TYPE.label, name: `${C.NAME || "炼神诀"}·第${cn}卷`, value: pow * lv, next: pow * (lv + 1), perLv: pow, cost: 0 };
 };
+// 每本功法不随存档变的部分（来源、类别、属性系、每层数值、名字）缓存，只算一次（2026-12-05 性能：上万本功法每次重算属性都现拼名字、现算数值很慢）
+//   配置改了会刷新页面 / 服务器重建引擎，缓存跟着清空；学习价格跟存档有关（出身打折），不缓存
+DATA.gfTypeById = Object.fromEntries(DATA.gongfaTypes.map(t => [t.id, t]));
+DATA._gfStatic = new Map();
+DATA.gfStatic = id => {
+  const c = DATA._gfStatic.get(id); if (c) return c;
+  const p = id.split(":"); if (p.length !== 2) return null;
+  const sect = DATA.gfSrc(p[0]), type = DATA.gfTypeById[p[1]] || DATA.gongfaTypes.find(x => x.id === p[1]);
+  if (!sect || !type || type.bk > DATA.gfBookN(sect.src, sect.star, type.fam)) return null;   // 找不到的不缓存（来源可能还没加载完）
+  const r = { sect, type, el: DATA.elById[(sect.els || {})[type.id] || sect.el],   // 仙魔冥神坊市、功德司：每本单独的属性
+    per: DATA.gfCalc(sect, type.id, type.stat), per2: type.stat2 ? DATA.gfCalc(sect, type.id, type.stat2) : 0, name: null };
+  DATA._gfStatic.set(id, r); return r;
+};
 DATA.gongfaInfo = (id, lv = 1) => {
   if (id === DATA.START_GF) return DATA.startGfInfo(lv);
   if (DATA.isLsj(id)) return DATA.lsjInfo(id, lv);
-  const p = id.split(":"), sect = DATA.gfSrc(p[0]), type = DATA.gongfaTypes.find(x => x.id === p[1]);
-  if (p.length !== 2 || !sect || !type || type.bk > DATA.gfBookN(sect.src, sect.star, type.fam)) return null;
-  const per = DATA.gfCalc(sect, type.id, type.stat), per2 = type.stat2 ? DATA.gfCalc(sect, type.id, type.stat2) : 0;
-  const el = DATA.elById[(sect.els || {})[type.id] || sect.el];   // 仙魔冥神坊市、功德司：每本单独的属性
+  const S = DATA.gfStatic(id); if (!S) return null;
+  const { sect, type, el, per, per2 } = S;
+  if (S.name === null) S.name = DATA.gongfaName(sect, type);
   const J = sect.src === "jshop" ? _GF.jshop || {} : null;
   return {
     kind: "gf", id, sect, src: DATA.srcType(sect), star: sect.star, type, lv, el,
     label: type.stat === "res" ? el.name + "抗性" : type.label, // 显示用：真经写成「火抗性」等
     gx: J ? Math.floor(DATA.jiePrice(sect, "GX") * (((J.TYPE || {})[DATA.gfTypeKey(type.id)]) === undefined ? 1 : J.TYPE[DATA.gfTypeKey(type.id)])) : 0,   // 仙魔冥神坊市：还要本图贡献
-    name: DATA.gongfaName(sect, type),
+    name: S.name,
     value: per * DATA.lvMul(lv),                  // 当前加成（固定数值）
     next: per * DATA.lvMul(lv + 1),               // 下一层的加成
     perLv: per,                                   // 每层加成
@@ -370,7 +382,7 @@ DATA.gongfaInfo = (id, lv = 1) => {
 /* ---------- 法术 ----------
  * id 规则："来源id:sp:系id"，例如 "s1_0:sp:huo" */
 DATA.spellId = (sectId, elId) => `${sectId}:sp:${elId}`;
-DATA.isSpell = id => id.split(":")[1] === "sp";
+DATA.isSpell = id => { const i = id.indexOf(":"); return i >= 0 && id.startsWith("sp", i + 1) && (id.length === i + 3 || id[i + 3] === ":"); };   // = id.split(":")[1] === "sp"，不拆字符串
 DATA.spellInfo = (id, lv = 1, own) => {
   const p = id.split(":"), sect = DATA.gfSrcById[p[0]], el = DATA.elements.find(x => x.id === p[2]);
   if (p.length !== 3 || !sect || !el) return null;
@@ -410,11 +422,14 @@ DATA.spellFu = id => (typeof G !== "undefined" && G.s && G.s.spFuse && G.s.spFus
 //   own = { br: 修为 + 肉身攻击, gf: 功法攻击 }，不写 = 玩家自己的
 DATA.ownAtk = () => {
   if (typeof G === "undefined" || !G.s || !G.gongfaBonus) return { br: 0, gf: 0 };
+  if (G._cache && G._cache.own) return G._cache.own;   // 属性没变（同一份缓存）就直接用：每个法术、法宝显示都要算一次，dirty() 后缓存清掉自然重算（2026-12-05 性能）
   const br = DATA.plRealmStat(G.s.mortal ? -1 : G.s.L, "atk") + (G.s.mortal || !G.brRand ? 0 : G.brRand("xw", "atk")) + ((G.bodyBonus ? G.bodyBonus() : {}).atk || 0);
   // 上限只管 修为 + 肉身；其余全算（功法、装备、戒指、法宝、丹药、炼体池……）= 人物总攻击 − 修为肉身
   //   属性正在计算中（还没有缓存）时退回只算功法攻击，避免循环
   const st = G._cache ? G._cache.stats : !G._calcBusy && G.calc ? G.calc().stats : null;   // 缓存刚清掉时先补算，免得法术攻击在两种算法间来回跳
-  return { br, gf: st ? Math.max(0, st.atk - br) : G.gongfaBonus().atk };
+  const r = { br, gf: st ? Math.max(0, st.atk - br) : G.gongfaBonus().atk };
+  if (st && G._cache && G._cache.stats === st) G._cache.own = r;
+  return r;
 };
 DATA.capAtk = (cap, own) => { const o = own || DATA.ownAtk(); return Math.min(o.br, cap) + o.gf; };
 // 法术第 star 星对应境界（config/gongfa.js 的 REF）的人物属性：修为突破 + 肉身突破（不算功法），含 manaBr
@@ -422,6 +437,10 @@ DATA._spRef = {};
 DATA.spellRef = star => DATA._spRef[star] || (DATA._spRef[star] = (() => { const r = (_GF.REF || [])[star - 1] || [2 * star - 1, 10]; return DATA.mobStats([r[0], r[1], 0, [1, 0, 0], [2, 0, 0], [3, 0, 0], 1]); })());
 // 法术法力消耗的基数：该星级对应境界的修为突破法力
 DATA.spellManaBase = star => DATA.spellRef(star).manaBr;
+// 只要类别、来源、星级时用（不算数值、名字、价格）：普通功法走缓存，其他同 skillInfo(id, 1)
+DATA.skillLite = id => { const S = DATA.gfStatic(id);
+  if (!S) { if (DATA.isSpell(id)) { const p = id.split(":"), o = DATA.gfSrcById[p[0]]; return o && p.length === 3 && DATA.elById[p[2]] ? { kind: "sp", id, sect: o, src: DATA.srcType(o), star: o.star } : null; }   // 法术：现算 spellInfo 要算攻击，很慢；这里只要类别和星级
+    return DATA.skillInfo(id, 1); } return S.lite || (S.lite = { kind: "gf", id, sect: S.sect, src: DATA.srcType(S.sect), star: S.sect.star, type: S.type, el: S.el }); };
 DATA.skillInfo = (id, lv) => DATA.isSpell(id) ? DATA.spellInfo(id, lv) : DATA.isMifa(id) ? DATA.mifaInfo(id, lv) : DATA.gongfaInfo(id, lv);
 
 /* ---------- 宗门秘法 ----------
@@ -460,7 +479,7 @@ DATA.mifaFullPct = (kind, star) => {
   return (arr || [])[star - 1] || 0;
 };
 DATA.mifaFullTxt = (kind, pct) => kind === "hpBattle" ? `每步再回生命上限 ${U.num(pct)}%` : kind === "mpBattle" ? `每步再回法力上限 ${U.num(pct)}%` : `再 +${U.num(pct)}%`;
-DATA.isMifa = id => id.split(":")[1] === "mf";
+DATA.isMifa = id => { const i = id.indexOf(":"); return i >= 0 && id.startsWith("mf", i + 1) && (id.length === i + 3 || id[i + 3] === ":"); };   // = id.split(":")[1] === "mf"，不拆字符串（上万本功法每次都要判断）
 // 秘法灵石倍率（config/wudao.js STONE_KIND，没写 = 1）：首次学习、升层灵石都乘
 DATA.mifaStoneK = kind => { const k = ((CFG.wudao.STONE_KIND || {})[kind]); return k === undefined ? 1 : k; };
 // 秘法学习贡献倍率（config/wudao.js CONTRIB_KIND，没写 = 1）：只乘首次学习贡献

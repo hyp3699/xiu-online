@@ -25,14 +25,14 @@ G.module({
     lsCap() { const C = CFG.shenshi; return +C.BUY_MAX > 0 ? Math.max(C.INIT || 0, +C.BUY_MAX) : Infinity; },   // 灵识点上限；BUY_MAX 0 / 不写 = 不限
     // 这本功法 / 秘法占用多少神识（不占用 = 0）
     ssCost(id) {
-      const C = CFG.shenshi, g = DATA.skillInfo(id, 1); if (!g || !g.star) return 0;
+      const C = CFG.shenshi, g = DATA.skillLite(id); if (!g || !g.star) return 0;
       if ((this.s.oriFreeGf || []).includes(id)) return 0;   // 出身送的不占灵识点（古修洞府、坠崖奇遇）
       if (g.src === "yl") return 0;   // 游历功法不占灵识点；隐世宗门功法（ys）的功诀/心法/秘诀/炼体秘诀按 TYPES 占用
       if (g.sect && g.sect.src === "wdroom") return 0;   // 悟道室功法（战斗之道、修炼之道的秘诀/炼体秘诀）都不占灵识点
       const ok = g.kind === "mf" ? C.MIFA : g.kind === "gf" && (C.TYPES || []).includes(DATA.gfTypeKey(g.type.id));
       return ok ? ((C.STAR || [])[g.star - 1] || 0) : 0;
     },
-    ssForgettable(id) { const g = DATA.skillInfo(id, 1); return !!g && !(this.s.oriFreeGf || []).includes(id) && g.kind === "gf" && g.src !== "yl" && g.src !== "ys" && !(g.sect && g.sect.src === "wdroom") && (CFG.shenshi.TYPES || []).includes(DATA.gfTypeKey(g.type.id)); },
+    ssForgettable(id) { const g = DATA.skillLite(id); return !!g && !(this.s.oriFreeGf || []).includes(id) && g.kind === "gf" && g.src !== "yl" && g.src !== "ys" && !(g.sect && g.sect.src === "wdroom") && (CFG.shenshi.TYPES || []).includes(DATA.gfTypeKey(g.type.id)); },
     lsUsed() {
       const s = this.s; let n = 0;
       for (const id in s.gongfa) n += this.ssCost(id);
@@ -215,13 +215,15 @@ G.shenshiView = function () {
 
 /* 功法页 · 遗忘（gongfa.js 调用） */
 G.forgetView = function () {
-  const s = this.s, list = Object.keys(s.gongfa).filter(id => this.ssForgettable(id)).map(id => DATA.skillInfo(id, s.gongfa[id])).filter(Boolean);
+  // 先用轻量数据（类别、星级、层数）分类排序，只给画出来的那几行算完整信息（上万本功法时很慢）
+  const s = this.s, list = Object.keys(s.gongfa).filter(id => this.ssForgettable(id)).map(id => { const g = DATA.skillLite(id); return g ? { id, lv: s.gongfa[id], star: g.star, type: g.type } : null; }).filter(Boolean);
   const line = g => `<div class="line"><div>${DATA.skillIco(g)}《${g.name}》${g.star ? `<span class="tag">${g.star}星</span>` : ""}<span class="tag gf-lv">第${g.lv}层</span>
       <small>${g.label} +${this.gfValue(g, g.value)} · 占用灵识点 ${this.ssCost(g.id)}</small></div><button class="sm" onclick="G.forgetGongfa('${g.id}')">遗忘</button></div>`;
   // 和功法页一样按类别分卡片显示
   const cards = DATA.gongfaTypes.filter(t => !t.base).map(t => {
     const items = list.filter(g => (g.type.base || g.type.id) === t.id).sort((a, b) => b.star - a.star || b.lv - a.lv);
-    return items.length ? `<div class="card"><h3>${t.name}<small>${t.label}</small></h3>${items.map(line).join("")}</div>` : "";
+    const key = "fg_" + t.id, n = this.gfLim(key);   // 很多时只画前一部分，点「再显示」往下加（同功法页）
+    return items.length ? `<div class="card"><h3>${t.name}<small>${t.label}</small></h3>${items.slice(0, n).map(x => DATA.skillInfo(x.id, x.lv)).filter(Boolean).map(line).join("")}${this.gfMoreBtn(key, items.length - n)}</div>` : "";
   }).join("");
   return `<div class="card"><h3>遗忘<small>剩余灵识点 ${this.lsLeft()} / ${this.lsTotal()}</small></h3>
     <p class="desc">攻击、防御、修炼速度、肉身修炼速度类功法可以遗忘。遗忘后功法删除，层数和加的属性一起删除，占用的灵识点归还。</p>
