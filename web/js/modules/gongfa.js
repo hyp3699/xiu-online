@@ -301,8 +301,8 @@ G.module({
      * 排队里没有功法了才补，补 AUTO_Q 个：按条件先后，第一条没有可补的才看第二条；同一条里先补计划层最低的，再按星级高的。
      */
     gfAutoTypes() { const o = t => this.gfAutoOrd({ kind: "gf", type: t }); return [["all", "全部"], ...DATA.gongfaTypes.filter(t => !t.base).sort((a, b) => o(a) - o(b)).map(t => [t.id, t.name]), ["spell", "法术"], ["mifa", "秘法"]]; },
-    // 「全部」的补充顺序（用户定）：心法 攻诀 抗性（6 种） 生命 秘诀 法力 命中 闪避 速度，之后 炼体秘诀、法术、秘法
-    gfAutoOrd(g) { if (g.kind === "sp") return 20; if (g.kind === "mf") return 21; const st = g.type && g.type.stat, L = ["def", "atk", "res", "hp", "cultivate", "mana", "hit", "dodge", "speed", "body"], i = L.indexOf(st); return i < 0 ? 19 : i; },
+    // 「全部」的补充顺序（用户定）：心法 攻诀 抗性（6 种） 生命 秘诀 秘法 法术 法力 命中 闪避 速度，之后 炼体秘诀（秘法、法术放秘诀后 2026-12-05）
+    gfAutoOrd(g) { const L = ["def", "atk", "res", "hp", "cultivate", "mf", "sp", "mana", "hit", "dodge", "speed", "body"], i = L.indexOf(g.kind === "sp" || g.kind === "mf" ? g.kind : g.type && g.type.stat); return i < 0 ? 19 : i; },
     gfAutoCfg() { const s = this.s; if (!s.gfAuto || typeof s.gfAuto !== "object") s.gfAuto = { on: false, rules: [] }; if (!Array.isArray(s.gfAuto.rules)) s.gfAuto.rules = []; return s.gfAuto; },
     gfAutoMatch(g, r) {
       if (r.t === "spell") { if (g.kind !== "sp") return false; }
@@ -375,7 +375,7 @@ G.module({
         <span>低于<input type="number" min="0" max="${DATA.GONGFA_MAX}" value="${r.lv || ""}" placeholder="满" onchange="G.gfAutoSet(${i},'lv',this.value||0)${re}">层</span>
         <span>≥<input type="number" min="0" max="99" value="${r.star || ""}" placeholder="任" onchange="G.gfAutoSet(${i},'star',this.value||0)${re}">星</span>
         <span class="gfa-ops"><button class="sm" ${i ? "" : "disabled"} onclick="G.gfAutoMove(${i},0)${re}">↑</button><button class="sm" ${i < A.rules.length - 1 ? "" : "disabled"} onclick="G.gfAutoMove(${i},1)${re}">↓</button><button class="sm" onclick="G.gfAutoDel(${i})${re}">删</button></span></div>`).join("");
-      this.modal(`<h2>自动队列</h2><p class="desc">排队里没有功法时，按条件先后自动补 ${NQ} 个：第 1 条没有可补的，才用第 2 条，依此类推。自动补进去的还没开练时，新学会的功法按条件更靠前就换掉它（手动加的不换）。同一条里先补层数最低的（所有功法都修到下一层，才再往上升），同层的按 心法、功诀、真经（抗性）、真诀（生命）、秘诀、法诀（法力）、身法（命中）、遁术（闪避）、身法（速度）的顺序，再按星级高的。层数空着 = 补到满层，星级空着 = 不限。</p>
+      this.modal(`<h2>自动队列</h2><p class="desc">排队里没有功法时，按条件先后自动补 ${NQ} 个：第 1 条没有可补的，才用第 2 条，依此类推。自动补进去的还没开练时，新学会的功法按条件更靠前就换掉它（手动加的不换）。同一条里先补层数最低的（所有功法都修到下一层，才再往上升），同层的按 心法、功诀、真经（抗性）、真诀（生命）、秘诀、秘法、法术、法诀（法力）、身法（命中）、遁术（闪避）、身法（速度）的顺序，再按星级高的。层数空着 = 补到满层，星级空着 = 不限。</p>
         <div class="gfa-list">${rows || `<p class="desc">还没有条件。</p>`}</div>
         <div class="btns"><button class="${A.on ? "primary" : ""}" onclick="G.gfAutoOn()${re}">${A.on ? "已开启（点击关闭）" : "已关闭（点击开启）"}</button>
         <button ${A.rules.length >= M ? "disabled" : ""} onclick="G.openGfAutoPick()">添加条件 ${A.rules.length}/${M}</button><button onclick="G.closeModal()">关闭</button></div>`);
