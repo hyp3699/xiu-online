@@ -42,14 +42,14 @@ test("炼器材料：1~4 星凡界、5~8 仙界、9~12 神界", () => {
   const band = g => D.forgeEqMats(g).map(m => D.matName(m.kind, m.g));
   assert.ok(band(3).every(n => ["铁精", "寒铁", "赤铜精", "玄冥铁", "星辰砂", "虚空石"].includes(n)));
   assert.ok(band(4).includes("天外陨铁")); assert.ok(band(11).includes("混元神石"));
-  assert.equal(D.stoneMats(11).length, 3); assert.equal(D.ringMats(11).length, 3);
+  assert.equal(D.stoneMats(11).length, 0); assert.equal(D.ringMats(11).length, 3);   // 凡品 11、12 阶空间石已去掉配方：旧存档背包里的还能用，不能炼
 });
 
-test("十一星装备、十二星空间石能炼，配方列表正常", () => {
+test("十一星装备能炼，十二星空间石已无配方（凡品 11/12 阶 legacy），配方列表正常", () => {
   const { D, G, s } = setup();
   s.furnaceUse.qi = 11; s.furnaces.qi = [11]; s.forgeKnown.push("eq:weapon:10", "ss:11"); s.blueprints.qi.push(11);
   s.bag.push({ t: "eq", e: D.rollForged("weapon", 9) });
-  const L = G.forgeItems(); assert.ok(L.some(x => x.key === "eq:weapon:10") && L.some(x => x.key === "ss:11") && L.some(x => x.key === "f:qi:11"));
+  const L = G.forgeItems(); assert.ok(L.some(x => x.key === "eq:weapon:10") && !L.some(x => x.key === "ss:11") && L.some(x => x.key === "f:qi:11"));
   assert.ok(!L.map(x => x.info).join("").includes("undefined"));
   G.craftFurnace("eq", 10, "weapon"); assert.ok(s.forgeJob);
   G.now = () => T0 + 1e13; for (let k = 0; k < 3; k++) G.craftTick();

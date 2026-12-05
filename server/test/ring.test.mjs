@@ -86,25 +86,26 @@ test("炼制：专用戒指一星直接炼（30 个专用材料），二星要�
 });
 
 
-test("戒指耀石同法宝（10、20、40、70……）；强化三类共用灵石 5000 起每 500 级 +5000、火髓 +6、耀石 +3；精研灵石 8000 起每 500 次 +8000", () => {
+test("戒指耀石同法宝（10、20、40、70……）；强化三类共用灵石 30000 起每 100 级 +30000、火髓 +10、耀石 +3；精研 100 心得 5万灵石起每 100 次 +100 心得 +5万灵石", () => {
   const { G, D, s } = setup(6);
   for (const r of [0, 3]) assert.deepEqual([...Array(10).keys()].map(g => G.jobSm({ kind: "ring", g, r }).find(x => x.k === "ys").n), [10, 20, 40, 70, 110, 160, 220, 290, 370, 460]);
   for (const slot of ["weapon", "ring", "fabao"]) {
     const e = { slot, g: 2, el: "huo", attrs: [], enh: 0 };
-    let c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [5000, 10, 5]);
-    e.enh = 499; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [5000, 10, 5]);
-    e.enh = 500; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [10000, 16, 8]);
-    e.enh = 1200; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [15000, 22, 11]);
+    let c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [30000, 10, 3]);
+    e.enh = 99; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [30000, 10, 3]);
+    e.enh = 100; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [60000, 20, 6]);
+    e.enh = 500; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [180000, 60, 18]);
+    e.enh = 1200; c = G.enhCost(e); assert.deepEqual([c.stone, c.fire, c.jj], [390000, 130, 39]);
   }
   const e = { slot: "weapon", g: 0, attrs: [{ k: "atk", c: 0, p: 0, m: 1 }], enh: 0, name: "x" }; s.bag = [{ t: "eq", e }];
-  s.stone = 4999; G.addFire ? G.addFire(100) : 0; G.addSm("ys", 100, 0);
-  if (G.fireCount() >= 10) { G.doEnhance("b0"); assert.equal(s.stone, 4999); s.stone = 5000; G.craftRate = () => 1; G.doEnhance("b0"); assert.equal(s.stone, 0); assert.equal(e.enh, 1); }
-  assert.equal(D.jyCost(1, 0).stone, 8000); assert.equal(D.jyCost(15, 499).stone, 8000);
-  assert.equal(D.jyCost(1, 500).stone, 16000); assert.equal(D.jyCost(1, 1000).stone, 24000);
-  assert.equal(D.jyCost(1, 499).xd, 10); assert.equal(D.jyCost(1, 500).xd, 20); assert.equal(D.jyCost(1, 1000).xd, 30);
+  s.stone = 29999; G.addFire ? G.addFire(100) : 0; G.addSm("ys", 100, 0);
+  if (G.fireCount() >= 10) { G.doEnhance("b0"); assert.equal(s.stone, 29999); s.stone = 30000; G.craftRate = () => 1; G.doEnhance("b0"); assert.equal(s.stone, 0); assert.equal(e.enh, 1); }
+  assert.equal(D.jyCost(1, 0).stone, 50000); assert.equal(D.jyCost(15, 499).stone, 250000);
+  assert.equal(D.jyCost(1, 500).stone, 300000); assert.equal(D.jyCost(1, 1000).stone, 550000);
+  assert.equal(D.jyCost(1, 499).xd, 500); assert.equal(D.jyCost(1, 500).xd, 600); assert.equal(D.jyCost(1, 1000).xd, 1100);
 });
 
-test("强化加成不分星级：装备按部位、戒指按种类（+1 命中）；护盾法宝每级 +60 护盾，不能融合也不能被融合", () => {
+test("强化加成不分星级：装备按部位、戒指按种类（+1 命中）；护盾法宝每级 +60 护盾，攻击法宝每级 +24 伤害，不能融合也不能被融合", () => {
   const { G, D, s } = setup(6), J = o => JSON.parse(JSON.stringify(o));
   for (const g of [0, 9]) {
     assert.deepEqual(J(D.eqEnhStats({ slot: "boots", g, attrs: [], enh: 3 })), { atk: 15, mana: 24, speed: 3 });
@@ -114,7 +115,7 @@ test("强化加成不分星级：装备按部位、戒指按种类（+1 命中�
     assert.deepEqual(J(D.eqEnhStats({ slot: "ring", r: 2, g, attrs: [], enh: 1 })), { atk: 5, hp: 10, hit: 1 });
   }
   const sh = Object.keys(D.fabaoTypes).find(k => D.fabaoTypes[k].shield), dm = Object.keys(D.fabaoTypes).find(k => !D.fabaoTypes[k].shield);
-  for (const g of [0, 9]) { assert.equal(D.fbEnh({ slot: "fabao", ft: sh, g, enh: 2 }), 120); assert.equal(D.fbEnh({ slot: "fabao", ft: dm, g, enh: 2 }), 24); }
+  for (const g of [0, 9]) { assert.equal(D.fbEnh({ slot: "fabao", ft: sh, g, enh: 2 }), 120); assert.equal(D.fbEnh({ slot: "fabao", ft: dm, g, enh: 2 }), 48); }
 });
 
 test("心得灵石价格翻倍；炼丹师 / 炼器师 / 灵植夫升阶经验 = EXP × 1.18（共享总倍率已删）", () => {
@@ -129,10 +130,10 @@ test("心得灵石价格翻倍；炼丹师 / 炼器师 / 灵植夫升阶经验 =
 test("强化可选耀石：装备 / 戒指指定那种只扣那种，法宝仍同属性", () => {
   const { G, s } = setup(6);
   const e = { slot: "weapon", g: 0, attrs: [{ k: "atk", c: 0, p: 0, m: 1 }], enh: 0, name: "x" }; s.bag = [{ t: "eq", e }];
-  s.stone = 1e9; G.addFire(1000); G.addSm("ys", 100, 0); G.addSm("ys", 7, 3); G.craftRate = () => 1;
+  s.stone = 1e9; G.addFire(1000); G.addSm("ys", 100, 0); G.addSm("ys", 5, 3); G.craftRate = () => 1;
   G.doEnhance("b0", 3); assert.equal(G.smCount("ys", 3), 2); assert.equal(G.smCount("ys", 0), 100); assert.equal(e.enh, 1);
   G.doEnhance("b0", 3); assert.equal(e.enh, 1);            // 火耀石不够，不强化
-  G.doEnhance("b0", "x"); assert.equal(G.smCount("ys", 0), 95); assert.equal(e.enh, 2);   // 非法 = 自动
+  G.doEnhance("b0", "x"); assert.equal(G.smCount("ys", 0), 97); assert.equal(e.enh, 2);   // 非法 = 自动
   const f = { slot: "fabao", g: 0, el: "huo", attrs: [] }; assert.equal(G.enhCost(f, 0).sf, G.ysFor(f));
   let html = ""; G.modal = h => { html = h; }; G.openEnhance("b0"); G.setYs("enh", 3);
   assert.ok(html.includes("G.doEnhance('b0',3)"));

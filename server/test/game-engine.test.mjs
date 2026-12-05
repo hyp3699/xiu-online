@@ -118,7 +118,7 @@ test("shentong slots open by 神识 and passive capped at 2", () => {
   st.ssPow = 700; assert.equal(G.stEqList().length, 3);
 });
 
-test("sect cultivation room and gongfa room bill contribution every minute", () => {
+test("sect cultivation room and gongfa room bill contribution every 3 minutes", () => {
   const engine = new GameEngine(), D = engine.DATA, C = engine.CFG;
   const t0 = 1_800_000_300_000;
   let st = engine.createState("修炼室扣费测试", t0);
@@ -127,28 +127,28 @@ test("sect cultivation room and gongfa room bill contribution every minute", () 
   // 没有宗门进不去
   assert.equal(engine.act({ ...st, sect: null }, "enterRoom", [0], t0 + 1).state.room, -1);
   const rc = D.rooms[0].cost, gc = D.gfRooms[0].cost;
-  assert.equal(C.sect.ROOM_BILL_SEC, 60);
+  assert.equal(C.sect.ROOM_BILL_SEC, 180);
   // 进入立刻扣一次
   let r = engine.act(st, "enterRoom", [0], t0 + 2);
-  assert.equal(r.state.room, 0); assert.equal(r.state.contrib, 1000 - rc); assert.equal(r.state.roomAt, t0 + 2 + 60000);
-  assert.equal(engine.G.roomNextSec("room"), 60);
+  assert.equal(r.state.room, 0); assert.equal(r.state.contrib, 1000 - rc); assert.equal(r.state.roomAt, t0 + 2 + 180000);
+  assert.equal(engine.G.roomNextSec("room"), 180);
   r = engine.act(r.state, "enterGfRoom", [0], t0 + 3);
   assert.equal(r.state.gfRoom, 0); assert.equal(r.state.contrib, 1000 - rc - gc);
   // 59 秒内不再扣
   let a = engine.advance(r.state, t0 + 59_000);
   assert.equal(a.state.contrib, 1000 - rc - gc);
-  assert.equal(engine.G.roomNextSec("room"), 2);   // t0+2 进入 → t0+60002 再扣；t0+59000 时还剩 1.002 秒，向上取整为 2
-  // 满 1 分钟（下一个 10 秒结算）各扣一次
-  a = engine.advance(a.state, t0 + 70_000);
+  assert.equal(engine.G.roomNextSec("room"), 122);   // t0+2 进入 → t0+180002 再扣；t0+59000 时还剩 121.002 秒，向上取整为 122
+  // 满 3 分钟（下一个 10 秒结算）各扣一次
+  a = engine.advance(a.state, t0 + 190_000);
   assert.equal(a.state.contrib, 1000 - 2 * rc - 2 * gc);
-  // 修炼 / 功法修炼本身不扣贡献：开自动修炼跑 5 分钟，扣的正好是 5 次
+  // 修炼 / 功法修炼本身不扣贡献：开自动修炼跑 15 分钟，扣的正好是 5 次
   a.state.auto = true;
   const before = a.state.contrib;
-  a = engine.advance(a.state, t0 + 70_000 + 300_000);
+  a = engine.advance(a.state, t0 + 190_000 + 900_000);
   assert.equal(before - a.state.contrib, 5 * (rc + gc));
   // 离线补扣 + 贡献不够自动离开
   a.state.contrib = rc * 3 + gc * 3 + 1;
-  a = engine.advance(a.state, t0 + 70_000 + 300_000 + 600_000);
+  a = engine.advance(a.state, t0 + 190_000 + 900_000 + 900_000);
   assert.equal(a.state.room, -1); assert.equal(a.state.gfRoom, -1);
   assert.ok(a.state.contrib >= 0);
   // 离开后不扣；再次进入又立刻扣
@@ -171,7 +171,7 @@ test("sect cultivation room and gongfa room bill contribution every minute", () 
   const big = e1.advance(s1, t0 + 3_600_000).state;
   let small = s2; for (let t = t0 + 10_000; t <= t0 + 3_600_000; t += 10_000) small = e2.advance(small, t).state;
   assert.equal(big.contrib, small.contrib);
-  assert.equal(big.contrib, 10_000 - 60 * (D.rooms[1].cost + D.gfRooms[1].cost));   // 进入 1 次 + 之后 59 次（第 60 次在 t0+3600005，还没到）
+  assert.equal(big.contrib, 10_000 - 20 * (D.rooms[1].cost + D.gfRooms[1].cost));   // 进入 1 次 + 之后 19 次（第 20 次在 t0+3600005，还没到）
 });
 
 test("free cultivation room pauses paid room billing", () => {
@@ -202,16 +202,16 @@ test("room billing interleaves with sect affair rewards in time order", () => {
   const [e, x] = setup();
   assert.equal(x.contrib, 0);
   const AC = e.G.affairContrib(0), RC = D0.rooms[0].cost, GC = D0.gfRooms[0].cost;
-  // 5:00 事务奖励，5:02 扣费，在同一次 10 秒结算里：要先拿奖励再扣，不能被踢出去
-  let a = e.advance(x, t0 + 310_000).state;
+  // 5:00 事务奖励，7:02 扣费，在同一次 10 秒结算里：要先拿奖励再扣，不能被踢出去
+  let a = e.advance(x, t0 + 430_000).state;
   assert.equal(a.room, 0); assert.equal(a.gfRoom, 0);
   assert.equal(a.contrib, AC - RC - GC);
-  // 独立按时间顺序模拟 2 小时，和游戏结果逐分钟对照（一次补算 / 每 10 秒结算都要一致）
+  // 独立按时间顺序模拟 2 小时，和游戏结果逐点对照（一次补算 / 每 10 秒结算都要一致）
   const expect = until => {
-    let c = 0, rAt = t0 + 302_000, gAt = t0 + 302_000, inR = true, inG = true, nextA = t0 + 300_000;
+    let c = 0, rAt = t0 + 422_000, gAt = t0 + 422_000, inR = true, inG = true, nextA = t0 + 300_000;
     const evs = [];
     for (let t = nextA; t <= until; t += 300_000) evs.push([t, "a"]);
-    for (let t = rAt; t <= until; t += 60_000) evs.push([t, "r"]);
+    for (let t = rAt; t <= until; t += 180_000) evs.push([t, "r"]);
     evs.sort((p, q) => p[0] - q[0] || (p[1] === "a" ? -1 : 1));
     for (const [, k] of evs) {
       if (k === "a") c += AC;

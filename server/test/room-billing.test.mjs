@@ -56,13 +56,13 @@ test("贡献刚好够 / 差 1：刚好够的那次扣完才离开", () => {
 
 test("长时间离线（3 天）一次补算：扣到没贡献为止，和逐个结算一致", () => {
   const D = new GameEngine().DATA, R = D.rooms[0].cost, G = D.gfRooms[0].cost;
-  const run = step => { const h = base(3000); h.act("enterRoom", [0], T0); h.act("enterGfRoom", [0], T0);
+  const run = step => { const h = base(2000); h.act("enterRoom", [0], T0); h.act("enterGfRoom", [0], T0);
     if (step) stepTo(h, T0 + 10_000, T0 + 3 * 86_400_000); else h.adv(T0 + 3 * 86_400_000); return h.get(); };
   const a = run(false), b = run(true);
   assert.equal(a.contrib, b.contrib); assert.equal(a.room, b.room); assert.equal(a.gfRoom, b.gfRoom);
   assert.equal(a.room, -1); assert.equal(a.gfRoom, -1);
   assert.ok(a.contrib < Math.min(R, G) || a.contrib >= 0);
-  assert.equal(3000 - a.contrib, Math.floor(3000 / (R + G)) * (R + G) + (3000 % (R + G) >= R ? R : 0));
+  assert.equal(2000 - a.contrib, Math.floor(2000 / (R + G)) * (R + G) + (2000 % (R + G) >= R ? R : 0));
 });
 
 test("事务（普通任务）+ 修炼 + 功法 + 两个房间同时，离线 1 天一次补算和逐个结算一致", () => {
@@ -101,7 +101,7 @@ test("旧存档（在房间里但没有扣费时间）：不重复立刻扣，�
   h.adv(T0 + 10_000 + MIN); assert.equal(h.get().contrib, 1000 - R);
   const h2 = base(1000); h2.get().room = 0; delete h2.get().roomAt;
   h2.adv(T0 + 3 * 86_400_000);                         // 旧存档直接离线 3 天：也能正常补扣
-  assert.equal(h2.get().contrib, 1000 % R); assert.equal(h2.get().room, -1);   // 3 天要扣 1400 多次，1000 贡献扣完就离开
+  assert.equal(h2.get().contrib, 1000 % R); assert.equal(h2.get().room, -1);   // 3 天要扣 1440 次，1000 贡献扣完就离开
 });
 
 test("进入免费修炼室：付费修炼室自动离开，不再扣；练功房照常扣", () => {
