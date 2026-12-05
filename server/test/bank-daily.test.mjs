@@ -80,3 +80,14 @@ test("钱庄还款：当天这一期收利息，之后提前还只还本金免�
   G.bankDo("bor", 9e7, 3); s.stone = 0; const t2 = t + 2 * 86400000; e.setNow(t2); G.bankDaily(); s.stone = 1e12;
   st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 324000) + (30000000 + 216000) + (30000000 + 108000)); assert.equal(s.bank.ln.length, 0);
 });
+
+test("钱庄欠款：到期没还的利息从第二天起按天复利（离线也算），本金不再加", () => {
+  const e = new GameEngine(), G = e.G; e.context.DATA._admin = true;
+  const t = Date.UTC(2026, 11, 4, 4); const s = e.createState("x", t); e.bindState(s, t); G.r = () => 5; s.mortal = false; s.stone = 1e12;
+  G.bankDo("bor", 1e8, 5); s.stone = 0; const L = s.bank.ln[0];
+  e.setNow(t + 86400000); G.bankDaily(); assert.equal(L.k, 0); assert.ok(!(L.li > 0));   // 第 1 期刚到期：当天不加
+  e.setNow(t + 3 * 86400000); G.bankDaily();   // 离线 2 天：第 1 期利息 360000 两天复利 + 第 2 期利息 288000 一天
+  const r = 0.0036, ex = Math.ceil((360000 * r) * (1 + r) + 360000 * r + 288000 * r - 1e-6); assert.equal(L.li, ex);
+  s.stone = 1e12; const st = s.stone; G.bankDo("pay", 0, 3);
+  assert.equal(st - s.stone, ex + 20360000 + 20288000 + 20216000); assert.ok(!(L.li > 0)); assert.equal(L.k, 3);
+});

@@ -3312,7 +3312,13 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       for (const L of b.ln) if (L.fe === undefined) { L.fe = Math.ceil(L.p * F); L.fo = L.fe; L.foD = this.bjDayN(); const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; }
         if (!this.silent) this.log(`钱庄补收借款手续费 ${U.fmt(L.fe)} 灵石${L.fo > 0 ? `（还欠 ${U.fmt(L.fo)}）` : ""}。`, "sys"); this.dirty(); }
       return b; },
-    bankFeePay(L) { if (!(L.fo > 0)) return 0; const x = Math.min(L.fo, Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L.fo -= x; } return x; },   // 先还欠的手续费
+    bankFeePay(L) { let t = 0; for (const k of ["fo", "li"]) { if (!(L[k] > 0)) continue; const x = Math.min(L[k], Math.floor(this.s.stone || 0)); if (x > 0) { this.s.stone -= x; L[k] -= x; t += x; } } return t; },   // 先还欠的手续费，再还欠息产生的利息
+    bankEx(L) { return (L.fo > 0 ? L.fo : 0) + (L.li > 0 ? L.li : 0); },   // 欠手续费 + 欠息的利息
+    // 到期没还的利息，从第二天起每天按借款日利率复利计息（离线也算，2026-12-05 用户定；本金已按期计息，不再加）。to：算到哪天（北京日序号）
+    bankLiAccrue(L, to) { const r = +this.bankCfg().LOAN_RATE || 0, from = L.liD === undefined ? L.d0 : L.liD; let li = L.li || 0;
+      for (let x = from + 1; x <= to; x++) { li *= 1 + r; const dueBy = Math.min(L.n, x - 1 - L.d0);
+        for (let j = L.k; j < dueBy; j++) { const it = Math.max(0, (L.p - L.p / L.n * j) * r - (j === L.k ? L.pp || 0 : 0)); li += it * r; } }
+      L.li = Math.ceil(li - 1e-6); L.liD = to; if (!(L.li > 0)) delete L.li; },
     // 存款结息：按天复利（不足一天按比例）
     bankSettle() {
       const b = this.bankObj(), C = this.bankCfg(), now = this.now(), d = Math.max(0, (now - (b.at || now)) / 86400000);
@@ -3325,15 +3331,15 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
     bankNeed(L) { return Math.max(0, this.bankPer(L) - (L.pp || 0)); },   // 当期还差多少（pp：探索收益已抵扣的部分）
     // 欠款合计：欠的手续费 + 已到期没还的本息
     bankOwed() { const b = this.s.bank; if (!b || !Array.isArray(b.ln)) return 0; let t = 0;
-      for (const L of b.ln) { t += L.fo || 0; const d = this.bankDue(L); if (d > 0) { const c = Object.assign({}, L); for (let i = 0; i < d; i++) { t += this.bankNeed(c); c.k++; c.pp = 0; } } } return t; },
+      for (const L of b.ln) { t += this.bankEx(L); const d = this.bankDue(L); if (d > 0) { const c = Object.assign({}, L); for (let i = 0; i < d; i++) { t += this.bankNeed(c); c.k++; c.pp = 0; } } } return t; },
     // 用 v 灵石抵扣欠款（先手续费，再到期本息，不够一期的记进 pp），返回剩下的灵石
     bankApply(v) { const b = this.s.bank; if (!b || !Array.isArray(b.ln) || !(v > 0)) return v;
-      for (const L of b.ln) { if (L.fo > 0) { const x = Math.min(L.fo, v); L.fo -= x; v -= x; }
+      for (const L of b.ln) { for (const k of ["fo", "li"]) if (L[k] > 0) { const x = Math.min(L[k], v); L[k] -= x; v -= x; }
         while (v > 0 && this.bankDue(L) > 0) { const need = this.bankNeed(L); if (v >= need) { v -= need; L.k++; L.pp = 0; } else { L.pp = (L.pp || 0) + v; v = 0; } } }
-      b.ln = b.ln.filter(L => L.k < L.n || L.fo > 0); if (!this.bankLate()) delete b.blk; return v; },
+      b.ln = b.ln.filter(L => L.k < L.n || this.bankEx(L) > 0); if (!this.bankLate()) delete b.blk; return v; },
     bankBal(L) { return Math.max(0, L.p - L.p / L.n * L.k); },   // 剩余本金
     bankDue(L) { return Math.max(0, Math.min(L.n, this.bjDayN() - L.d0) - L.k); },   // 已到期没还的期数
-    bankLate() { const b = this.s.bank; return !!(b && Array.isArray(b.ln) && b.ln.some(L => this.bankDue(L) > 0 || L.fo > 0)); },
+    bankLate() { const b = this.s.bank; return !!(b && Array.isArray(b.ln) && b.ln.some(L => this.bankDue(L) > 0 || this.bankEx(L) > 0)); },
     bankLimit() { return this.s.mortal ? 0 : (this.r() + 1) * (+this.bankCfg().LOAN_PER_REALM || 0); },
     bankCanBorrow() { const b = this.bankObj(); return Math.max(0, Math.floor(this.bankLimit() - b.ln.reduce((t, L) => t + this.bankBal(L), 0))); },
     // 每天北京时间 0 点：自动扣到期本息（tick 里调用，离线跨天也补扣）
@@ -3342,9 +3348,9 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       const b = this.s.bank; if (!b || !Array.isArray(b.ln) || !b.ln.length) { if (b) b.day = this.bjDayN(); return; }
       const today = this.bjDayN(); if (b.day === today) return; b.day = today;
       let paid = 0, fail = false;
-      for (const L of b.ln) { if (L.fo > 0) L.fo = Math.ceil(L.fo * (1 + (+this.bankCfg().LOAN_RATE || 0)) ** Math.max(1, today - (L.foD || today - 1))); L.foD = today; paid += this.bankFeePay(L);   // 欠的手续费也按借款日利率计息
-         if (L.fo > 0) fail = true; let due = this.bankDue(L); while (due > 0 && (this.s.stone || 0) >= this.bankNeed(L)) { const a = this.bankNeed(L); this.s.stone -= a; L.k++; L.pp = 0; due--; paid += a; } if (due > 0) fail = true; }
-      b.ln = b.ln.filter(L => L.k < L.n || L.fo > 0);
+      for (const L of b.ln) { if (L.fo > 0) L.fo = Math.ceil(L.fo * (1 + (+this.bankCfg().LOAN_RATE || 0)) ** Math.max(1, today - (L.foD || today - 1))); L.foD = today; this.bankLiAccrue(L, today); paid += this.bankFeePay(L);   // 欠的手续费也按借款日利率计息
+         if (this.bankEx(L) > 0) fail = true; let due = this.bankDue(L); while (due > 0 && (this.s.stone || 0) >= this.bankNeed(L)) { const a = this.bankNeed(L); this.s.stone -= a; L.k++; L.pp = 0; due--; paid += a; } if (due > 0) fail = true; }
+      b.ln = b.ln.filter(L => L.k < L.n || this.bankEx(L) > 0);
       if (paid > 0 && !this.silent) this.log(`钱庄自动扣除本息 ${U.fmt(paid)} 灵石。`, "sys");
       if (fail) { b.blk = this.bjDay(); if (!this.silent) this.log("灵石不足，钱庄本息未扣成：之后探索、出窍的收益先抵扣欠款。", "bad"); }
       else delete b.blk;
@@ -3355,8 +3361,8 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       const s = this.s, b = this.bankSettle(), C = this.bankCfg(), lim = this.bankLimit(), canB = this.bankCanBorrow(), F = v => U.fmt(Math.floor(v)), inp = (id, ph, w, v) => `<input id="${id}" type="number" min="1" placeholder="${ph}" ${v ? `value="${v}"` : ""} style="width:${w}px;height:30px;padding:0 8px;font-size:13px;flex:none;box-sizing:border-box;margin:0">`, rt = h => `<div style="display:flex;gap:4px;align-items:center;flex:none;white-space:nowrap">${h}</div>`;
       const row = (k, t, max) => `<div class="line"><div>${t}<small>最多 ${F(max)}</small></div>${rt(`${inp("bk-" + k, "数量", 96)}<button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('${k}',+(document.getElementById('bk-${k}')||{}).value||0)" ${max >= 1 ? "" : "disabled"}>${t}</button><button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('${k}',${Math.floor(max)})" ${max >= 1 ? "" : "disabled"}>全部</button>`)}</div>`;
       const lns = b.ln.map((L, i) => { const due = this.bankDue(L);
-        return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankNeed(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}${L.fo > 0 ? ` · <span class="q5">欠手续费 ${F(L.fo)}</span>` : ""}</small></div>
-          <button class="sm" onclick="G.openBankPay(${i})" ${L.fo > 0 || L.k < L.n ? "" : "disabled"}>还款</button></div>`; }).join("");
+        return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankNeed(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}${L.fo > 0 ? ` · <span class="q5">欠手续费 ${F(L.fo)}</span>` : ""}${L.li > 0 ? ` · <span class="q5">欠息的利息 ${F(L.li)}</span>` : ""}</small></div>
+          <button class="sm" onclick="G.openBankPay(${i})" ${this.bankEx(L) > 0 || L.k < L.n ? "" : "disabled"}>还款</button></div>`; }).join("");
       this.modal(`<h2>钱庄</h2>
         <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num(Math.round((+C.DEP_RATE || 0) * 1e6) / 100)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
         ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}
@@ -3365,12 +3371,12 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     // 还 m 期要多少灵石（含欠的手续费）：已到期的和当天这一期按本息（借了马上算一天，马上还也收一天利息）；之后的提前还，只还本金、免利息（2026-12-04 用户定）
-    bankPayCost(L, m) { let t = L.fo > 0 ? L.fo : 0, pr = 0; const c = Object.assign({}, L), due = Math.min(L.n, this.bjDayN() - L.d0 + 1); m = Math.max(0, Math.min(m | 0, L.n - L.k));
+    bankPayCost(L, m) { let t = this.bankEx(L), pr = 0; const c = Object.assign({}, L), due = Math.min(L.n, this.bjDayN() - L.d0 + 1); m = Math.max(0, Math.min(m | 0, L.n - L.k));
       for (let i = 0; i < m; i++) { if (c.k < due) t += this.bankNeed(c); else pr += L.p / L.n - (c.pp || 0); c.k++; c.pp = 0; }
       return Math.ceil(t) + Math.ceil(pr - 1e-6); },
     // 还款弹窗（2026-12-04 用户定）：还一期 / 还任意期 / 还全部
     openBankPay(i) { if (!DATA._admin) return; const b = this.bankSettle(), L = b.ln[i | 0]; if (!L) return this.drawBank();
-      const s = this.s, F = v => U.fmt(Math.floor(v)), left = L.n - L.k, st = s.stone || 0, fee = L.fo > 0 ? `<br><span class="q5">欠手续费 ${F(L.fo)}，还款时先还</span>` : "";
+      const s = this.s, F = v => U.fmt(Math.floor(v)), left = L.n - L.k, st = s.stone || 0, fee = this.bankEx(L) > 0 ? `<br><span class="q5">${L.fo > 0 ? `欠手续费 ${F(L.fo)}` : ""}${L.fo > 0 && L.li > 0 ? "、" : ""}${L.li > 0 ? `欠息的利息 ${F(L.li)}` : ""}，还款时先还</span>` : "";
       const bs = "width:64px;height:30px;padding:0;margin:0;box-sizing:border-box;flex:none", c1 = this.bankPayCost(L, 1), cA = this.bankPayCost(L, left);
       this.modal(`<h2>还款</h2>
         <p class="desc">借款 ${F(L.p)} · ${L.n} 天<br>已还 ${L.k} / ${L.n} 期 · 剩余 ${left} 期 · 剩余本金 ${F(this.bankBal(L))}${fee}<br>灵石 ${F(st)}<br><small>当天这一期收利息，之后提前还的期数只还本金、免利息</small></p>
@@ -3387,8 +3393,8 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         const left = L.n - L.k, m = days == null ? Math.min(1, left) : Math.floor(+days || 0);
         if (left > 0 && !(m >= 1 && m <= left)) return this.log(`还款期数 1 ~ ${left} 期。`, "sys");
         const cost = this.bankPayCost(L, m); if (!(cost > 0)) return; if ((s.stone || 0) < cost) return this.log(`灵石不足，需要 ${U.fmt(cost)} 灵石。`, "sys");
-        const fee = L.fo > 0 ? L.fo : 0; s.stone -= cost; L.fo = 0; L.k += m; L.pp = 0;
-        this.log(`归还钱庄 ${U.fmt(cost)} 灵石${fee ? `（含手续费 ${U.fmt(fee)}）` : ""}${m ? `，还了 ${m} 期（${L.k} / ${L.n} 期）` : ""}。`, "good");
+        const fee = this.bankEx(L); s.stone -= cost; L.fo = 0; delete L.li; L.k += m; L.pp = 0;
+        this.log(`归还钱庄 ${U.fmt(cost)} 灵石${fee ? `（含欠的手续费、利息 ${U.fmt(fee)}）` : ""}${m ? `，还了 ${m} 期（${L.k} / ${L.n} 期）` : ""}。`, "good");
         if (L.k >= L.n) { b.ln.splice(n | 0, 1); this.log("这笔借款已还清。", "good"); }
         if (!this.bankLate()) delete b.blk; this.dirty(); this.after(); return this.drawBank(); }
       else {
