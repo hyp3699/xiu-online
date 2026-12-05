@@ -225,8 +225,8 @@ G.module({
         if (info.type.stat2) { b[info.type.stat2] += info.value2 * lgK(info.type.stat2); raw[info.type.stat2] = (raw[info.type.stat2] || 0) + info.value2; }
       }
       if (this.sjSwBonus) { const w = this.sjSwBonus(); for (const k in w.gf) if (k in b && k !== "res") b[k] += (raw[k] || 0) * w.gf[k] / 100; for (const e in w.gfRes) if (raw.res[e]) b.res[e] = (b.res[e] || 0) + raw.res[e] * w.gfRes[e] / 100; }   // 主神纹：功法原值 × %（与灵根 % 相加）
-      { const e = this.ssGfSum ? this.ssGfSum("gfEff") : 0;   // 神识功法《万法通明录》：功法效果 +%，按原值加（和灵根、主神纹 % 相加，不加修炼速度，2026-12-05 用户定）
-        if (e > 0) { for (const k of ["def", "atk", "hp", "mana", "speed", "hit", "dodge"]) if (raw[k]) b[k] += raw[k] * e / 100; for (const el in raw.res) b.res[el] = (b.res[el] || 0) + raw.res[el] * e / 100; } }
+      { const e = this.ssGfSum ? this.ssGfSum("gfEff") : 0;   // 神识功法《万法通明录》：功法效果 +%，按原值加（和灵根、主神纹 % 相加，全部功法属性含修炼速度都加，法术、秘法除外，2026-12-05 用户定）
+        if (e > 0) { for (const k of ["def", "atk", "hp", "mana", "speed", "hit", "dodge", "cultivate", "body"]) if (raw[k] && k in b) b[k] += raw[k] * e / 100; for (const el in raw.res) b.res[el] = (b.res[el] || 0) + raw.res[el] * e / 100; } }
       return b;
     },
     hasGongfa(id) { return !!this.s.gongfa[id]; },
