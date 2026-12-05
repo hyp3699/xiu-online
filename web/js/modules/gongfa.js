@@ -336,7 +336,7 @@ G.module({
           let best = null;
           for (const x of all) {
             if (x.plan >= x.mx || (r.lv > 0 && x.plan >= r.lv) || !this.gfAutoMatch(x.info, r)) continue;
-            if (!best || (r.t === "all" && x.ord !== best.ord ? x.ord < best.ord : x.plan !== best.plan ? x.plan < best.plan : (x.info.star || 0) !== (best.info.star || 0) ? (x.info.star || 0) > (best.info.star || 0) : x.id < best.id)) best = x;   // 全部：先按类型顺序；再层数低、星级高
+            if (!best || (x.plan !== best.plan ? x.plan < best.plan : r.t === "all" && x.ord !== best.ord ? x.ord < best.ord : (x.info.star || 0) !== (best.info.star || 0) ? (x.info.star || 0) > (best.info.star || 0) : x.id < best.id)) best = x;   // 先层数低（所有功法都到 n+1 层再升 n+2，2026-12-05 用户定）；全部再按类型顺序；再星级高
           }
           if (best) { pick = best; break; }
         }
@@ -375,7 +375,7 @@ G.module({
         <span>低于<input type="number" min="0" max="${DATA.GONGFA_MAX}" value="${r.lv || ""}" placeholder="满" onchange="G.gfAutoSet(${i},'lv',this.value||0)${re}">层</span>
         <span>≥<input type="number" min="0" max="99" value="${r.star || ""}" placeholder="任" onchange="G.gfAutoSet(${i},'star',this.value||0)${re}">星</span>
         <span class="gfa-ops"><button class="sm" ${i ? "" : "disabled"} onclick="G.gfAutoMove(${i},0)${re}">↑</button><button class="sm" ${i < A.rules.length - 1 ? "" : "disabled"} onclick="G.gfAutoMove(${i},1)${re}">↓</button><button class="sm" onclick="G.gfAutoDel(${i})${re}">删</button></span></div>`).join("");
-      this.modal(`<h2>自动队列</h2><p class="desc">排队里没有功法时，按条件先后自动补 ${NQ} 个：第 1 条没有可补的，才用第 2 条，依此类推。自动补进去的还没开练时，新学会的功法按条件更靠前就换掉它（手动加的不换）。同一条里先补层数最低的，再按星级高的；选「全部」按 心法、功诀、真经（抗性）、真诀（生命）、秘诀、法诀（法力）、身法（命中）、遁术（闪避）、身法（速度）的顺序补。层数空着 = 补到满层，星级空着 = 不限。</p>
+      this.modal(`<h2>自动队列</h2><p class="desc">排队里没有功法时，按条件先后自动补 ${NQ} 个：第 1 条没有可补的，才用第 2 条，依此类推。自动补进去的还没开练时，新学会的功法按条件更靠前就换掉它（手动加的不换）。同一条里先补层数最低的（所有功法都修到下一层，才再往上升），同层的按 心法、功诀、真经（抗性）、真诀（生命）、秘诀、法诀（法力）、身法（命中）、遁术（闪避）、身法（速度）的顺序，再按星级高的。层数空着 = 补到满层，星级空着 = 不限。</p>
         <div class="gfa-list">${rows || `<p class="desc">还没有条件。</p>`}</div>
         <div class="btns"><button class="${A.on ? "primary" : ""}" onclick="G.gfAutoOn()${re}">${A.on ? "已开启（点击关闭）" : "已关闭（点击开启）"}</button>
         <button ${A.rules.length >= M ? "disabled" : ""} onclick="G.openGfAutoPick()">添加条件 ${A.rules.length}/${M}</button><button onclick="G.closeModal()">关闭</button></div>`);
