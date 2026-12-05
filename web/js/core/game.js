@@ -35,9 +35,12 @@ const G = {
   dirty() { this._ver++; this._cache = null; },
   calc() {
     if (!this._cache) {
-      this._calcBusy = true;
-      try { this._cache = { stats: this.computeStats() }; } finally { this._calcBusy = false; }   // 先算属性（计算中 ownAtk 不回调，避免循环）
-      this._cache.speed = this.computeSpeed();         // 修炼速度依赖属性（神识）
+      this._calcMemo = {};   // 这一次重算里各处共用的中间结果（功法合计一次重算要用 2~3 次，只算一遍），算完就扔
+      try {
+        this._calcBusy = true;
+        try { this._cache = { stats: this.computeStats() }; } finally { this._calcBusy = false; }   // 先算属性（计算中 ownAtk 不回调，避免循环）
+        this._cache.speed = this.computeSpeed();         // 修炼速度依赖属性（神识）
+      } finally { this._calcMemo = null; }
     }
     return this._cache;
   },

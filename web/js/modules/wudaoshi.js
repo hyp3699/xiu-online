@@ -198,7 +198,8 @@ G.module({
     },
     // 炼神诀：已学各卷层数合计 × 每层（key = "pow" 神识强度 / "ls" 灵识点）
     lsjSum(key) { const C = DATA.lsjCfg(), per = key === "ls" ? (C.LS === undefined ? 1 : C.LS) : (C.POW === undefined ? 1 : C.POW); let n = 0;
-      for (const id in this.s.gongfa || {}) if (DATA.isLsj(id)) n += this.s.gongfa[id] || 0; return n * per; },
+      for (const id in this.s.gongfa || {}) if (id.charCodeAt(0) === 108 && DATA.isLsj(id)) n +=   // 先看首字母 l 再跑正则（上万本功法）
+        this.s.gongfa[id] || 0; return n * per; },
     // 神识强度存在 s.ssPow：按炼神诀层数补差（s.lsjPow 记已加过的），学会 / 升层 / 遗忘后调用
     lsjSync() { const s = this.s, want = this.lsjSum("pow"), had = s.lsjPow || 0; if (want !== had) { s.ssPow = Math.max(0, (s.ssPow || 0) + want - had); s.lsjPow = want; } },
     // 点悟道室人物：神魂之道、战斗之道累计效果

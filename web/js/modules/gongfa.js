@@ -212,9 +212,23 @@ G.module({
     },
     // 所有已学功法的加成合计（法术不算）
     gongfaBonus() {
+      const M = this._calcMemo; if (M) return M.gfb || (M.gfb = this.gongfaBonus0());   // 重算属性期间只算一遍（调用方只读）
+      return this.gongfaBonus0();
+    },
+    gongfaBonus0() {
       const b = { def: 0, atk: 0, hp: 0, cultivate: 0, speed: 0, hit: 0, dodge: 0, mana: 0, body: 0, res: {} };   // body：炼体秘诀加的肉身修炼速度 // res：真诀加的各系抗性
       const raw = { res: {} };   // 不含灵根的功法原值：主神纹 % 按原值加（灵根 % 与神纹 % 相加，不相乘，用户定）
+      const lgC = {};   // 灵根倍率按 属性:系 记住（上万本功法只有几十种组合）
+      const lgK0 = (st, e) => { const k = st + ":" + e; return k in lgC ? lgC[k] : (lgC[k] = this.lingenSpd(st, e)); };
       for (const id in this.s.gongfa) {
+        const S = DATA.gfStatic(id);
+        if (S) {   // 普通功法走缓存快路（和下面 gongfaInfo 的算法一样，只是不现拼名字、价格）
+          const t = S.type, m = DATA.lvMul(this.s.gongfa[id]), v0 = S.per * m, e = S.el && S.el.id;
+          if (t.stat === "res") { b.res[e] = (b.res[e] || 0) + v0 * (e ? lgK0("res", e) : 1); raw.res[e] = (raw.res[e] || 0) + v0; }
+          else { b[t.stat] += v0 * (e ? lgK0(t.stat, e) : 1); raw[t.stat] = (raw[t.stat] || 0) + v0; }
+          if (t.stat2) { const v2 = S.per2 * m; b[t.stat2] += v2 * (e ? lgK0(t.stat2, e) : 1); raw[t.stat2] = (raw[t.stat2] || 0) + v2; }
+          continue;
+        }
         if (DATA.isSpell(id)) continue;
         const info = DATA.gongfaInfo(id, this.s.gongfa[id]);
         if (!info || info.lsj) continue;   // 炼神诀不加战斗属性（神识、灵识点另算）
@@ -402,7 +416,13 @@ G.module({
         ${sec("功法", gf.concat(shared))}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
-    setGfFilter(t) { this.gfFilter = t; this.render(); const g = typeof document !== "undefined" && document.getElementById("gf-scroll"); if (g) g.scrollTop = 0; },   // 换分类时列表回到顶部
+    // 功法很多时列表只画前 GF_PAGE 部，点「再显示」往下加（上万本功法一次全画有几 MB，页面每秒重绘，手机会卡死；2026-12-05）
+    //   显示条数只记在界面（this._gfLim），换分类时回到默认
+    GF_PAGE: 100,
+    gfLim(key) { const L = this._gfLim || (this._gfLim = {}); return L[key] || this.GF_PAGE; },
+    gfMoreBtn(key, left) { return left > 0 ? `<button class="sm" style="display:block;width:100%;margin:6px 0" onclick="G.gfMore('${key}')">再显示 ${Math.min(this.GF_PAGE, left)} 部（还有 ${left} 部）</button>` : ""; },
+    gfMore(key) { const L = this._gfLim || (this._gfLim = {}); L[key] = this.gfLim(key) + this.GF_PAGE; this.render(); },
+    setGfFilter(t) { this._gfLim = {}; this.gfFilter = t; this.render(); const g = typeof document !== "undefined" && document.getElementById("gf-scroll"); if (g) g.scrollTop = 0; },   // 换分类时列表回到顶部
     // 排序 / 隐藏满级：「按等级」「按星级」只选一个（by），再点切换方向
     //   默认 等级 低层 → 高层（lvUp = true）、星级 高星 → 低星（starUp = false）
     //   三个设置存在浏览器本地（localStorage），刷新网页不变；按存档分开（用户定）
@@ -549,21 +569,27 @@ G.module({
       <button class="sm ${P.by === "star" ? "active" : ""}" onclick="G.setGfSort('star')">按星级 ${P.starUp ? "低→高" : "高→低"}</button>
       <button class="sm ${hide ? "active" : ""}" onclick="G.toggleGfHideMax()">${hide ? "显示满级" : "隐藏满级"}</button></div>`;
 
-    const full = ids.map(id => DATA.skillInfo(id, s.gongfa[id])).filter(Boolean), all = full.filter(g => !hide || g.lv < (g.max || DATA.GONGFA_MAX));
-    // 右上角数量统计全部已学的（隐藏满级的也算）
-    const mk = (key, title, sub, f) => ({ key, title, sub, items: all.filter(f), total: full.filter(f).length });
-    const groups = [...DATA.gongfaTypes.filter(t => !t.base).map(t => mk(t.id, t.name, t.catLabel || t.label, g => g.kind === "gf" && (g.type.base || g.type.id) === t.id)),
+    // 先用缓存的轻量数据（层数、星级、类别）筛选、排序，只给要画的那几行算完整信息（上万本功法每秒都全算一遍太慢）
+    const full = (filter === "spell" ? ids.filter(DATA.isSpell) : filter === "mifa" ? ids.filter(DATA.isMifa) : ids).map(id => { const S = DATA.gfStatic(id), lv = s.gongfa[id];   // 法术 / 秘法页不用看功法
+      if (S) return { id, lv, star: S.sect.star, kind: "gf", tk: S.type.base || S.type.id, max: DATA.GONGFA_MAX };
+      const g = DATA.skillInfo(id, lv); return g ? { id, lv: g.lv, star: g.star, kind: g.kind, tk: g.type ? g.type.base || g.type.id : "", max: g.max || DATA.GONGFA_MAX, g } : null; }).filter(Boolean);
+    const all = full.filter(g => !hide || g.lv < g.max);
+    const info = x => x.g || DATA.skillInfo(x.id, x.lv);
+    const lines = (key, items) => { const n = this.gfLim(key); return items.slice(0, n).map(x => this.skillLine(info(x))).join("") + this.gfMoreBtn(key, items.length - n); };
+    // 右上角数量统计全部已学的（隐藏满级的也算）；只给选中的那一类筛列表
+    const mk = (key, title, sub, f) => key !== filter ? { key } : { key, title, sub, items: all.filter(f), total: full.filter(f).length };
+    const groups = [...DATA.gongfaTypes.filter(t => !t.base).map(t => mk(t.id, t.name, t.catLabel || t.label, g => g.kind === "gf" && g.tk === t.id)),
                     mk("spell", "法术", "放入背包法术栏后战斗中施放", g => g.kind === "sp"),
                     mk("mifa", "秘法", "宗门秘法殿学习 · 修炼消耗灵气和灵石", g => g.kind === "mf")];
     // 按选中的（等级或星级）排，相同再按另一个
     const byLv = (a, b) => P.lvUp ? a.lv - b.lv : b.lv - a.lv, bySt = (a, b) => P.starUp ? a.star - b.star : b.star - a.star;
     const sortFn = P.by === "star" ? (a, b) => bySt(a, b) || byLv(a, b) : (a, b) => byLv(a, b) || bySt(a, b);   // 选中的为主，相同再按另一个
     // 「全部」：不分类型，一张卡片按排序显示
-    const body = filter === "all" ? (all.length ? `<div class="card"><h3>全部功法<small>${full.length} 部</small></h3>${all.sort(sortFn).map(g => this.skillLine(g)).join("")}</div>` : "") :
+    const body = filter === "all" ? (all.length ? `<div class="card"><h3>全部功法<small>${full.length} 部</small></h3>${lines("all", all.sort(sortFn))}</div>` : "") :
       groups.filter(gr => gr.key === filter).map(gr => {
       if (!gr.items.length) return `<div class="card"><p class="desc">${hide && gr.total ? `${gr.title}共 ${gr.total} 部，都已满级（已隐藏）` : `尚未学会任何${gr.title}`}。</p></div>`;
       gr.items.sort(sortFn);
-      return `<div class="card"><h3>${gr.title}<small>${gr.total} 部</small></h3>${gr.items.map(g => this.skillLine(g)).join("")}</div>`;
+      return `<div class="card"><h3>${gr.title}<small>${gr.total} 部</small></h3>${lines(gr.key, gr.items)}</div>`;
     }).join("");
     return tabs + tools + `<div class="gf-scroll" id="gf-scroll">${body || `<div class="card"><p class="desc">没有可显示的功法。</p></div>`}</div>`;
   },
