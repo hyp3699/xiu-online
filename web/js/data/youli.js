@@ -54,7 +54,7 @@
     return o ? D.map(k => DATA.gongfaId(o.id, DATA.ylTypeId(k))).filter(id => DATA.gongfaInfo(id, 1)) : []; };
 
   /* ---------- 灵矿（凡界大图正中，config/youli.js LK） ---------- */
-  DATA.LK = () => Object.assign({ MAX: 108, STONE_MIN: 1200, STONE_MAX: 130000, STONE_MAX_STEP: 6250, ORE_N: 3, ORE_PER: 115, BAND: [36, 72, 108], STEP_MIN: 60, BOSS_MUL: 1.3, SV_N: 3, SV_PCT: 1, SV_LAST: 10 }, C.LK || {});
+  DATA.LK = () => Object.assign({ MAX: 108, STONE_MIN: 1200, STONE_MAX: 130000, STONE_MAX_STEP: 6250, ORE_N: 3, ORE_PER: 81, BAND: [36, 72, 108], STEP_MIN: 60, BOSS_MUL: 1.3, SV_N: 3, SV_PCT: 1, SV_LAST: 10 }, C.LK || {});
   DATA.lkIdx = a => Math.max(0, ((DATA.worldMapIdx || {}).fan || []).indexOf(+a));   // 凡界第几张图（0 起）
   DATA.lkOut = (L, a) => { const K = DATA.LK(), M = Math.max(1, K.MAX), lo = +K.STONE_MIN || 0, hi = (+K.STONE_MAX || lo) + (+K.STONE_MAX_STEP || 0) * DATA.lkIdx(a);   // 地图 a 第 L 级每天产灵石
     L = Math.max(0, Math.min(M, Math.floor(+L || 0))); if (!L) return 0;
