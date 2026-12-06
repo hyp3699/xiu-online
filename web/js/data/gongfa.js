@@ -484,7 +484,7 @@ DATA.isMifa = id => { const i = id.indexOf(":"); return i >= 0 && id.startsWith(
 DATA.mifaStoneK = kind => { const k = ((CFG.wudao.STONE_KIND || {})[kind]); return k === undefined ? 1 : k; };
 // 秘法学习贡献倍率（config/wudao.js CONTRIB_KIND，没写 = 1）：只乘首次学习贡献
 DATA.mifaContribK = kind => { const k = ((CFG.wudao.CONTRIB_KIND || {})[kind]); return k === undefined ? 1 : k; };
-DATA.mifaLearnCost = (star, kind) => { const W = CFG.wudao, m = (W.STAR_COST || [])[star - 1] || 1; return { stone: Math.round(((W.LEARN_STONES || [])[star - 1] || 0) * DATA.mifaStoneK(kind)), contrib: Math.floor(W.LEARN_CONTRIB * m * DATA.mifaContribK(kind)) }; };
+DATA.mifaLearnCost = (star, kind) => { const W = CFG.wudao, m = (W.STAR_COST || [])[star - 1] || 1; return { stone: Math.round(((W.LEARN_STONES || [])[star - 1] || 0) * DATA.mifaStoneK(kind)), contrib: Math.floor(((W.CONTRIB_STAR || [])[star - 1] || W.LEARN_CONTRIB * m) * DATA.mifaContribK(kind)) }; };
 // 聚元 / 炼体秘法每层 = 同星级宗门秘诀 / 炼体秘诀每层（倍率按 1，不带每本随机浮动）× MIJUE_K（2026-12-04 用户定 1.8）
 DATA.mifaMijuePer = (star, kind) => { const S = (DATA.sects || []).find(x => x.star === star); if (!S) return 0;
   const o = Object.assign({}, S, { mult: 1 }); return kind === "bodySpeed" ? DATA.gfCalc(o, "tijue", "body") : DATA.gfCalc(o, "mijue", "cultivate"); };

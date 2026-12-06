@@ -85,7 +85,7 @@ CFG.gongfa.sect = {
 
   learn: 100,        // 学习贡献基础值
   LEARN_TYPE: { xinfa: 1, gongjue: 1, zhenjing: 1, mijue: 1, shenfa: 1, dunshu: 1, fajue: 1, zhenjue: 1, spell: 1, tijue: 1 },   // 学习贡献类别倍率
-  LEARN_STAR: [1, 2, 3.5, 5, 7, 10, 15, 20, 25, 30, 35, 40],   // 学习贡献星级倍率：1 星 1 ~ 12 星 40
+  LEARN_STAR: [1, 2.5, 6, 11, 31, 46, 66, 81, 112, 150, 150, 150],   // 学习贡献星级倍率（× learn 100）：1~10 星 = 100 250 600 1100 3100 4600 6600 8100 11200 15000（2026-12-06 用户定）
   EFFECT_LEARN: 1,   // 学习贡献总倍率
 };
 
