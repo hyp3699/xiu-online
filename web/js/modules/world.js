@@ -1278,6 +1278,7 @@ G.module({
       const mMana0 = m.mana || 0;   // 对手开场法力（没有 maxMana 的对手当法力上限用）
       const bmV = bmFb && this.bmFxVal ? this.bmFxVal() : {}, txP = bmV.txPct || 0; let txGo = false;   // 本命特效（bag.js bmFxVal）；通玄：使用本命法宝时几率不占用回合
       const fabaos = [...s.fabao.slice(0, this.slotCount()).filter(e => e && e.attrs).map(e => DATA.fabaoInfo(e)), ...(bmFb ? [bmFb] : [])];
+      { const yb = fabaos.reduce((b, f) => f.yin && (!b || f.yin.chance > b.yin.chance) ? f : b, null); fabaos.forEach(f => { if (f.yin && f !== yb) delete f.yin; }); }   // 印的专属眩晕唯一：装了多个印，只有几率最高的那件眩晕生效（其余照常攻击，2026-12-06 用户定）
       const stns = this.stBattleSp ? this.stBattleSp(st) : [];   // 出战神通（当法术放，排在法宝后面）
       // 玩家出手：法术、法宝按顺序轮流（法术在前），法力不足的跳过，都放不出就普通攻击；战斗设置（battleset.js 的 s.bset）可改
       const fbSlots = [...s.fabao.slice(0, this.slotCount()).map((e, i) => e && e.attrs ? i : -1).filter(i => i >= 0), ...(bmFb ? ["bm"] : [])];
@@ -1337,7 +1338,8 @@ G.module({
         if (d > 0) lgMe = fb.el && fb.el.id || fb.el;   // 灵果属性伤害：记下属性，me() 里境界压制之后最后加
         if (act.f !== 1) {
           if (fb.ding) { m.deb = { speed: fb.ding.speed, hit: fb.ding.hit, dodge: fb.ding.dodge, left: fb.ding.rounds }; act.x = 2; }
-          if (fb.yin && Math.random() * 100 < fb.yin.chance) { m.stun = Math.max(m.stun || 0, fb.yin.rounds); act.x = (act.x || 0) | 1; }
+          if (fb.yin) { const yc = fb.yin.chance + (myL - mL) * (BT.YIN_LAYER_PCT === undefined ? 1 : BT.YIN_LAYER_PCT), yr = Math.min(BT.YIN_MAX_R || 4, fb.yin.rounds + Math.floor(myL / DATA.LAYERS) - Math.floor(mL / DATA.LAYERS));   // 印眩晕：每比对手高 / 低 1 层几率 ±1%；每高 / 低一个大境界回合 ±1，最多 4 回合，减到 0 不眩晕（2026-12-06 用户定）
+            if (yr > 0 && Math.random() * 100 < yc) { m.stun = Math.max(m.stun || 0, yr); act.x = (act.x || 0) | 1; } }
           let bmSt = 0;   // 本命这一下禁锢几回合（破禁、噬元可叠加）；注意：本命特效是命中即生效，金蝉挡下/吸收化解只减免伤害，特效不免（与镇魂/饮血的排除逻辑不同，是设计意图，不要再改成排除）
           if (isBm && !mShield && bmV.pjStun > 0 && Math.random() * 100 < bmV.pjStun) bmSt += bmV.pjR || 1;   // 破禁②：对手没护盾时禁锢
           if (isBm && bmV.syOn) { const mx = m.maxMana || mMana0, need = mx * bmV.syDrain / 100;   // 噬元：减对手法力上限 DRAIN% 的法力；不足上限 LOW% 就有几率禁锢
