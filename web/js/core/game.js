@@ -473,7 +473,7 @@ const G = {
       this._pressing = on;
       if (!on && this._renderDeferred) { this._renderDeferred = false; setTimeout(() => this.render(), 0); }
     };
-    document.addEventListener("scroll", e => { const t = e.target; if (t && (t.id === "bag-grid" || t.id === "gf-scroll" || t.id === "fx-scroll")) { this._innerScrollAt = Date.now(); if (t.id === "gf-scroll" && this.gfScrollMore) this.gfScrollMore(t); } }, true);   // 功法列表滑到底部附近自动加载下一批
+    document.addEventListener("scroll", e => { const t = e.target; if (t && (t.id === "bag-grid" || t.id === "gf-scroll" || t.id === "fx-scroll")) { this._innerScrollAt = Date.now(); if ((t.id === "gf-scroll" || t.id === "fx-scroll") && this.gfScrollMore) this.gfScrollMore(t); } else if (t && t.id === "view" && this.gfScrollMore) this.gfScrollMore(t); }, true);   // 功法列表滑到底部附近自动加载下一批
     document.addEventListener("pointerdown", press(true), true);
     ["pointerup", "pointercancel"].forEach(t => document.addEventListener(t, press(false), true));
     // 输入框失去焦点后补一次重绘

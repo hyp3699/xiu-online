@@ -59,6 +59,14 @@ const U = {
   doneCard(list, title = "已学会") { const d = list.filter(x => x[0]); return d.length ? `<div class="card"><h3>${title}<small>${d.length} 项</small></h3>${U.doneLast(d)}</div>` : ""; },
   // 多张卡片的学习列表：cards = [{ head: 卡片标题 html, rows: [[已学会?, html], ...] }]
   //   每张卡片只放没学会的（全学会的卡片不显示），所有已学会的统一放到最后一张「已学会」卡片里（变灰）
+  // 同 doneCards，但没学会 + 已学会合计只画前 lim 行，返回 { html, left: 还剩几行没画 }（配合 G.gfMoreBtn 滑到底自动加载，2026-12-06）
+  doneCardsLim(cards, lim, title = "已学会") {
+    const done = []; let n = 0, left = 0;
+    const h = cards.map(c => { const todo = c.rows.filter(x => !x[0]); c.rows.forEach(x => { if (x[0]) done.push(x); }); if (!todo.length) return "";
+      const k = Math.max(0, Math.min(todo.length, lim - n)); n += k; left += todo.length - k; return k ? `<div class="card">${c.head}${todo.slice(0, k).map(x => x[1]).join("")}</div>` : ""; }).join("");
+    const k = Math.max(0, Math.min(done.length, lim - n)); left += done.length - k;
+    return { html: h + (k ? `<div class="card"><h3>${title}<small>${done.length} 项</small></h3>${U.doneLast(done.slice(0, k))}</div>` : ""), left };
+  },
   doneCards(cards, title = "已学会") {
     const done = [];
     const h = cards.map(c => { const todo = c.rows.filter(x => !x[0]); c.rows.forEach(x => { if (x[0]) done.push(x); });

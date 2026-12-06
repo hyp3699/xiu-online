@@ -271,7 +271,7 @@ G.module({
     },
 
     /* ---------- 功法殿 ---------- */
-    setLibEl(e) { const cur = this.libEl || "all"; this.libEl = cur === e ? "all" : e; this.render(); },   // 再点一次已选的 = 不选 = 全部属性（用户定）
+    setLibEl(e) { const cur = this.libEl || "all"; this.libEl = cur === e ? "all" : e; this.render(); const b = typeof document !== "undefined" && document.getElementById("fx-scroll"); if (b) b.scrollTop = 0; },   // 再点一次已选的 = 不选 = 全部属性（用户定）
     learnGongfa(id) {
       const g = DATA.skillInfo(id);
       if (!g || g.src !== "sect" || this.hasGongfa(id) || this.s.contrib < g.cost) return;
@@ -1025,14 +1025,19 @@ G.module({
       const el = this.libEl || "all";   // "all" = 一个都不选 = 金木水火土雷全部；默认不选（用户定）
       const btn = g => this.gfLearnBtn(g, `G.learnGongfa('${g.id}')`, s.contrib < g.cost);
       const sects = DATA.sects.filter(o => o.star <= x.star && (el === "all" || o.el === el)).sort((p, q) => q.star - p.star);
-      const cards = sects.map(o => ({ o, gs: DATA.gfTypesOf("sect", o.star).map(t => [DATA.gongfaInfo(DATA.gongfaId(o.id, t.id)), t]).concat([[DATA.spellInfo(DATA.spellId(o.id, o.el)), null]]) }));
+      const LC = this._libCards || (this._libCards = {}), lk = x.star + "|" + el;   // 列表只和门派星级、属性有关：缓存起来，不用每次重绘都查 5000 多本（2026-12-06）
+      const cards = LC[lk] || (LC[lk] = sects.map(o => ({ o, gs: DATA.gfTypesOf("sect", o.star).map(t => [DATA.gongfaInfo(DATA.gongfaId(o.id, t.id)), t]).concat([[DATA.spellInfo(DATA.spellId(o.id, o.el)), null]]) })));
       this.gfSideFix(cards.flatMap(c => c.gs.map(x => x[0])));
       const row = (g, t) => [this.hasGongfa(g.id), t ? `<div class="line"><div>${DATA.skillIco(g)}《${g.name}》<span class="tag">${g.star}星</span><span class="tag">${t.name}</span><small>每层${g.label} +${this.gfValue(g, g.perLv)}${g.label2 ? ` · ${g.label2} +${this.gfValue(g, g.perLv2)}` : ""} · ${U.fmt(g.cost)} 贡献 · 学习 ${U.dur(DATA.gfLearnMin(g.star) * 60)}</small></div>${btn(g)}</div>`
         : `<div class="line"><div>${DATA.skillIco(g)}《${g.name}》<span class="tag">${g.star}星</span><span class="tag">法术</span><small>${this.spellDmgTxt(g)} · 耗法力 ${U.fmt(g.mana)} · ${U.fmt(g.cost)} 贡献 · 学习 ${U.dur(DATA.gfLearnMin(g.star) * 60)}</small></div>${btn(g)}</div>`];
       h += `<div class="room-grid" style="grid-template-columns:repeat(${DATA.elements.length + 1},1fr)">${DATA.elements.map(e => [e.id, e.name]).map(([k, n]) =>
           `<button class="${el === k ? "active" : ""}" onclick="G.setLibEl('${k}')">${n}</button>`).join("")}${this.lqQBtn("gf")}</div>` +   // 学习队列放进「队列」按钮（用户定）
-        this.gfSideWrap(cards.flatMap(c => c.gs.map(x => x[0])), U.doneCards(cards.map(({ o, gs }) => ({ head: `<h3>${o.name}<span class="tag">${o.star}星</span><span class="tag">${DATA.elById[o.el].name}</span></h3>`,
-          rows: gs.filter(([g]) => this.gfSideOk(g)).map(([g, t]) => row(g, t)) }))) || `<div class="card"><p class="desc">${this.gfSide === "done" ? "还没有学会的功法" : "这一类都学会了"}。</p></div>`);
+        this.gfSideWrap(cards.flatMap(c => c.gs.map(x => x[0])), (() => {   // 只画前 gfLim 部（全部 1800 部约 1.6 MB，手机点进来卡；滑到底附近自动再加，同功法页，2026-12-06）
+          const key = `lib_${el}_${this.gfSide || ""}`, lim = this.gfLim(key), done = this.gfSide === "done"; let n = 0, tot = 0, out = "";
+          for (const { o, gs } of cards) { const rs = gs.filter(([g]) => this.gfSideOk(g)); if (!rs.length) continue; tot += rs.length; if (n >= lim) continue;
+            const take = rs.slice(0, lim - n); n += take.length;
+            out += `<div class="card"><h3>${o.name}<span class="tag">${o.star}星</span><span class="tag">${DATA.elById[o.el].name}</span></h3>${take.map(([g, t]) => { const h = row(g, t)[1]; return done ? h.replace(/^(\s*)<div class="line">/, '$1<div class="line ld">') : h; }).join("")}</div>`; }
+          return out + this.gfMoreBtn(key, tot - n); })() || `<div class="card"><p class="desc">${this.gfSide === "done" ? "还没有学会的功法" : "这一类都学会了"}。</p></div>`);
     } else if (tab === "affair") {
       const at = this.affairTab || "normal", fresh = s.affairDay === this.bjDay() && s.affairSect === s.sect;
       h += `<div class="room-grid three">${[["normal", "普通任务"], ["item", "物品任务"], ["fight", "特殊任务"]].map(([k, n]) => `<button class="${at === k ? "active" : ""}" onclick="G.setAffairTab('${k}')">${n}</button>`).join("")}</div>`;

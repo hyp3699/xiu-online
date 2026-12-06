@@ -13,6 +13,7 @@ G.module({
     // 全部已学秘法的效果合计 { 每种秘法（DATA.mifaKinds 的 id）: 值, pojunIgn, expSpeedPct, bodySpeedPct, hpBattlePct, mpBattlePct, zhenhunR, jinchanCut }
     mifaBonus() {
       const C = this._calcMemo; if (C) return C.mfb || (C.mfb = this.mifaBonus0());   // 重算属性期间只算一遍
+      const K = this._cache; if (K) return K.mfb || (K.mfb = this.mifaBonus0());   // 属性缓存还有效（存档没变）就沿用：炼丹列表一千个丹方每个都要查成功率，原来每次都把 1 万多本功法扫一遍（2026-12-06）
       return this.mifaBonus0();
     },
     mifaBonus0() {

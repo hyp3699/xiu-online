@@ -959,7 +959,8 @@ G.module({
  * 隐藏的丹方 / 配方只是界面显示偏好，存在本机 localStorage（xiu_hide_dan / xiu_hide_qi） */
 Object.assign(G, {
   hideList(k) { try { return JSON.parse(this.saveLsGet("xiu_hide_" + k) || "[]") || []; } catch { return []; } },   // 按存档分开（用户定）
-  isHidden(k, key) { return this.hideList(k).includes(key); },
+  isHidden(k, key) { const u = this.s && this.s.ui, raw = u && typeof u["xiu_hide_" + k] === "string" ? u["xiu_hide_" + k] : "", C = this._hideC || (this._hideC = {});   // 按原文缓存成 Set：列表一千个丹方每个都要查（2026-12-06）
+    let c = C[k]; if (!c || c.raw !== raw) { let L = []; try { L = JSON.parse(raw || "[]") || []; } catch {} c = C[k] = { raw, set: new Set(L) }; } return c.set.has(key); },
   toggleHide(k, key) {
     const L = this.hideList(k), i = L.indexOf(key); if (i >= 0) L.splice(i, 1); else L.push(key);
     this.saveLsSet("xiu_hide_" + k, JSON.stringify(L));
@@ -1098,7 +1099,7 @@ Object.assign(G, {
     const gEl = document.querySelector("#modal-box .cpk-grid"), top = gEl && this._cpShown === kind ? gEl.scrollTop : 0;
     // 格子一行：【四星】磐石戒（名字前面重复的星级 / 阶去掉）
     const short = x => String(x.name).replace(new RegExp("^(<span[^>]*>)?" + x.tag + "·?"), "$1") || x.name;
-    const tile = x => `<div class="cpk-tile${cur && x.key === cur.key ? " on" : ""}${x.max > 0 ? "" : " off"}" onclick="G.cpSel('${x.key}')">${x.tag ? `<span class="cpk-tag">【${x.tag}】</span>` : ""}<span class="cpk-nm">${short(x)}</span>${x.full ? `<span class="cpk-full">已满</span>` : ""}</div>`;
+    const tile = (x, sel = true) => `<div class="cpk-tile${sel && cur && x.key === cur.key ? " on" : ""}${x.max > 0 ? "" : " off"}" onclick="G.cpSel('${x.key}')">${x.tag ? `<span class="cpk-tag">【${x.tag}】</span>` : ""}<span class="cpk-nm">${short(x)}</span>${x.full ? `<span class="cpk-full">已满</span>` : ""}</div>`;
     const mat = (src, have, need, name) => `<div class="cpk-mat${have >= need ? "" : " lack"}">${src ? `<img src="${src}" alt="" loading="lazy">` : ""}<b>${name}</b><span>${U.fmt(have)}/${U.fmt(need)}</span></div>`;
     let foot = "";
     if (cur) {
@@ -1113,6 +1114,14 @@ Object.assign(G, {
           ${cur.per ? `<p class="cpk-time">消耗时间：${U.dur(cur.per * n / 1000)}</p>` : ""}${cur.note ? `<p class="desc cpk-note">${cur.note}</p>` : ""}
           <button class="primary cpk-go" onclick="G.cpGo()" ${max > 0 ? "" : "disabled"}>${cur.next || btn}</button></div></div>`;
     }
+    // 列表没变（只是点了别的格子 / 改数量）：只换选中格和下方信息，不重画上千个格子（2026-12-06）
+    const grid = L.length ? L.map(x => tile(x, false)).join("") : `<p class="desc">${empty}</p>`, md = typeof document !== "undefined" && document.getElementById("modal");
+    if (gEl && this._cpShown === kind && this._cpGrid === grid && md && !md.classList.contains("hidden")) {
+      const ft = document.querySelector("#modal-box .cpk-foot"), tmp = document.createElement("div"); tmp.innerHTML = foot;
+      if (ft && tmp.firstElementChild) ft.replaceWith(tmp.firstElementChild); else if (!ft && foot) gEl.insertAdjacentHTML("afterend", foot);
+      gEl.querySelectorAll(".cpk-tile.on").forEach(e => e.classList.remove("on")); const i = cur ? L.indexOf(cur) : -1; if (i >= 0 && gEl.children[i]) gEl.children[i].classList.add("on");
+      return; }
+    this._cpGrid = grid;
     this.modal(`<div class="cpk"><h2>${title}</h2>
       <div class="cpk-grid">${L.length ? L.map(tile).join("") : `<p class="desc">${empty}</p>`}</div>${foot}
       <div class="btns"><button onclick="G.closeModal()">关闭</button></div></div>`);
@@ -1142,9 +1151,10 @@ G.caveViews.alchemy = function () {
   if (mode === "hide") {
     // 隐藏的丹方自动排到最后（同组内仍按 凡丹→神丹、一阶→十阶）；服用已满的丹药，已服数用红色显示
     const L = this.danKnown().sort((a, b) => (this.isHidden("dan", a.key) ? 1 : 0) - (this.isHidden("dan", b.key) ? 1 : 0));
-    return h + `<div class="card"><h3>已学丹方<small>${L.length} 个 · 隐藏后「开始炼丹」里不显示</small></h3>` + (L.length ? L.map(x => { const hid = this.isHidden("dan", x.key), e = this.danEatTxt(x.t, x.g), full = DATA.danLimit(x.t, x.g) > 0 && this.danLeft(x.t, x.g) <= 0;
+    const lim = this.gfLim("danhide");   // 只画前 gfLim 个，滑到底附近自动再加（一千个丹方一次全画约 300KB，2026-12-06）
+    return h + `<div class="card"><h3>已学丹方<small>${L.length} 个 · 隐藏后「开始炼丹」里不显示</small></h3>` + (L.length ? L.slice(0, lim).map(x => { const hid = this.isHidden("dan", x.key), e = this.danEatTxt(x.t, x.g), full = DATA.danLimit(x.t, x.g) > 0 && this.danLeft(x.t, x.g) <= 0;
       return `<div class="line"><div>${DATA.danImg(DATA.danIcon(x.t), DATA.danCls(x.t, x.g), "li")}${DATA.danName(x.t, x.g)}<span class="tag">${DATA.recipeEffect(x.t, x.g)}</span><small>${full ? `<span class="c-red">${e}</span>` : (e || "不可服用")}</small></div>
-        <button class="sm ${hid ? "on" : ""}" onclick="G.toggleHide('dan','${x.key}')">${hid ? "已隐藏" : "隐藏"}</button></div>`; }).join("") : `<p class="desc">还没有学会丹方。</p>`) + `</div>`;
+        <button class="sm ${hid ? "on" : ""}" onclick="G.toggleHide('dan','${x.key}')">${hid ? "已隐藏" : "隐藏"}</button></div>`; }).join("") + this.gfMoreBtn("danhide", L.length - lim) : `<p class="desc">还没有学会丹方。</p>`) + `</div>`;
   }
   // 炼丹信息（正在炼 + 排队）都在「开始炼丹」这个框里，按钮在信息下面；没有信息时按钮在页面中部
   const now = API.now(); let acc = a ? Math.max(0, a.next - now) + Math.max(0, a.n - a.done - 1) * a.per : 0;
@@ -1248,5 +1258,5 @@ G.sectAlchemyView = function () {
     });
     if (rows.length) cards.push({ head: `<h3>${hall} · ${DATA.JIE[g]}丹方</h3>`, rows });
   }
-  return h + U.doneCards(cards) + `<p class="desc">仙丹、冥丹、魔丹的命中、速度、闪避、生命、法力丹方在 6~10 星宗门学习；其余仙丹、冥丹、魔丹、神丹丹方在四界各地图的功德司用功德兑换。</p>`;
+  return h + (r => r.html + this.gfMoreBtn("sectdan", r.left))(U.doneCardsLim(cards, this.gfLim("sectdan"))) + `<p class="desc">仙丹、冥丹、魔丹的命中、速度、闪避、生命、法力丹方在 6~10 星宗门学习；其余仙丹、冥丹、魔丹、神丹丹方在四界各地图的功德司用功德兑换。</p>`;
 };
