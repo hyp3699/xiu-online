@@ -1577,7 +1577,7 @@ G.module({
         // 灵果减伤（2026-11-30 用户定）：在保底、境界伤害之后直接减该系点数，最低 0；之后才是主动阵法、护盾
         if (zfEl && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = lgDr[zfEl && zfEl.id || zfEl] || 0; if (r) { b0 = d; d = Math.max(0, d - r); bdC("灵果减伤 −", b0, d); } }
         // 装备 / 戒指「减少伤害」（2026-11-30 用户定）：所有伤害（普攻也算）在保底、境界伤害之后直接减，最低 0
-        if (eqRd > 0 && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { b0 = d; d = Math.max(0, d - eqRd); bdC("装备减伤 −", b0, d); }
+        if (eqRd > 0 && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { b0 = d; d = Math.max(0, d - eqRd); bdC("减少伤害 −", b0, d); }
         if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); b0 = d; d = r > 0 ? Math.max(1, d - r) : d - r; bdC("主动阵法 −", b0, d); }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
         if (act.f !== 1 && !(act.x & 128) && !meSeal && cnt.mob.zh < pMob.zhT && ch(pMob.zh)) { meSeal = pMob.zhR; sealR.me = rounds; cnt.mob.zh++; act.x = (act.x || 0) | 64; }
         if (shield && act.f !== 1 && d > 0) {   // 人物护盾：伤害按盾防御算（代替本身防御），再减「受到伤害减少%」，剩下先扣护盾值

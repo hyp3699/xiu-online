@@ -88,7 +88,7 @@ G.module({
     },
 
     // 汇总装备加成
-    eqRedTotal() { let t = 0; for (const e of Object.values(this.s.equip || {})) t += DATA.eqRed(e); return t; },   // 穿戴的装备 + 戒指「减少伤害」合计
+    eqRedTotal() { let t = 0; for (const e of Object.values(this.s.equip || {})) t += DATA.eqRed(e); return t + (this.jmRed ? this.jmRed() : 0); },   // 加经脉外圈穴位层数的减少伤害（2026-12-06）   // 穿戴的装备 + 戒指「减少伤害」合计
     equipTotal() {
       const add = { atk: 0, hp: 0, def: 0, mana: 0, crit: 0, hit: 0, dodge: 0, speed: 0, res_jin: 0, res_mu: 0, res_shui: 0, res_huo: 0, res_tu: 0, res_lei: 0 };   // res_* = 装备附加六系抗性
       const all = [...Object.values(this.s.equip), ...this.s.fabao.slice(0, this.slotCount()), this.bmEq ? this.bmEq() : null]; // 装备 + 法宝 + 本命法宝

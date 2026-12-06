@@ -106,6 +106,8 @@ G.module({
     jmInGet(node, j) { const o = (this.s.jmi || {})[node * 2 + j]; if (!o || typeof o !== "object") return { n: 0, v: {} };
       o.n = Math.max(0, Math.floor(+o.n) || 0); if (!o.v || typeof o.v !== "object") o.v = {}; return o; },   // 坏数据也不出 NaN
     jmInCost(node, j) { const C = this.jmIn(), k = this.jmInGet(node, j).n + 1; return Math.round(k * (+C.COST_FIRST || 0) + k); },   // 冲到第 k 层：k × COST_FIRST + k
+    jmInLy(node, j) { return Math.round((this.jmInGet(node, j).n + 1) * (+this.jmIn().LY_PER || 0)); },   // 冲到第 k 层另要 k × LY_PER 灵液
+    jmRed() { return this.jmDone() * (+(CFG.jingmai || {}).RED_PER || 0); },   // 外圈穴位层数 × RED_PER = 减少伤害
     jmInOk(node) { const C = CFG.jingmai || {}, r = this.s.mortal ? -1 : this.r(), rq = this.jmReq(node); return r >= (+C.UNLOCK_REALM || 0) && (rq < 0 || r >= rq); },
     jmInOpen(node, j) {
       node = Math.floor(+node); j = Math.floor(+j);
@@ -114,11 +116,12 @@ G.module({
       if (!this.jmInOk(node)) { const rq = Math.max(this.jmReq(node), +(CFG.jingmai || {}).UNLOCK_REALM || 0); return this.log(`「${X.name}」需要${DATA.realmLabel(rq)}才能冲。`, "sys"); }
       const key = X.cost === "bodyExp" ? "bodyExp" : "exp", cn = key === "exp" ? "修为" : "气血", need = this.jmInCost(node, j);
       if ((+s[key] || 0) < need) return this.log(`${cn}不足，冲「${X.name}」需要 ${U.fmt(need)} ${cn}。`, "sys");
+      const ly = this.jmInLy(node, j); if (this.smCount("lingye") < ly) return this.log(`灵液不足，冲「${X.name}」需要 ${U.fmt(ly)} 灵液。`, "sys");
       const ST = C.STATS || []; if (!ST.length) return;
       const k = ST[Math.floor(Math.random() * ST.length)], P = C.PTS || [[1, 100]], tot = P.reduce((t, p) => t + (+p[1] || 0), 0) || 1;
       let u = Math.random() * tot, pt = +P[P.length - 1][0] || 1; for (const p of P) { u -= +p[1] || 0; if (u < 0) { pt = +p[0] || 1; break; } }
       const add = pt * (+(C.MULT || {})[k] || 1);
-      s[key] = (+s[key] || 0) - need;
+      s[key] = (+s[key] || 0) - need; if (ly) this.takeSm("lingye", ly);
       if (!s.jmi || typeof s.jmi !== "object" || Array.isArray(s.jmi)) s.jmi = {};
       const o = s.jmi[node * 2 + j] = this.jmInGet(node, j); o.n = (+o.n || 0) + 1; o.v = o.v || {}; o.v[k] = (+o.v[k] || 0) + add; this._jmFx = Date.now();
       this.log(`「${X.name}」冲至第 ${o.n} 层，${this.jmStatName(k)}增加 ${U.num(add)}。`, "good");
@@ -234,10 +237,10 @@ G.jmNodeView = function (node) {
       <circle cx="${px}" cy="${py}" r="${nx ? 13 : 11}" fill="${on || lv ? col : "#3a3028"}" fill-opacity="${on ? 1 : lv ? 0.4 + lv / ly * 0.5 : 1}" stroke="${on || nx ? "#fff" : "#a89070"}" stroke-width="${nx ? 2 : 1.2}"${on || nx || lv ? ` filter="url(#jmGlow)"` : ""}/>
       <text x="${px}" y="${py + 30}" class="jm-xn">${nm}</text><text x="${px}" y="${py + 46}" class="jm-xs">${lv}/${ly}</text></g>`); }
   const inOk = this.jmInOk(node), inn = this.jmInList().map((X, j) => { const px = j ? 288 : 112, py = 200, o = this.jmInGet(node, j), cn = X.cost === "bodyExp" ? "气血" : "修为",
-      ok = inOk && (+this.s[X.cost === "bodyExp" ? "bodyExp" : "exp"] || 0) >= this.jmInCost(node, j);   // 修为/气血够才闪（用户定）
+      ok = inOk && (+this.s[X.cost === "bodyExp" ? "bodyExp" : "exp"] || 0) >= this.jmInCost(node, j) && this.smCount("lingye") >= this.jmInLy(node, j);   // 修为/气血够才闪（用户定）
     return `<g class="jm-pt${ok ? " nx fl" : ""}" onclick="G.jmInOpen(${node},${j})"><circle cx="${px}" cy="${py}" r="24" fill="transparent"/>
       <circle cx="${px}" cy="${py}" r="12" fill="${o.n ? col : "#3a3028"}" fill-opacity="${o.n ? 0.9 : 1}" stroke="${ok ? "#fff" : "#a89070"}" stroke-width="${ok ? 2 : 1.2}"${o.n || ok ? ` filter="url(#jmGlow)"` : ""}/>
-      <text x="${px}" y="${py + 30}" class="jm-xn">${X.name}</text><text x="${px}" y="${py + 46}" class="jm-xs">${o.n} 层</text><text x="${px}" y="${py + 61}" class="jm-xs">消耗${cn} ${U.fmt(this.jmInCost(node, j))}</text></g>`; }).join("");
+      <text x="${px}" y="${py + 30}" class="jm-xn">${X.name}</text><text x="${px}" y="${py + 46}" class="jm-xs">${o.n} 层</text><text x="${px}" y="${py + 61}" class="jm-xs">消耗${cn} ${U.fmt(this.jmInCost(node, j))}</text>${this.jmInLy(node, j) ? `<text x="${px}" y="${py + 76}" class="jm-xs">灵液 ${U.fmt(this.jmInLy(node, j))}</text>` : ""}</g>`; }).join("");
   return `<div class="jm-card"><div class="jm-stage${this._jmFx && Date.now() - this._jmFx < 1000 ? " fx" : ""}">
     <div class="jm-ringbox"><svg viewBox="-10 20 420 420" preserveAspectRatio="xMidYMid meet" class="jm-svg jm-ring">${JM_DEFS}
       <g class="jm-pt" onclick="G.openJmJx(${node})"><circle cx="200" cy="215" r="52" fill="${col}" fill-opacity="0.12" filter="url(#jmGlow)"/><text x="200" y="204" class="jm-cn">${d.n.name}</text><text x="200" y="228" class="jm-xs">${d.m.name}</text><text x="200" y="246" class="jm-xs">精血 ${this.jmJxCnt(node)}/${DATA.jxSp.length * 4}</text></g>

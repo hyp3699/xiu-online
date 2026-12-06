@@ -44,12 +44,14 @@ CFG.jingmai = {
   DAN_STEP: 300,       // 冲脉丹：每冲多少层 多 1 颗
   LY_FIRST: 50,        // 灵液：第一次冲脉要多少
   LY_LAST: 18000,       // 灵液：最后一次冲脉要多少
+  RED_PER: 1,          // 外圈穴位每冲 1 层：减少伤害 +几点（36 光点 × 10 穴位 × 10 层 = 3600 层；和装备「减少伤害」一样，在境界伤害之后最后减，2026-12-06 用户定）
   // 光点页中间 2 个窍穴（不连外圈、没有层数上限、境界到了随时能冲）：
   //   cost 消耗什么（exp 修为 / bodyExp 气血）；冲到第 k 层消耗 k × COST_FIRST + k（第 1 层 108万+1，第 2 层 216万+2……按这个窍穴自己冲过的次数）
   //   每冲一次从 STATS 里随机一种属性，加 PTS 里的点数（[点数, 几率%]），再乘 MULT 里的倍数（没写 = 1 倍）
   INNER: {
     LIST: [{ name: "灵枢", cost: "exp" }, { name: "血元", cost: "bodyExp" }],
     COST_FIRST: 1080000,
+    LY_PER: 1,         // 另外消耗灵液：冲到第 k 层要 k × LY_PER 灵液（2026-12-06 用户定）
     STATS: ["res_jin", "res_mu", "res_shui", "res_huo", "res_tu", "res_lei", "atk", "def", "hp", "mana", "hit", "speed", "dodge"],
     PTS: [[5, 60], [8, 30], [12, 10]],
     MULT: { hp: 3, mana: 1.5 },
