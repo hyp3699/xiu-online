@@ -407,7 +407,7 @@ G.module({
     lkSlotsHtml(a, bk) {
       const N = DATA.lkSvN(), I = this.lkSvIdxs(a), L = this.s.servants || [], q = bk ? `,'${bk}'` : "";
       return [...Array(N).keys()].map(k => { const i = I[k], d = L[i];
-        return d ? `<div class="line"><div class="sv-li"><img src="${this.svImg(d)}" alt="">${this.svName(d)} · ${d.lv}级<small>产量 +${U.num(DATA.lkSvPct(d.lv))}%</small></div><button class="sm" onclick="G.lkDelSv(${a},${i}${q})">撤回</button></div>`
+        return d ? `<div class="line"><div class="sv-li">${this.svAv(d, i, bk || "lk:" + a)}${this.svName(d)} · ${d.lv}级<small>产量 +${U.num(DATA.lkSvPct(d.lv))}%</small></div><button class="sm" onclick="G.lkDelSv(${a},${i}${q})">撤回</button></div>`
           : `<div class="line"><div class="q5">空位 ${k + 1}</div><button class="sm primary" onclick="G.openLkSv(${a}${q})">派遣</button></div>`; }).join("");
     },
     // 选道童管理灵矿 a（同道童居差事的选人界面）
@@ -417,7 +417,7 @@ G.module({
       this.modal(`<h2>${DATA.maps[a].name}灵矿 · 驻守灵矿</h2>
         <div class="line"><div>已派 ${n} / ${N} 个道童${n ? `，产量 +${U.num(this.lkBonus(a))}%` : "，未派道童不产出"}</div></div>
         <h3 style="margin-top:8px">选择道童</h3>
-        ${n >= N ? `<p>这座灵矿已满 ${N} 个道童，先撤回一个再派。</p>` : cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li"><img src="${this.svImg(d)}" alt="">${this.svName(d)} · ${C.EL[d.el]} · ${d.lv}级<small>产量 +${U.num(DATA.lkSvPct(d.lv))}%</small>${d.job ? `<small>${C.JOB[d.job] ? C.JOB[d.job].name : ""}${d.job === "lk" && DATA.maps[d.lkA] ? "·" + DATA.maps[d.lkA].name : ""}中</small>` : ""}</div><button class="sm primary" onclick="G.lkSetSv(${a},${i},'${bk}')">派遣</button></div>`).join("") : `<p>没有可派遣的道童（洞府 · 道童居选拔）。</p>`}
+        ${n >= N ? `<p>这座灵矿已满 ${N} 个道童，先撤回一个再派。</p>` : cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "lkp:" + a + ":" + bk)}${this.svName(d)} · ${C.EL[d.el]} · ${d.lv}级<small>产量 +${U.num(DATA.lkSvPct(d.lv))}%</small>${d.job ? `<small>${C.JOB[d.job] ? C.JOB[d.job].name : ""}${d.job === "lk" && DATA.maps[d.lkA] ? "·" + DATA.maps[d.lkA].name : ""}中</small>` : ""}</div><button class="sm primary" onclick="G.lkSetSv(${a},${i},'${bk}')">派遣</button></div>`).join("") : `<p>没有可派遣的道童（洞府 · 道童居选拔）。</p>`}
         <div class="btns"><button onclick="${bk ? "G.openSvJob('lk')" : `G.openLk(${a})`}">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     openLk(a) {
