@@ -105,5 +105,5 @@ CFG.wudao = {
   // 修炼每升一层的灵石（每层一样），平均分到这一层的修炼时间里：1 星 ~ 10 星
   LAYER_STONE: [50000, 80000, 120000, 180000, 250000, 350000, 500000, 800000, 1200000, 1800000],   // 每层灵石（用户定，学习同价）
   STONE_KIND: { lianxing: 5, yutian: 5, pojun: 5, xuesha: 5, zhenhun: 5, jinchan: 5 },   // 单独某种秘法的灵石倍率（首次学习、升层都乘），例 { explore: 0.1 } = 神行减少 10 倍；没写 = 1；六种战斗秘法灵石 ×5
-  CONTRIB_KIND: { lianxing: 3, yutian: 3, pojun: 3, xuesha: 3, zhenhun: 3, jinchan: 3 },   // 单独某种秘法的学习贡献倍率（只乘首次学习贡献，不乘升层；没写 = 1；六种战斗秘法贡献 ×3）
+  CONTRIB_KIND: { lianxing: 1.5, yutian: 1.5, pojun: 1.5, xuesha: 1.5, zhenhun: 1.5, jinchan: 1.5 },   // 单独某种秘法的学习贡献倍率（只乘首次学习贡献，不乘升层；没写 = 1；六种战斗秘法贡献 ×1.5，2026-12-06 用户定）
 };
