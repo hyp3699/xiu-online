@@ -1642,14 +1642,15 @@ G.module({
         };
         // 命中 / 闪避累计（2026-12-02 用户定，同速度额外出手的算法，原命中率 / 闪避效果不变，怪物同样）：
         //   命中高的一方每回合累计「高命中 − 低命中 − 1」，累计 > 对方命中就扣「对方命中 + 1」，存一次必定暴击（下次命中的出手必暴，可叠加）
-        //   闪避高的一方每回合累计「高闪避 − 低闪避 − 1」，累计 > 对方闪避就扣「对方闪避 + 1」，立即恢复生命上限的 DODGE_HEAL_ME%（人物）/ DODGE_HEAL_MOB%（怪物）（可连续多次）
+        //   闪避高的一方每回合累计「高闪避 − 低闪避 − 1」，累计 > 对方闪避就扣「对方闪避 + 1」，立即恢复生命上限 DODGE_HEAL%、法力上限 DODGE_MANA%（人物、怪物相同，可连续多次）
         { const acc = (A, f, w, who) => { if (!(f > w)) return 0; A[who] += Math.max(0, f - w - 1); let n = 0; while (A[who] > w && n < 200) { A[who] -= w + 1; n++; } return n; };
           const hM = st.hit, hO = mE().hit, dM = st.dodge, dO = mE().dodge, a0 = act;
           if (BT.HIT_EXTRA !== 0) { const w = hM >= hO ? 0 : 1, n = w ? acc(hitAcc, hO, hM, 1) : acc(hitAcc, hM, hO, 0);
             critQ[w] += n; }   // 后台计算，不写战斗记录（用户定）
-          if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (w ? BT.DODGE_HEAL_MOB ?? 2.5 : BT.DODGE_HEAL_ME ?? 0.5) / 100;   // 人物 / 怪物回血 % 分开（2026-12-03 用户定）
-            if (n > 0) { let v; if (w) { v = Math.max(0, Math.min(m.hp - mhp, m.hp * P * n)); mhp += v; } else { v = Math.max(0, Math.min(st.hp - php, st.hp * P * n)); php += v; }
-              if (v >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 同一回合多次回血合成一条记录（满血不记）
+          if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (BT.DODGE_HEAL ?? 2) / 100, Q = (BT.DODGE_MANA ?? 2) / 100;   // 人物、怪物相同：每扣一次回生命上限 P、法力上限 Q（2026-12-07 用户定）
+            if (n > 0) { let v, u; if (w) { const mx = m.maxMana || mMana0; v = Math.max(0, Math.min(m.hp - mhp, m.hp * P * n)); mhp += v; u = Math.max(0, Math.min(mx - (m.mana || 0), mx * Q * n)); m.mana = (m.mana || 0) + u; }
+              else { v = Math.max(0, Math.min(st.hp - php, st.hp * P * n)); php += v; u = Math.max(0, Math.min(st.mana - s.mana, st.mana * Q * n)); s.mana += u; }
+              if (v >= 1 || u >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 同一回合多次回复合成一条记录（满血满法不记）
           act = a0; }
         // 速度额外出手（2026-12-02 用户定）：快的一方每回合累计「快 − 慢 − 1」（只用于算额外出手，不加到速度上；每场从 0 开始，怪物同样）
         //   先正常出手一次，累计 > 慢方速度就扣「慢方速度 + 1」再出手一次，一直扣到不大于慢方速度；例：300 对 100 → 第 1 回合累计 199，额外 1 次剩 98；第 2 回合 297，额外 2 次剩 95
