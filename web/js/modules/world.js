@@ -1045,9 +1045,9 @@ G.module({
     mapRev(wid) { return wid === "xian" || wid === "mo" || wid === "shen"; },   // 仙界、魔界、神界第一张图在最下面
     // 元婴出窍 / 自动探索 列表：所有能出窍 / 探索的地图（已历练通过的区域），可隐藏（存在本机）
     runHidden(k) { try { return JSON.parse(this.saveLsGet("xiu_runhide_" + k) || "[]") || []; } catch (e) { return []; } },   // 按存档分开（用户定）
-    hideRun(k, key) { const h = this.runHidden(k), i = h.indexOf(key); if (i >= 0) h.splice(i, 1); else h.push(key); this.saveLsSet("xiu_runhide_" + k, JSON.stringify(h)); this.openRunList(k); },
-    toggleRunHid(k) { this.runShowHid = !this.runShowHid; this.openRunList(k); },
-    openRunList(k) {
+    hideRun(k, key) { const h = this.runHidden(k), i = h.indexOf(key); if (i >= 0) h.splice(i, 1); else h.push(key); this.saveLsSet("xiu_runhide_" + k, JSON.stringify(h)); this.openRunList(k, 1); },
+    // mg = 1：「隐藏」管理页（2026-12-07 用户定）：未隐藏的在上面、已隐藏的在下面，每行「隐藏 / 显示」；列表页本身不再有隐藏按钮、只列未隐藏的
+    openRunList(k, mg) {
       const s = this.s, cq = k === "cq", hid = this.runHidden(k), rows = [];
       DATA.worlds.forEach(w => { if (!this.worldOpen(w.id)) return;
         (DATA.worldMapIdx[w.id] || []).slice().sort((a, b) => DATA.mapReq(a) - DATA.mapReq(b) || a - b).forEach(a => {
@@ -1057,11 +1057,17 @@ G.module({
             const run = cq ? s.cq && s.cq.map === a && (s.cq.reg || 0) === r : s.explore && !s.explore.once && s.explore.mj === undefined && s.explore.map === a && (s.explore.reg || 0) === r;
             rows.push({ key: a + "_" + r, name: `${w.name} · ${m.name} · ${d}域`, run, act: cq ? (run ? `G.stopChuqiao(${a},${r})` : `G.openChuqiao(${a},${r})`) : run ? `G.toggleExplore(${a},${r})` : `G.exploreFromList(${a},${r})` }); });
         }); });
-      const show = rows.filter(x => this.runShowHid || !hid.includes(x.key)), nh = rows.filter(x => hid.includes(x.key)).length, dis = cq && !s.cqLearn;
+      const nh = rows.filter(x => hid.includes(x.key)).length, dis = cq && !s.cqLearn;
+      if (mg) { const L = rows.filter(x => !hid.includes(x.key)).concat(rows.filter(x => hid.includes(x.key)));
+        return this.modal(`<h2>${cq ? "元婴出窍" : "自动探索"} · 隐藏</h2>
+        <div class="row small"><span>共 ${rows.length} 处 · 已隐藏 ${nh} 处</span></div>
+        <div class="runlist">${L.map(x => { const h = hid.includes(x.key); return `<div class="line${h ? " dimrow" : ""}"><div>${x.name}</div><div><button class="sm pill${h ? " on" : ""}" onclick="G.hideRun('${k}','${x.key}')">${h ? "显示" : "隐藏"}</button></div></div>`; }).join("") || `<p class="desc" style="text-align:center">还没有可以${cq ? "出窍" : "探索"}的地图。</p>`}</div>
+        <div class="btns"><button onclick="G.openRunList('${k}')">返回</button><button onclick="G.closeModal()">关闭</button></div>`); }
+      const show = rows.filter(x => !hid.includes(x.key));
       this.modal(`<h2>${cq ? "元婴出窍" : "自动探索"}</h2>
         ${dis ? `<p class="desc" style="text-align:center">尚未学会元婴出窍。</p>` : ""}
-        <div class="row small" style="align-items:center"><span>${cq ? `今日已出窍 ${U.fmt(this.cqMaxRuns() - this.cqLeftToday())} / ${U.fmt(this.cqMaxRuns())} 次` : `可探索 ${rows.length} 处${nh ? ` · 已隐藏 ${nh} 处` : ""}`}</span>${nh ? `<button class="sm pill" onclick="G.toggleRunHid('${k}')">${this.runShowHid ? "收起已隐藏" : "显示已隐藏"}</button>` : ""}</div>
-        <div class="runlist">${show.map(x => `<div class="line${hid.includes(x.key) ? " dimrow" : ""}"><div>${x.name}</div><div><button class="sm pill${x.run ? " on" : ""}" onclick="${x.act}" ${dis && !x.run ? "disabled" : ""}>${x.run ? "停止" : cq ? "出窍" : "探索"}</button><button class="sm pill" onclick="G.hideRun('${k}','${x.key}')">${hid.includes(x.key) ? "显示" : "隐藏"}</button></div></div>`).join("") || `<p class="desc" style="text-align:center">${rows.length ? "都隐藏了。" : "还没有可以" + (cq ? "出窍" : "探索") + "的地图（先历练通过区域）。"}</p>`}</div>
+        <div class="row small" style="align-items:center"><span>${cq ? `今日已出窍 ${U.fmt(this.cqMaxRuns() - this.cqLeftToday())} / ${U.fmt(this.cqMaxRuns())} 次` : `可探索 ${rows.length} 处${nh ? ` · 已隐藏 ${nh} 处` : ""}`}</span>${rows.length ? `<button class="sm pill" onclick="G.openRunList('${k}',1)">隐藏</button>` : ""}</div>
+        <div class="runlist">${show.map(x => `<div class="line"><div>${x.name}</div><div><button class="sm pill${x.run ? " on" : ""}" onclick="${x.act}" ${dis && !x.run ? "disabled" : ""}>${x.run ? "停止" : cq ? "出窍" : "探索"}</button></div></div>`).join("") || `<p class="desc" style="text-align:center">${rows.length ? "都隐藏了。" : "还没有可以" + (cq ? "出窍" : "探索") + "的地图（先历练通过区域）。"}</p>`}</div>
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     setMapPage(v) { this.mapPage = !!v; this.hallSel = null; this.render(); if (!v) this.wsBack(); },
