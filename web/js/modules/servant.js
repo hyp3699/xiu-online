@@ -159,7 +159,10 @@ G.module({
         ${max ? "" : `<p class="desc">${DATA.li(DATA.smIcon("ly", lyf))}${DATA.smName("ly", lyf)}：有 ${U.fmt(this.smCount("ly", lyf))} 个${lyOk ? "" : `，<span class="q5">不足</span>`}</p>`}`);
     },
     // 差事：点开后选道童，每种五行一个位置
-    openSvJob(job) {
+    // 「选择道童」标题 + 右边「列出所有 / 只列空闲」切换（2026-12-07 用户定：默认只列空闲道童）
+    svPickHead(js) { return `<h3 style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">选择道童<button class="sm" onclick="${js}">${this._svAll ? "只列空闲" : "列出所有"}</button></h3>`; },
+    openSvJob(job, all) {
+      if (all !== undefined) this._svAll = all ? 1 : 0;
       const C = CFG.servant, J = C.JOB[job], L = this.s.servants;
       if (job === "lk") {   // 灵矿管理：凡界每座灵矿一个位置，五行不限（选人走 world.js openLkSv）
         const N = DATA.lkSvN(), rows = ((DATA.worldMapIdx || {}).fan || []).map(a => { const n = this.lkSvIdxs(a).length;
@@ -172,10 +175,10 @@ G.module({
         : J.els.map(el => [el, L.findIndex(d => d.job === job && d.el === el)]);
       const slots = slotEl.map(([el, i]) => {
         return `<div class="line"><div class="sv-li">${C.EL[el]}：${i >= 0 ? `${this.svAv(L[i], i, job)}${this.svName(L[i])} ${L[i].lv}级` : "空"}</div>${i >= 0 ? `<button class="sm" onclick="G.svSetJob(${i},null,'${job}')">撤回</button>` : ""}</div>`; }).join("");
-      const cand = L.map((d, i) => [d, i]).filter(([d]) => J.els.includes(d.el) && d.job !== job);
+      const cand = L.map((d, i) => [d, i]).filter(([d]) => J.els.includes(d.el) && d.job !== job && (this._svAll || !d.job));
       this.modal(`<h2>${J.name}<small> ${this.svJobTotal(job)}</small></h2>${slots}
-        <h3 style="margin-top:8px">选择道童</h3>
-        ${cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, job)}${this.svName(d)} · ${C.EL[d.el]} · ${d.lv}级${d.job ? `<small>${C.JOB[d.job].name}中</small>` : ""}</div><button class="sm primary" onclick="G.svSetJob(${i},'${job}','${job}')">派遣</button></div>`).join("") : `<p>没有可派遣的${J.els.map(e => C.EL[e]).join("、")}属性道童。</p>`}
+        ${this.svPickHead(`G.openSvJob('${job}',${this._svAll ? 0 : 1})`)}
+        ${cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, job)}${this.svName(d)} · ${C.EL[d.el]} · ${d.lv}级${d.job ? `<small>${C.JOB[d.job].name}中</small>` : ""}</div><button class="sm primary" onclick="G.svSetJob(${i},'${job}','${job}')">派遣</button></div>`).join("") : `<p>没有${this._svAll ? "可派遣" : "空闲"}的${J.els.map(e => C.EL[e]).join("、")}属性道童。</p>`}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svSetJob(i, job, back) {
@@ -198,7 +201,7 @@ G.caveViews.servant = function () {
   const pickBtn = !p ? `<button class="primary" onclick="G.openSvPickN()" ${s.stone < C.PICK_COST || this.svFull() ? "disabled" : ""}>选拔道童<small>${this.svFull() ? "道童已满" : U.fmt(C.PICK_COST) + " 灵石 · 天品 " + U.num(this.svPickW()[0]) + "%"}</small></button>`
     : p.end ? `<button disabled>选拔道童${p.n > 1 ? ` ×${p.n}` : ""}<small>${U.cd(Math.max(0, (p.end - this.now()) / 1000))}</small></button>`
     : `<button class="primary" onclick="G.openSvPick()">选拔道童<small>已选出 ${this.svPickList(p).length} 个</small></button>`;
-  const jobs = Object.keys(C.JOB).map(k => `<button onclick="G.openSvJob('${k}')">${C.JOB[k].name}</button>`).join("");
+  const jobs = Object.keys(C.JOB).map(k => `<button onclick="G.openSvJob('${k}',0)">${C.JOB[k].name}</button>`).join("");
   return `<div class="card"><h3>${DATA.caveName("servant")}<small>道童 ${n}${+C.MAX > 0 ? ` / ${C.MAX}` : ""}</small></h3>
     ${rows}
     <div class="room-grid sv-pickrow">${pickBtn}</div></div><div class="room-grid sv-jobs">${jobs}</div>`;   // 选拔道童放在道童列表下面（用户定）
