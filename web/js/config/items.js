@@ -65,6 +65,7 @@ CFG.price = {
   //   凡品（或不分品）= 表里的价；名字带「仙品」×2、「神品」×3；名字带「N阶」再 + N×2；最后封顶 FALLBACK_MAX
   FALLBACK_SELL: { ylb: 10, gfb: 30, book: 10, dfb: 30, zfbp: 30, rbp: 20, bp: 20, ql: 30, ysd: 30, stp: 20, cxp: 20, xd: 20, sm: 10, lg: 10, seed: 5, eq: 10, def: 10 },
   FALLBACK_MAX: 100,
+  BP_SELL: 10,            // 所有图纸（炼丹炉 / 炼器炉 / 仙炉 / 神炉、戒指、阵法图纸）出售价，统一（用户定 2026-12-07）
   PILL_SELL: 0.3,         // 修炼丹出售价 = 该品质基准价 × 此值（向下取整）
 };
 

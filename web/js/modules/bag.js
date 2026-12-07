@@ -354,6 +354,7 @@ G.module({
       if (it.t === "seed") return DATA.seedSell(it.g);   // 种子 = 药材出售价 × config/garden.js SEED_SELL_MUL
       if (it.t === "lg") return DATA.LG().SELL ?? 100;   // 灵果（config/garden.js LINGGUO.SELL）
       if (it.t === "eq" && !it.e.attrs) return 0;
+      if (it.t === "bp" || it.t === "rbp" || it.t === "zfbp") return CFG.price.BP_SELL ?? 10;   // 所有图纸（炉子、戒指、阵法）统一出售价（用户定 2026-12-07）
       const cv = this.craftValue(it);
       if (cv >= 0) return Math.floor(cv * (CFG.price.CRAFT_SELL || 0.72));
       if (it.t === "pill") return Math.floor(DATA.pillPrice(it.type, it.g) * CFG.price.PILL_SELL);
