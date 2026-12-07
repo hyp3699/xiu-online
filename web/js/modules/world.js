@@ -3340,6 +3340,11 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         while (v > 0 && this.bankDue(L) > 0) { const need = this.bankNeed(L); if (v >= need) { v -= need; L.k++; L.pp = 0; } else { L.pp = (L.pp || 0) + v; v = 0; } } }
       b.ln = b.ln.filter(L => L.k < L.n || this.bankEx(L) > 0); if (!this.bankLate()) delete b.blk; return v; },
     bankBal(L) { return Math.max(0, L.p - L.p / L.n * L.k); },   // 剩余本金
+    // 下期还款（2026-12-07 用户定）：下个北京 0 点要扣的合计，多笔借款一起算 = 到那时到期没还的各期 本金 + 利息（已抵扣的 pp 先从利息里减，不够再减本金）+ 欠的手续费 / 欠息的利息
+    bankNext() { const b = this.s.bank, to = this.bjDayN() + 1; let pr = 0, t = 0, ex = 0;   // t 和 bankDaily 实际扣的一致（逐期 bankNeed）；本金 = 各期 本金÷天数，其余算利息
+      if (b && Array.isArray(b.ln)) for (const L of b.ln) { ex += this.bankEx(L); const c = Object.assign({}, L), d = Math.max(0, Math.min(L.n, to - L.d0) - L.k);
+        for (let j = 0; j < d; j++) { const need = this.bankNeed(c), a = Math.min(need, L.p / L.n); t += need; pr += a; c.k++; c.pp = 0; } }
+      pr = Math.ceil(pr - 1e-6); t = Math.ceil(t); ex = Math.ceil(ex); const it = Math.max(0, t - pr); if (pr > t) pr = t; return { pr, it, ex, t: t + ex }; },
     bankDue(L) { return Math.max(0, Math.min(L.n, this.bjDayN() - L.d0) - L.k); },   // 已到期没还的期数
     bankLate() { const b = this.s.bank; return !!(b && Array.isArray(b.ln) && b.ln.some(L => this.bankDue(L) > 0 || this.bankEx(L) > 0)); },
     bankLimit() { return this.s.mortal ? 0 : (this.r() + 1) * (+this.bankCfg().LOAN_PER_REALM || 0); },
@@ -3369,7 +3374,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankNeed(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}${L.fo > 0 ? ` · <span class="q5">欠手续费 ${F(L.fo)}</span>` : ""}${L.li > 0 ? ` · <span class="q5">欠息的利息 ${F(L.li)}</span>` : ""}</small></div>
           <button class="sm" onclick="G.openBankPay(${i})" ${this.bankEx(L) > 0 || L.k < L.n ? "" : "disabled"}>还款</button></div>`; }).join("");
       this.modal(`<h2>钱庄</h2>
-        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num(Math.round((+C.DEP_RATE || 0) * 1e6) / 100)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
+        <p class="desc">灵石 ${F(s.stone || 0)}<br>存款 ${F(b.dep)}（日利率 ${U.num(Math.round((+C.DEP_RATE || 0) * 1e6) / 100)}‱）<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${b.ln.length ? (x => `<br>下期还款 ${F(x.t)}（本金 ${F(x.pr)} + 利息 ${F(x.it)}${x.ex > 0 ? ` + 欠费 ${F(x.ex)}` : ""}），明天 0 点自动扣`)(this.bankNext()) : ""}${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
         ${row("dep", "存入", s.stone || 0)}${row("wd", "取出", b.dep)}
         <div class="line"><div>借款<small>最多 ${F(canB)}，天数 1 ~ ${C.MAX_DAYS}</small></div>${rt(`${inp("bk-bor", "数量", 96)}${inp("bk-days", "天数", 52, 30)}<button class="sm" style="width:52px;height:30px;padding:0;margin:0;box-sizing:border-box" onclick="G.bankDo('bor',+(document.getElementById('bk-bor')||{}).value||0,+(document.getElementById('bk-days')||{}).value||0)" ${canB >= 1 ? "" : "disabled"}>借款</button>`)}</div>
         ${lns}
