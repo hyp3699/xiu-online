@@ -134,7 +134,9 @@ G.module({
         <button onclick="G.closeModal()">关闭</button></div>`);
     },
     /* ---------- 灵珠格：点空格放入背包里的灵珠，点灵珠强化 ---------- */
-    lzOpen(i) {
+    // 联网时强化结果由服务器推回：把灵珠弹窗记成当前弹窗的打开函数，状态到了 refreshOpenModal 按新数量重画（不然要关掉再开才更新灵晶，2026-12-07）
+    lzOpen(i) { this.lzOpen0(i); if (typeof document !== "undefined") this._modalOpener = { key: "lzOpen0", fn: this.lzOpen0, args: [i] }; },
+    lzOpen0(i) {
       const C = CFG.lingzhu, z = this.s.lzSlot[i];
       if (z) {
         const per = C.ENH_JING, ps = C.ENH_STONE || 0, have = this.smCount("lj", z.ft), can = k => have >= per * k && (this.s.stone || 0) >= ps * k;

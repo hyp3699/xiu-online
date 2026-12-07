@@ -57,6 +57,8 @@
       // 北京时间下一个 0 点（免费修炼室 / 练功房重置、道童俸禄）
       const last = tk - DATA.TICK * 1000;
       ev.push(Math.floor((last + B) / D) * D - B + D);
+      // 钱庄：北京时间下一个晚上 8 点扣本息（2026-12-07 用户定，原 0 点）
+      if (s.bank && Array.isArray(s.bank.ln) && s.bank.ln.length) { const E = 12 * 3600000; ev.push(Math.floor((last - E) / D) * D + E + D); }
       // 自动执行任务：北京时间 0:05（今天还没执行就是今天的，执行过就是明天的）
       if (this.autoTaskAny()) { const m5 = Math.floor((last + B) / D) * D - B + 5 * 60000; ev.push(s.autoTask.day === this.bjDay() || last >= m5 ? m5 + D : m5); }
       if (s.gfLearn) ev.push(s.gfLearn.end);
