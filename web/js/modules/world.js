@@ -3394,7 +3394,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         return `<div class="line"><div>借款 ${F(L.p)}<small>${L.n} 天 · 本期本息 ${F(this.bankNeed(L))} · 已还 ${L.k} / ${L.n} 期 · 剩余本金 ${F(this.bankBal(L))}${due ? ` · <span class="q5">欠 ${due} 期</span>` : ""}${L.fo > 0 ? ` · <span class="q5">欠手续费 ${F(L.fo)}</span>` : ""}${L.li > 0 ? ` · <span class="q5">欠息的利息 ${F(L.li)}</span>` : ""}</small></div>
           <button class="sm" onclick="G.openBankPay(${i})" ${this.bankEx(L) > 0 || L.k < L.n ? "" : "disabled"}>还款</button></div>`; }).join("");
       this.modal(`<h2>还款</h2>
-        <p class="desc">灵石 ${F(s.stone || 0)}<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${b.ln.length ? (x => `<br>下期还款 ${F(x.t)}（本金 ${F(x.pr)} + 利息 ${F(x.it)}${x.ex > 0 ? ` + 欠费 ${F(x.ex)}` : ""}），${x.when}自动扣`)(this.bankNext()) : ""}${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
+        <p class="desc">灵石 ${F(s.stone || 0)}<br>借款 ${F(b.ln.reduce((t, L) => t + this.bankBal(L), 0))}（日利率 ${U.num(Math.round((+C.LOAN_RATE || 0) * 1e6) / 100)}‱）${b.ln.length ? (x => `<br>下期还款 ${F(x.t)}（本金 ${F(x.pr)} + 利息 ${F(x.it)}${x.ex > 0 ? ` + 欠费 ${F(x.ex)}` : ""}）`)(this.bankNext()) : ""}${this.bankOwed() > 0 ? `<br><span class="q5">欠款 ${F(this.bankOwed())}，探索、出窍收益先抵扣</span>` : ""}</p>
         ${lns || `<p>没有借款。</p>`}
         <div class="btns"><button onclick="G.drawBank()">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
