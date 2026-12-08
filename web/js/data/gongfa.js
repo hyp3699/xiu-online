@@ -137,7 +137,7 @@ DATA.gongfaName = (sect, type) => {
   if (sect.src === "cc") { const C = CFG.sect.chuancheng, k = type.base || type.id;   // 宗门传承（真经带属性：青阳宗传承火真经）
     return sect.name + C.WORD + (type.fam === "zhenjue" ? (DATA.elById[(sect.els || {})[type.id]] || {}).name || "" : "") + (C.NAME[type.id] || C.NAME[k] || type.suffix); }
   if (sect.src === "wdroom") { const W = CFG.wudaoRoom || {}, NM = (sect.dao && W[sect.dao] && W[sect.dao].NAME) || W.xiulian.NAME || {}; return `${NM[type.id] || type.suffix}·第${DATA.cnNum(sect.juan)}卷`; }   // 悟道室秘诀（修炼之道 / 战斗之道各用自己的名字）
-  if (sect.book) return `${sect.prefix}${type.suffix}·第${sect.book}卷`;   // 试炼塔秘诀
+  if (sect.book) return `${(CFG.names || {}).towerBookName || "无名秘诀"}·第${sect.book}卷`;   // 试炼塔秘诀：统一叫「无名秘诀·第N卷」（用户定 2026-12-08，原「登仙秘诀」）
   if (sect.rw) {   // 神界愿力祠：地图名 + 随机词 + 后缀（每本不同词；同后缀的身法 / 速度身法共用词表不重名）
     const fk = type.fam === "sufa" ? "shenfa" : type.fam || type.id, w = DATA.sectWords(sect, fk), L = w.length, b0 = (type.ni * 7 + 3) + (sect.map || 0) * 5;
     let off = (type.bk || 1) - 1;
