@@ -14,7 +14,8 @@ G.module({
 
   api: {
     // 养神：消耗养神丹，神识强度 +1
-    ysNeed() { const Y = CFG.shenshi.YANGSHEN || {}, p = Math.max(0, (this.s.ssPow || 0) - (this.ssGfSum ? this.ssGfSum("pow") : 0) - (this.s.oriSs && this.oriSum ? this.oriSum("ssPow") : 0)); return Math.floor((Y.BASE || 1) + (Y.ADD || 0) * Math.floor(p / (Y.EVERY || 10))); },   // 《凝神观想诀》、出身加的神识强度不让养神丹变贵（用户定）
+    ysNeed() { const Y = CFG.shenshi.YANGSHEN || {}, p = Math.max(0, (this.s.ssPow || 0) - (this.ssGfSum ? this.ssGfSum("pow") : 0) - (this.s.oriSs && this.oriSum ? this.oriSum("ssPow") : 0)); if (Y.STEPS) { let n = Y.BASE || 1; Y.STEPS.forEach(([from, every], i) => { const to = (Y.STEPS[i + 1] || [Infinity])[0]; if (p > from) n += (Y.ADD || 1) * Math.floor((Math.min(p, to) - from) / every); }); return n; }   // 分段：每段从 from 次起每 every 次 +ADD
+      return Math.floor((Y.BASE || 1) + (Y.ADD || 0) * Math.floor(p / (Y.EVERY || 10))); },   // 《凝神观想诀》、出身加的神识强度不让养神丹变贵（用户定）
     yangshen() {
       const s = this.s, need = this.ysNeed();
       if (this.smCount("yd") < need) return this.log(`${DATA.smName("yd")}不足，需要 ${need} 枚。`, "sys");
