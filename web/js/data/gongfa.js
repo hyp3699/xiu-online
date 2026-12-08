@@ -212,14 +212,15 @@ DATA.towerBookFloors = star => {
   if (last > 0) out.push({ f: max, pct: last });
   return out;
 };
-DATA.TOWER_TYPES = ["mijue"];   // 试炼塔给的秘诀种类（只给修炼秘诀）
+DATA.TOWER_TYPES = ["mijue", "tijue"];   // 试炼塔轮流给：修炼秘诀、炼体秘诀（按全部试炼塔秘诀的总序号，单数秘诀、双数炼体诀；用户定 2026-12-08）
 DATA.towerBooks = [];
 DATA.towerSources.forEach(src => DATA.towerBookFloors(src.star).forEach((x, k) =>
   DATA.towerBooks.push({ id: `${src.id}_f${x.f}`, src: "tower", star: src.star, prefix: src.prefix, name: src.name, el: src.el, reqRealm: -1, book: k + 1, floor: x.f, mult: x.pct / 100 })));
-// 试炼塔秘诀名：天元秘诀 / 天元炼体诀·第N卷，N = 所有试炼塔秘诀按星级、层数排的总序号（不同星级不重名；用户定 2026-12-08）
-DATA.towerBookName = (bid, tid) => { const k = DATA.towerBooks.findIndex(b => b.id === bid), N = (CFG.names || {}).towerBookName || {};
-  return `${(tid === "tijue" ? N.tijue : N.mijue) || (tid === "tijue" ? "天元炼体诀" : "天元秘诀")}·第${DATA.cnNum ? DATA.cnNum(k + 1) : k + 1}卷`; };
-DATA.towerBookAt = (star, f) => { const b = DATA.towerBooks.find(x => x.star === star && x.floor === f); return b ? `${b.id}:mijue` : null; };
+DATA.towerBooks.forEach((b, i) => { b.type = DATA.TOWER_TYPES[i % DATA.TOWER_TYPES.length]; b.no = Math.floor(i / DATA.TOWER_TYPES.length) + 1; });   // 轮流给的种类、该种类的第几卷
+// 试炼塔秘诀名：天元秘诀 / 天元炼体诀·第N卷，N = 该种类按星级、层数排的序号（不同星级不重名；用户定 2026-12-08）
+DATA.towerBookName = (bid, tid) => { const b = DATA.towerBooks.find(x => x.id === bid) || {}, N = (CFG.names || {}).towerBookName || {}, n = b.no || 1;
+  return `${(tid === "tijue" ? N.tijue : N.mijue) || (tid === "tijue" ? "天元炼体诀" : "天元秘诀")}·第${DATA.cnNum ? DATA.cnNum(n) : n}卷`; };
+DATA.towerBookAt = (star, f) => { const b = DATA.towerBooks.find(x => x.star === star && x.floor === f); return b ? `${b.id}:${b.type || "mijue"}` : null; };
 /* ---------- 天外天功法、法术的「来源」（11、12 星，每星 6 个 = 金木水火土雷各一个，id tw星级_序号；暂未开放获取） ---------- */
 DATA.TW_GF_PREFIX = [["太初", "太始", "太素", "太易", "元始", "灵宝"], ["无极", "无量", "无上", "无始", "无终", "无相"]];   // 11、12 星
 DATA.twSources = [];
