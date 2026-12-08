@@ -149,8 +149,8 @@ DATA.sectSuffixRank = (sect, type) => {
 // 第 r 本（r>=1）的“新字”：词库二字词的第二个字；同首字的宗门共用一张表（按首字 + 后缀确定性洗牌），
 // 每个宗门取一个互不重叠的窗口（宽 15，每组最多 14 个新字），所以全局也不重名；
 // 排除拼成已有宗门前缀的字（不与别宗首本重名）
-DATA.sectExtraChar = (sect, suffix, r) => {
-  const first = sect.prefix[0];
+// “新字”候选表（首字 + 后缀）：词库二字词的第二个字，确定性洗牌；排除拼成已有宗门前缀的字
+DATA.extraCharList = (first, suffix) => {
   const key = first + ":" + suffix;
   if (!DATA._extraChars) DATA._extraChars = {};
   if (!DATA._extraChars[key]) {
@@ -165,9 +165,13 @@ DATA.sectExtraChar = (sect, suffix, r) => {
     for (let i = chars.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
     DATA._extraChars[key] = chars;
   }
+  return DATA._extraChars[key];
+};
+DATA.sectExtraChar = (sect, suffix, r) => {
+  const first = sect.prefix[0];
+  const list = DATA.extraCharList(first, suffix);
   const sibs = DATA.sects.filter(s => s.prefix[0] === first);
   const k = sibs.findIndex(s => s.id === sect.id);
-  const list = DATA._extraChars[key];
   return list[(k * 15 + (r - 1)) % list.length];
 };
 // 宗门功法新名字：首本宗门名 + 后缀，多本的首字 + 新字 + 后缀
@@ -176,14 +180,101 @@ DATA.sectGfName = (sect, type) => {
   if (r <= 0) return sect.prefix + type.suffix;
   return sect.prefix[0] + DATA.sectExtraChar(sect, type.suffix, r) + type.suffix;
 };
+// 坊市 / 功德司 / 愿力祠 / 神市 / 游历功法新命名（2026-12-08 用户定）：二字词 + 后缀，修仙风味，全局不重名。
+// 词表：先用词库里的真词（修仙味最正），再用词库首字 × 次字组合（按两字常用度排序）；排除已在用的名字前两个字（宗门、出身等），所以不与其它功法重名。
+// 每处来源分一块词（每处最多 64 本），块内按书序取词，一处内不重名，处与处不重名。
+DATA._jieYlWords = null;
+DATA.jieYlWords = () => {
+  if (DATA._jieYlWords) return DATA._jieYlWords;
+  const words = DATA.unionWords();
+  const f1 = {}, f2 = {};
+  for (const w of words) { f1[w[0]] = (f1[w[0]] || 0) + 1; f2[w[1]] = (f2[w[1]] || 0) + 1; }
+  // 已在用的名字前两个字（宗门新名、出身、试炼塔、天外天、传承、隐世、悟道室）：新词不用这些
+  const used = new Set();
+  for (const s of Object.values(DATA.gfSrcById)) {
+    const src = s.src || "sect";
+    if (src === "shop" || src === "jshop" || src === "gd" || src === "yl" || src === "ori") continue;   // 要改名的来源不算（旧名作废；出身只用前缀占位，见下）
+    for (const t of DATA.gfTypesOf(s.src, s.star)) {
+      const info = DATA.skillInfo(s.id + ":" + t.id, 1);
+      if (!info || info.kind !== "gf") continue;
+      const nm = src === "sect" ? DATA.sectGfName(s, t) : DATA.gongfaName(s, t);
+      if (nm) used.add(nm.slice(0, 2));
+    }
+  }
+  for (const s of Object.values(DATA.gfSrcById)) if ((s.src || "sect") === "ori") used.add(s.prefix);   // 出身旧名前两个字就是出身名
+  const poolSet = new Set(words);
+  const c1 = [...new Set(words.map(w => w[0]))].sort((a, b) => (f1[b] || 0) - (f1[a] || 0));
+  const c2 = [...new Set(words.map(w => w[1]))].sort((a, b) => (f2[b] || 0) - (f2[a] || 0));
+  const out = [];
+  for (const w of words) if (!used.has(w)) out.push(w);   // 真词优先
+  const combo = [];
+  for (const a of c1) for (const b of c2) { const w = a + b; if (!used.has(w) && !poolSet.has(w)) combo.push([w, (f1[a] || 0) * (f2[b] || 0)]); }
+  combo.sort((x, y) => y[1] - x[1]);
+  for (const [w] of combo) out.push(w);
+  return (DATA._jieYlWords = out);
+};
+// 要改名的来源（按 id 排序，固定不变）
+DATA._jieYlSrcs = null;
+DATA.jieYlSrcs = () => {
+  if (DATA._jieYlSrcs) return DATA._jieYlSrcs;
+  return (DATA._jieYlSrcs = Object.values(DATA.gfSrcById).filter(s => ["shop", "jshop", "gd", "yl"].includes(s.src || "sect")).map(s => s.id).sort());
+};
+DATA.jieYlWord = (sect, type) => {
+  const srcs = DATA.jieYlSrcs();
+  const si = srcs.indexOf(sect.id);
+  const types = DATA.gfTypesOf(sect.src, sect.star);
+  const bi = types.findIndex(t => t.id === type.id);
+  const list = DATA.jieYlWords();
+  return list[(si * 64 + bi) % list.length];
+};
+// 后缀：沿用原来的后缀（游历按 GF_SUFFIX、四界按 jieGfSuffix、愿力祠 / 坊市按类别后缀；真经保留属性字）
+DATA.jieYlSuffix = (sect, type) => {
+  const src = sect.src;
+  if (src === "yl") { const S = (CFG.youli || {}).GF_SUFFIX || {}; const key = type.fam === "zhenjue" ? (sect.els || {})[type.id] : type.id; return S[key] || type.suffix; }
+  if ((src === "jshop" || src === "gd") && !sect.rw && type.fam === "zhenjue" && (type.bk || 1) <= 6) return ((DATA.elById[(sect.els || {})[type.id]] || {}).name || "") + type.suffix;
+  if ((src === "jshop" || src === "gd") && !sect.rw && (type.bk || 1) <= 1) { const J = (CFG.names || {}).jieGfSuffix || {}; return J[type.id] || type.suffix; }
+  return type.suffix;
+};
+DATA.jieYlGfName = (sect, type) => DATA.jieYlWord(sect, type) + DATA.jieYlSuffix(sect, type);
+// 出身功法去重（2026-12-08 用户定：只改重名的字）：不重名的保持 出身名 + 后缀；重名的（与宗门同名，或同一处身法/速度身法同名）改首字 + 新字 + 后缀。
+// 新字从宗门 extras 词表里找，取第一个不撞的名字；全部出身书按来源 id、类别 id 固定顺序分配，所以是纯函数。
+DATA._oriNames = null;
+DATA.oriNames = () => {
+  if (DATA._oriNames) return DATA._oriNames;
+  const used = new Set();
+  for (const s of Object.values(DATA.gfSrcById)) {
+    if ((s.src || "sect") === "ori") continue;
+    for (const t of DATA.gfTypesOf(s.src, s.star)) {
+      if (!DATA.gfStatic(s.id + ":" + t.id)) continue;   // 只判断有没有这本书，不算名字（skillInfo 会调 gongfaName，会递归）
+      used.add(DATA.gongfaName(s, t));
+    }
+  }
+  const map = {};
+  const oris = Object.values(DATA.gfSrcById).filter(s => (s.src || "sect") === "ori").sort((a, b) => a.id < b.id ? -1 : 1);
+  for (const o of oris) {
+    for (const t of DATA.gfTypesOf(o.src, o.star)) {
+      if (!DATA.gfStatic(o.id + ":" + t.id)) continue;
+      const cand = o.prefix + t.suffix;
+      if (!used.has(cand)) { map[o.id + ":" + t.id] = cand; used.add(cand); continue; }
+      const list = DATA.extraCharList(o.prefix[0], t.suffix);
+      let name = null;
+      for (const ch of list) { const n2 = o.prefix[0] + ch + t.suffix; if (!used.has(n2)) { name = n2; break; } }
+      if (!name) name = cand;
+      map[o.id + ":" + t.id] = name; used.add(name);
+    }
+  }
+  return (DATA._oriNames = map);
+};
+DATA.oriGfName = (sect, type) => DATA.oriNames()[sect.id + ":" + type.id] || (sect.prefix + type.suffix);
 DATA.gongfaName = (sect, type) => {
-  if (sect.src === "yl" && DATA.ylGfName) return DATA.ylGfName(sect, type);   // 游历功法（data/youli.js）
+  if (sect.src === "yl") return DATA.jieYlGfName(sect, type);   // 游历功法新命名（二字词 + 后缀）
   if (sect.src === "ys" && DATA.ysGfName) return DATA.ysGfName(sect, type);   // 隐世宗门功法（data/yinshi.js）
-  if (sect.src === "ori") return sect.prefix + type.suffix;   // 出身功法：太一心法、太一诀
+  if (sect.src === "ori") return DATA.oriGfName(sect, type);   // 出身功法去重（只改重名的字）
   if (sect.src === "cc") { const C = CFG.sect.chuancheng, k = type.base || type.id;   // 宗门传承（真经带属性：青阳宗传承火真经）
     return sect.name + C.WORD + (type.fam === "zhenjue" ? (DATA.elById[(sect.els || {})[type.id]] || {}).name || "" : "") + (C.NAME[type.id] || C.NAME[k] || type.suffix); }
   if (sect.src === "wdroom") { const W = CFG.wudaoRoom || {}, NM = (sect.dao && W[sect.dao] && W[sect.dao].NAME) || W.xiulian.NAME || {}; return `${NM[type.id] || type.suffix}·第${DATA.cnNum(sect.juan)}卷`; }   // 悟道室秘诀（修炼之道 / 战斗之道各用自己的名字）
   if (sect.book) return DATA.towerBookName(sect.id || "", type.id);   // 试炼塔秘诀：天元秘诀·第N卷（用户定 2026-12-08）
+  if (["shop", "jshop", "gd"].includes(sect.src)) return DATA.jieYlGfName(sect, type);   // 坊市 / 功德司 / 愿力祠 / 神市功法新命名（二字词 + 后缀）
   if (sect.rw) {   // 神界愿力祠：地图名 + 随机词 + 后缀（每本不同词；同后缀的身法 / 速度身法共用词表不重名）
     const fk = type.fam === "sufa" ? "shenfa" : type.fam || type.id, w = DATA.sectWords(sect, fk), L = w.length, b0 = (type.ni * 7 + 3) + (sect.map || 0) * 5;
     let off = (type.bk || 1) - 1;
