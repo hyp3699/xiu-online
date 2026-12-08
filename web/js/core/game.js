@@ -171,6 +171,11 @@ const G = {
       if (Array.isArray(s.forgeQueue)) s.forgeQueue = s.forgeQueue.filter(x => !X(x));
       if (X(s.forgeJob)) s.forgeJob = null;
       if (s.craftsman) delete s.craftsman.xqi; }
+    if (!s.legsDefV) {   // 腿甲主属性 闪避 → 防御（用户定 2026-12-08）：存档里所有腿甲（身上、背包、传音、队列…）的主属性 dodge 改 def，颜色、位置不变，只做一次
+      const seen = new Set(), walk = o => { if (!o || typeof o !== "object" || seen.has(o)) return; seen.add(o);
+        if (o.slot === "legs" && Array.isArray(o.attrs)) o.attrs.forEach(a => { if (a && a.m === 1 && a.k === "dodge") a.k = "def"; });
+        for (const k in o) if (o[k] && typeof o[k] === "object") walk(o[k]); };
+      walk(s); s.legsDefV = 1; }
     for (const k of DATA.FURNACE_KINDS || []) {   // 新炉子种类（炼丹神炉 sdan）补进老存档
       if (s.blueprints && !s.blueprints[k]) s.blueprints[k] = [];
       if (s.furnaces && !s.furnaces[k]) s.furnaces[k] = [];

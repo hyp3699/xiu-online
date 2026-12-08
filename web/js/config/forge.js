@@ -60,7 +60,7 @@ CFG.forge = {
       helmet:  ["hp", "def"],
       armor:   ["hp", "def"],
       weapon:  ["atk", "crit"],
-      legs:    ["hp", "dodge"],
+      legs:    ["hp", "def"],     // 腿甲：闪避 → 防御（用户定 2026-12-08）
       boots:   ["speed", "dodge"],
       pendant: ["mana", "hit"],
     },
