@@ -165,7 +165,7 @@ G.module({
         const kk = F > 0 && c % F === 0 && c / F <= FN ? c / F : A > 0 && c > F * FN && (c - F * FN) % A === 0 ? FN + (c - F * FN) / A : 0;
         if (kk > 0) { const id = DATA.lsjId(kk), nm = `《${DATA.gongfaInfo(id, 1).name}》`, where = this.bagPutOrMail({ t: "gfb", id, n: 1 }), bk = `悟得${nm}（已放入${where === "mail" ? "传音" : "背包"}）`;
           rows.push([bk, ""]); msg.push(bk); } }
-      if (H.CUT_YEAR > 0) { const cut = this.gfCutTime(H.CUT_YEAR * (+CFG.player.YEAR_MIN || 60) * 60000); w.cut = (w.cut || 0) + cut;   // 立即减功法修炼时间（用户定）
+      if (H.CUT_YEAR > 0) { const YM = +CFG.player.YEAR_MIN || 60, cm = Math.min(H.CUT_YEAR * YM + (H.CUT_ADD_MIN || 0) * (w.n.shenhun || 0), (H.CUT_MAX_YEAR || Infinity) * YM), cut = this.gfCutTime(cm * 60000);   // 3 小时 + 次数 × 1 分钟，最多 9 小时 w.cut = (w.cut || 0) + cut;   // 立即减功法修炼时间（用户定）
         rows.push(["功法修炼时间", cut > 0 ? "−" + U.dur(cut / 1000) : "没有在修炼的功法"]); if (cut > 0) msg.push(`功法修炼时间 −${U.dur(cut / 1000)}`); }
       this._wdFx = Date.now();
       this.log(`${D0.name}悟道一次，${msg.join("，")}。`, "gold"); this.dirty(); this.after();
