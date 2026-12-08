@@ -130,6 +130,52 @@ DATA.sectWords = (sect, typeKey) => {
 };
 // 功法名：门派前缀 + 随机词 + 类别后缀（每个类别 / 第几本用不同的词）
 DATA.gfCn = n => { const d = "零一二三四五六七八九"; return n < 10 ? d[n] : n < 20 ? "十" + (n % 10 ? d[n % 10] : "") : d[Math.floor(n / 10)] + "十" + (n % 10 ? d[n % 10] : ""); };
+// 宗门功法新命名（2026-12-08 用户定）：宗门名 + 后缀（青阳心法）；同宗门同后缀多本时，
+// 第 2 本起用宗门首字 + 新字 + 后缀（青元秘诀），新字取自词库各词的第二个字，同宗门同后缀不重名。
+DATA._unionWords = null;
+DATA.unionWords = () => {
+  if (DATA._unionWords) return DATA._unionWords;
+  const set = new Set();
+  for (let star = 1; star <= 12; star++) { const W = DATA.gfWordsOf(star); for (const k of Object.keys(W)) for (const w of W[k]) set.add(w); }
+  for (const t of ["xinfa", "gongjue", "zhenjing", "mijue", "shenfa", "sufa", "dunshu", "fajue", "zhenjue", "tijue"])
+    for (let star = 1; star <= 12; star++) for (const w of DATA.gfTypeWordsOf(star, t)) set.add(w);
+  return (DATA._unionWords = [...set]);
+};
+// 同宗门同后缀的第几本（0 起），按 gfTypesOf 顺序（第 1 本是 bk=1 的原书）
+DATA.sectSuffixRank = (sect, type) => {
+  const list = DATA.gfTypesOf(sect.src, sect.star).filter(t => t.suffix === type.suffix);
+  return list.findIndex(t => t.id === type.id);
+};
+// 第 r 本（r>=1）的“新字”：词库二字词的第二个字；同首字的宗门共用一张表（按首字 + 后缀确定性洗牌），
+// 每个宗门取一个互不重叠的窗口（宽 15，每组最多 14 个新字），所以全局也不重名；
+// 排除拼成已有宗门前缀的字（不与别宗首本重名）
+DATA.sectExtraChar = (sect, suffix, r) => {
+  const first = sect.prefix[0];
+  const key = first + ":" + suffix;
+  if (!DATA._extraChars) DATA._extraChars = {};
+  if (!DATA._extraChars[key]) {
+    const seen = new Set(), chars = [];
+    for (const w of DATA.unionWords()) {
+      const c = w[1];
+      if (!c || seen.has(c)) continue;
+      if (DATA.sects.some(s => s.prefix === first + c)) continue;
+      seen.add(c); chars.push(c);
+    }
+    let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    for (let i = chars.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+    DATA._extraChars[key] = chars;
+  }
+  const sibs = DATA.sects.filter(s => s.prefix[0] === first);
+  const k = sibs.findIndex(s => s.id === sect.id);
+  const list = DATA._extraChars[key];
+  return list[(k * 15 + (r - 1)) % list.length];
+};
+// 宗门功法新名字：首本宗门名 + 后缀，多本的首字 + 新字 + 后缀
+DATA.sectGfName = (sect, type) => {
+  const r = DATA.sectSuffixRank(sect, type);
+  if (r <= 0) return sect.prefix + type.suffix;
+  return sect.prefix[0] + DATA.sectExtraChar(sect, type.suffix, r) + type.suffix;
+};
 DATA.gongfaName = (sect, type) => {
   if (sect.src === "yl" && DATA.ylGfName) return DATA.ylGfName(sect, type);   // 游历功法（data/youli.js）
   if (sect.src === "ys" && DATA.ysGfName) return DATA.ysGfName(sect, type);   // 隐世宗门功法（data/yinshi.js）
@@ -151,6 +197,7 @@ DATA.gongfaName = (sect, type) => {
   const isSect = (sect.src || "sect") === "sect", bOf = f => isSect ? (_GF.BOOKS || {})[f] || 1 : 1;
   const nb = bOf(type.fam), old = !type.bk || type.bk <= nb || ["cc", "wdroom", "tianwai"].includes(sect.src);
   if (!old) {
+    if (isSect) return DATA.sectGfName(sect, type);   // 宗门多出来的书：新命名（首字 + 新字 + 后缀）
     const w = DATA.sectWords(sect, type.fam || type.id), used = new Set(), extra = [];
     for (const t of DATA.gongfaTypes) if ((t.fam || t.id) === (type.fam || type.id)) {   // 同类（同词组）一起排，保证不重名
       const tb = bOf(t.fam || t.id);
@@ -161,6 +208,7 @@ DATA.gongfaName = (sect, type) => {
     return sect.prefix + w[i] + type.suffix;
   }
   if (sect.plain) return sect.prefix + DATA.nmPick(_NM.jieGfSuffix, type.id, type.suffix);   // 仙魔冥神坊市、功德司：地图名 + 后缀（config/names.js 的 jieGfSuffix）
+  if (isSect) return DATA.sectGfName(sect, type);   // 宗门功法新命名：宗门名 + 后缀，多本首字 + 新字 + 后缀
   const w = DATA.sectWords(sect, type.fam || type.id);
   return sect.prefix + w[(type.ni * 4 + (type.book ? type.book - 1 : 0)) % w.length] + type.suffix;   // 第 2、3 本用同类别后面的词
 };
