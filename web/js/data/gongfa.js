@@ -266,9 +266,37 @@ DATA.oriNames = () => {
   return (DATA._oriNames = map);
 };
 DATA.oriGfName = (sect, type) => DATA.oriNames()[sect.id + ":" + type.id] || (sect.prefix + type.suffix);
+// 前缀池拼名字（web/js/data/namegongfa.js：一个来源一串前缀，按后缀分组取前几个）
+DATA.gfPrefixSuffix = (sect, type) => {
+  if (["yl", "shop", "jshop", "gd"].includes(sect.src || "sect")) return DATA.jieYlSuffix(sect, type);
+  if (sect.src === "cc") { const C = CFG.sect.chuancheng, k = type.base || type.id; return (type.fam === "zhenjue" ? (DATA.elById[(sect.els || {})[type.id]] || {}).name || "" : "") + (C.NAME[type.id] || C.NAME[k] || type.suffix); }
+  return type.suffix;
+};
+DATA.gfPrefixName = (sect, type) => {
+  const pool = (DATA.GF_PREFIX || {})[sect.id];
+  if (!pool || !pool.length) return null;
+  if ((sect.src || "sect") === "ori") {   // 出身：按类别顺序取前缀（每种功法一个前缀，名字不变）
+    const types = DATA.gfTypesOf(sect.src, sect.star).filter(t2 => DATA.gfStatic(sect.id + ":" + t2.id));
+    const idx = types.findIndex(t2 => t2.id === type.id);
+    if (idx < 0 || idx >= pool.length) return null;
+    return pool[idx] + type.suffix;
+  }
+  const suf = DATA.gfPrefixSuffix(sect, type);
+  let rank = 0;
+  for (const t2 of DATA.gfTypesOf(sect.src, sect.star)) {
+    if (!DATA.gfStatic(sect.id + ":" + t2.id)) continue;
+    if (DATA.gfPrefixSuffix(sect, t2) !== suf) continue;
+    if (t2.id === type.id) break;
+    rank++;
+  }
+  if (rank >= pool.length) return null;   // 前缀不够用，回落到算名字（不会重名）
+  return pool[rank] + suf;
+};
 DATA.gongfaName = (sect, type) => {
   const ov = (DATA.GF_NAMES || {})[sect.id + ":" + type.id];
-  if (ov) return ov;   // 名字表优先（web/js/data/namegongfa.js，改表里的名字就生效）
+  if (ov) return ov;   // 個別書名優先（池子拼出來會跟出身功法重名的 8 本）
+  const pn = DATA.gfPrefixName(sect, type);
+  if (pn) return pn;   // 前缀池拼名字（web/js/data/namegongfa.js，改前缀就生效）
   if (sect.src === "yl") return DATA.jieYlGfName(sect, type);   // 游历功法新命名（二字词 + 后缀）
   if (sect.src === "ys" && DATA.ysGfName) return DATA.ysGfName(sect, type);   // 隐世宗门功法（data/yinshi.js）
   if (sect.src === "ori") return DATA.oriGfName(sect, type);   // 出身功法去重（只改重名的字）
