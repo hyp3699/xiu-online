@@ -801,7 +801,7 @@ CFG.names.towerGf = {
   t10: "登极",
 };
 CFG.names.towerGfSuffix = "塔";   // 试炼塔来源名后缀
-CFG.names.towerBookName = "无名秘诀";   // 试炼塔给的秘诀名：「无名秘诀·第N卷」（用户定 2026-12-08）
+CFG.names.towerBookName = { mijue: "天元秘诀", tijue: "天元炼体诀" };   // 试炼塔秘诀名：「天元秘诀·第N卷」，N 按所有试炼塔秘诀的总序号（用户定 2026-12-08）
 /* 天外天传承（11、12 星，序号 0~5 = 金木水火土雷）：代号 tw星级_序号；显示为「太初传承」 */
 CFG.names.twGf = {
   tw11_0: "太初", tw11_1: "太始", tw11_2: "太素", tw11_3: "太易", tw11_4: "元始", tw11_5: "灵宝",

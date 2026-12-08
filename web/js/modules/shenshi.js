@@ -29,11 +29,12 @@ G.module({
       const C = CFG.shenshi, g = DATA.skillLite(id); if (!g || !g.star) return 0;
       if ((this.s.oriFreeGf || []).includes(id)) return 0;   // 出身送的不占灵识点（古修洞府、坠崖奇遇）
       if (g.src === "yl") return 0;   // 游历功法不占灵识点；隐世宗门功法（ys）的功诀/心法/秘诀/炼体秘诀按 TYPES 占用
+      if (g.sect && (g.sect.src === "wdroom" || g.sect.src === "tower")) return 0;   // 试炼塔秘诀也不占（用户定 2026-12-08）
       if (g.sect && g.sect.src === "wdroom") return 0;   // 悟道室功法（战斗之道、修炼之道的秘诀/炼体秘诀）都不占灵识点
       const ok = g.kind === "mf" ? C.MIFA : g.kind === "gf" && (C.TYPES || []).includes(DATA.gfTypeKey(g.type.id));
       return ok ? ((C.STAR || [])[g.star - 1] || 0) : 0;
     },
-    ssForgettable(id) { const g = DATA.skillLite(id); return !!g && !(this.s.oriFreeGf || []).includes(id) && g.kind === "gf" && g.src !== "yl" && g.src !== "ys" && !(g.sect && g.sect.src === "wdroom") && (CFG.shenshi.TYPES || []).includes(DATA.gfTypeKey(g.type.id)); },
+    ssForgettable(id) { const g = DATA.skillLite(id); return !!g && !(this.s.oriFreeGf || []).includes(id) && g.kind === "gf" && g.src !== "yl" && g.src !== "ys" && !(g.sect && (g.sect.src === "wdroom" || g.sect.src === "tower")) && (CFG.shenshi.TYPES || []).includes(DATA.gfTypeKey(g.type.id)); },
     lsUsed() {
       const s = this.s; let n = 0;
       for (const id in s.gongfa) n += this.ssCost(id);

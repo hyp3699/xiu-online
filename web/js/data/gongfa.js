@@ -137,7 +137,7 @@ DATA.gongfaName = (sect, type) => {
   if (sect.src === "cc") { const C = CFG.sect.chuancheng, k = type.base || type.id;   // 宗门传承（真经带属性：青阳宗传承火真经）
     return sect.name + C.WORD + (type.fam === "zhenjue" ? (DATA.elById[(sect.els || {})[type.id]] || {}).name || "" : "") + (C.NAME[type.id] || C.NAME[k] || type.suffix); }
   if (sect.src === "wdroom") { const W = CFG.wudaoRoom || {}, NM = (sect.dao && W[sect.dao] && W[sect.dao].NAME) || W.xiulian.NAME || {}; return `${NM[type.id] || type.suffix}·第${DATA.cnNum(sect.juan)}卷`; }   // 悟道室秘诀（修炼之道 / 战斗之道各用自己的名字）
-  if (sect.book) return `${(CFG.names || {}).towerBookName || "无名秘诀"}·第${sect.book}卷`;   // 试炼塔秘诀：统一叫「无名秘诀·第N卷」（用户定 2026-12-08，原「登仙秘诀」）
+  if (sect.book) return DATA.towerBookName(sect.id || "", type.id);   // 试炼塔秘诀：天元秘诀·第N卷（用户定 2026-12-08）
   if (sect.rw) {   // 神界愿力祠：地图名 + 随机词 + 后缀（每本不同词；同后缀的身法 / 速度身法共用词表不重名）
     const fk = type.fam === "sufa" ? "shenfa" : type.fam || type.id, w = DATA.sectWords(sect, fk), L = w.length, b0 = (type.ni * 7 + 3) + (sect.map || 0) * 5;
     let off = (type.bk || 1) - 1;
@@ -216,6 +216,9 @@ DATA.TOWER_TYPES = ["mijue"];   // 试炼塔给的秘诀种类（只给修炼秘
 DATA.towerBooks = [];
 DATA.towerSources.forEach(src => DATA.towerBookFloors(src.star).forEach((x, k) =>
   DATA.towerBooks.push({ id: `${src.id}_f${x.f}`, src: "tower", star: src.star, prefix: src.prefix, name: src.name, el: src.el, reqRealm: -1, book: k + 1, floor: x.f, mult: x.pct / 100 })));
+// 试炼塔秘诀名：天元秘诀 / 天元炼体诀·第N卷，N = 所有试炼塔秘诀按星级、层数排的总序号（不同星级不重名；用户定 2026-12-08）
+DATA.towerBookName = (bid, tid) => { const k = DATA.towerBooks.findIndex(b => b.id === bid), N = (CFG.names || {}).towerBookName || {};
+  return `${(tid === "tijue" ? N.tijue : N.mijue) || (tid === "tijue" ? "天元炼体诀" : "天元秘诀")}·第${DATA.cnNum ? DATA.cnNum(k + 1) : k + 1}卷`; };
 DATA.towerBookAt = (star, f) => { const b = DATA.towerBooks.find(x => x.star === star && x.floor === f); return b ? `${b.id}:mijue` : null; };
 /* ---------- 天外天功法、法术的「来源」（11、12 星，每星 6 个 = 金木水火土雷各一个，id tw星级_序号；暂未开放获取） ---------- */
 DATA.TW_GF_PREFIX = [["太初", "太始", "太素", "太易", "元始", "灵宝"], ["无极", "无量", "无上", "无始", "无终", "无相"]];   // 11、12 星
