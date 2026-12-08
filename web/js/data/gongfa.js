@@ -267,6 +267,8 @@ DATA.oriNames = () => {
 };
 DATA.oriGfName = (sect, type) => DATA.oriNames()[sect.id + ":" + type.id] || (sect.prefix + type.suffix);
 DATA.gongfaName = (sect, type) => {
+  const ov = (DATA.GF_NAMES || {})[sect.id + ":" + type.id];
+  if (ov) return ov;   // 名字表优先（web/js/data/namegongfa.js，改表里的名字就生效）
   if (sect.src === "yl") return DATA.jieYlGfName(sect, type);   // 游历功法新命名（二字词 + 后缀）
   if (sect.src === "ys" && DATA.ysGfName) return DATA.ysGfName(sect, type);   // 隐世宗门功法（data/yinshi.js）
   if (sect.src === "ori") return DATA.oriGfName(sect, type);   // 出身功法去重（只改重名的字）
