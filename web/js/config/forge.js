@@ -291,7 +291,7 @@ CFG.forge.enhance = {
       weapon:  { atk: 5, def: 5 },
       helmet:  { def: 5, hp: 10 },
       armor:   { def: 5, mana: 8 },
-      legs:    { atk: 5, hp: 10, dodge: 1 },   // 护腿额外 +1 闪避
+      legs:    { atk: 5, hp: 10, def: 1 },   // 护腿额外 +1 防御（原 +1 闪避，用户定 2026-12-08）
       boots:   { atk: 5, mana: 8, speed: 1 },   // 鞋子额外 +1 速度
       pendant: { atk: 5, mana: 8 },
     },
