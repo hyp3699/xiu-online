@@ -3033,7 +3033,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
         <div class="runlist mj-modal">${h || `<p class="desc" style="text-align:center">还没有发现秘境。</p>`}</div>
         <div class="btns"><button class="primary" data-refresh="openMjList" onclick="G.mjAll('all')" ${n ? "" : "disabled"}>一键探索</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
-    setExploreOpen(v) { this.exploreOpen = v; this.render(); },
+    setExploreOpen(v) { if (!v && this._exRaf) { if (typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(this._exRaf); clearTimeout(this._exRaf); this._exRaf = 0; } this.exploreOpen = v; this.render(); },
     // 信息框显示哪个：cq 出窍 / ex 探索（没选过时：正在走的那个，都没有就探索）
     exInfoTab() { const s = this.s; return this.exInfo === "cq" || this.exInfo === "ex" ? this.exInfo : s.cq && !s.explore ? "cq" : "ex"; },
     // 六界图：整张插画 + 各界竖条名牌（位置 % 写在 ATLAS_POS；没开放的变暗）
@@ -3067,10 +3067,23 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       if (!this.exploreOpen) return "";
       const s = this.s, tab = this.exInfoTab(), x = tab === "cq" ? s.cq : s.explore, last = tab === "cq" ? s.lastCq : s.lastRun, run = x && !x.rest && x.ev;
       // 匀速显示：第 n 步到 start + n×ms + EX_SHOW_LAG 才显示，网络推送早晚不一也按自己的时钟一步一步出；到点就重绘一次
+      // 用 rAF 逐帧等到点：手机浏览器会节流 setTimeout，定时器一拖就几步攒在一起忽快忽慢；rAF 跟屏幕刷新走，页面可见时每帧都准
       let list = run ? x.ev : last ? last.ev : [], src = run ? (tab === "cq" ? "cqcur" : "cur") : (tab === "cq" ? "cqlast" : "last"), shownStep = x ? x.step : 0, skip = 0;   // ev 最新在前：跳过前 skip 条还没到点的，详情按原下标
       if (run && x.ms > 0 && x._pz == null && !x.lostWait && this.dispNow) {
         const LAG = 600, t = this.dispNow() - x.start - LAG, k = Math.max(0, Math.floor(t / x.ms));
-        if (k < x.step) { shownStep = k; skip = list.findIndex(e => !(e.n > k)); if (skip < 0) skip = list.length; clearTimeout(this._exShowT); this._exShowT = setTimeout(() => { this._exShowT = 0; if (this.exploreOpen) this.render(); }, Math.max(30, (k + 1) * x.ms - t + 10)); }
+        if (k < x.step) {
+          shownStep = k; skip = list.findIndex(e => !(e.n > k)); if (skip < 0) skip = list.length;
+          const dueAt = x.start + LAG + (k + 1) * x.ms;
+          if (!this._exRaf) {
+            const loop = () => {
+              this._exRaf = 0;
+              if (!this.exploreOpen || this._stopped) return;
+              if (this.dispNow() >= dueAt) { this.render(); return; }
+              this._exRaf = requestAnimationFrame(loop);
+            };
+            this._exRaf = typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame(loop) : setTimeout(() => { this._exRaf = 0; if (this.exploreOpen) this.render(); }, Math.max(30, dueAt - this.dispNow()));
+          }
+        }
       }
       const title = x ? `${tab === "cq" ? "出窍中" : x.once ? "历练中" : "探索中"} · ${this.exName(x)}` : last ? last.title : tab === "cq" ? "出窍信息" : "探索信息";
       const T = x ? this.exCfg(x).TIME : 0, left = x && !x.rest ? Math.max(0, Math.ceil((x.start + T * (x.ms || 1000) - (x._pz != null ? x._pz : this.now())) / 1000 + (CFG.explore.END_WAIT || 0))) : 0;

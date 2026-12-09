@@ -109,7 +109,7 @@ test("强化加成不分星级：装备按部位、戒指按种类（+1 命中�
   const { G, D, s } = setup(6), J = o => JSON.parse(JSON.stringify(o));
   for (const g of [0, 9]) {
     assert.deepEqual(J(D.eqEnhStats({ slot: "boots", g, attrs: [], enh: 3 })), { atk: 15, mana: 24, speed: 3 });
-    assert.deepEqual(J(D.eqEnhStats({ slot: "legs", g, attrs: [], enh: 2 })), { atk: 10, hp: 20, dodge: 2 });
+    assert.deepEqual(J(D.eqEnhStats({ slot: "legs", g, attrs: [], enh: 2 })), { atk: 10, hp: 20, def: 2 });
     assert.deepEqual(J(D.eqEnhStats({ slot: "weapon", g, attrs: [], enh: 1 })), { atk: 5, def: 5 });
     assert.deepEqual(J(D.eqEnhStats({ slot: "ring", r: 5, g, attrs: [], enh: 4 })), { def: 20, mana: 32, hit: 4 });
     assert.deepEqual(J(D.eqEnhStats({ slot: "ring", r: 2, g, attrs: [], enh: 1 })), { atk: 5, hp: 10, hit: 1 });
