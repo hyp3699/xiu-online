@@ -1539,6 +1539,7 @@ G.module({
         // 灵果属性伤害（2026-11-30 用户定）：在境界压制之后直接加该系点数，之后才是怪物护盾
         if (lgMe && act.k < 3 && act.f !== 1 && !((act.x || 0) & 640)) {   /* 命中就加，压制压到 0 也加 */ const v = lgD(lgMe); if (v) { b0 = d; d += v; bdC("灵果属性伤害 +", b0, d); } }
         if (pj && act.k < 3 && act.f !== 1 && !(act.x & 640)) act.x = (act.x || 0) | 32;   // 破军标记：金蝉挡下 / 吸收化解时不显示（和镇魂的 640 检查一致）
+        if (mobSeal && d > 0 && ZH.DMG) { b0 = d; d *= 1 + ZH.DMG / 100; bdC(`对方被镇魂，受到伤害 +${ZH.DMG}%`, b0, d); }   // 被镇魂期间受到伤害提升（这一下才镇魂的不算）
         if (act.k < 3 && act.f !== 1 && !(act.x & 640) && !mobSeal && cnt.me.zh < pMe.zhT && ch(pMe.zh)) { mobSeal = pMe.zhR; sealR.mob = rounds; cnt.me.zh++; act.x = (act.x || 0) | 64; }
         if (mShield && act.k < 3 && act.f !== 1 && d > 0) {   // 怪物护盾
           const dSo = d;   // 减伤%之前（盾碎后溢出部分不再吃盾的减伤%）
@@ -1550,7 +1551,7 @@ G.module({
         if (GOD && act.k !== 4 && (d > 0 || act.f === 1)) { d = m.hp * (BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT) / 100; if (act.bd) act.bd.push([`测试号固定伤害（对方生命 ${BT.TEST_DMG_PCT === undefined ? 30 : BT.TEST_DMG_PCT}%）`, Math.round(d)]); if (act.f === 1) act.f = 0; }   // 测试号：固定打对方最大生命 30%
         const mhpBefore = mhp;
         mhp -= d; dealt += d;
-        if (mhp <= 0 && php > 0 && cnt.mob.yt < pMob.ytT && ch(pMob.yt)) { dealt -= 1 - mhp; mhp = 1; cnt.mob.yt++; act.x = (act.x || 0) | 16; }   // 对方御天保命
+        if (mhp <= 0 && php > 0 && cnt.mob.yt < pMob.ytT && ch(pMob.yt)) { { const nh = Math.min(m.hp, 1 + m.hp * (YT.HEAL || 0) / 100); dealt -= nh - mhp; mhp = nh; } cnt.mob.yt++; act.x = (act.x || 0) | 16; }   // 对方御天保命
         const SY = TL.SHENYOU || {};
         if (mhp <= 0 && php > 0 && !syUsed && tf("shenyou") && ch(SY.CHANCE || 0)) {   // 天赋神佑：复活，恢复生命、法力（每场 1 次）
           // “共造成伤害”要扣掉复活回来的血（dealt 里含整击伤害）
@@ -1585,6 +1586,7 @@ G.module({
         // 装备 / 戒指「减少伤害」（2026-11-30 用户定）：所有伤害（普攻也算）在保底、境界伤害之后直接减，最低 0
         if (eqRd > 0 && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { b0 = d; d = Math.max(0, d - eqRd); bdC("减少伤害 −", b0, d); }
         if (zfEl && this.zfDmg && act.f !== 1 && !((act.x || 0) & 128) && d > 0) { const r = this.zfDmg(zfEl, Math.max(0, d - 1), TEST); b0 = d; d = r > 0 ? Math.max(1, d - r) : d - r; bdC("主动阵法 −", b0, d); }   // 主动阵法：无视保底伤害和境界伤害，最低减到 1 点（用户定）
+        if (meSeal && d > 0 && ZH.DMG) { b0 = d; d *= 1 + ZH.DMG / 100; bdC(`被镇魂，受到伤害 +${ZH.DMG}%`, b0, d); }   // 被镇魂期间受到伤害提升
         if (act.f !== 1 && !(act.x & 128) && !meSeal && cnt.mob.zh < pMob.zhT && ch(pMob.zh)) { meSeal = pMob.zhR; sealR.me = rounds; cnt.mob.zh++; act.x = (act.x || 0) | 64; }
         if (shield && act.f !== 1 && d > 0) {   // 人物护盾：伤害按盾防御算（代替本身防御），再减「受到伤害减少%」，剩下先扣护盾值
           const dSo = d;   // 减伤%之前（盾碎后溢出部分不再吃盾的减伤%）
@@ -1595,7 +1597,7 @@ G.module({
         if (act.healP && d > 0) { const v = Math.max(0, Math.min(m.hp - mhp, d * act.healP / 100)); if (v >= 1) { mhp += v; act.st = (act.st ? act.st + "，" : "") + `恢复生命 ${U.fmt(v)}`; } }   // 怪物神通回血
         if (GOD) { if (act.bd && d) act.bd.push(["测试号无敌", 0]); d = 0; }   // 测试号无敌：不掉血
         php -= d; taken += d;
-        if (php <= 0 && mhp > 0 && cnt.me.yt < pMe.ytT && ch(pMe.yt)) { taken -= 1 - php; php = 1; cnt.me.yt++; act.x = (act.x || 0) | 16; }   // 御天保命
+        if (php <= 0 && mhp > 0 && cnt.me.yt < pMe.ytT && ch(pMe.yt)) { { const nh = Math.min(st.hp, 1 + st.hp * (YT.HEAL || 0) / 100); taken -= nh - php; php = nh; } cnt.me.yt++; act.x = (act.x || 0) | 16; }   // 御天保命
         rec(1, d);
       };
       // 金蝉：每回合开始判定（方式 5 = 发动金蝉秘法）
@@ -1701,7 +1703,7 @@ G.module({
       if (fx & 1) res += `，${tgt}被眩晕`;
       if (stx) res += `，${String(stx).replace("{T}", tgt)}`;   // 神通附加效果
       if (fx & 64) res += `，${tgt}被镇魂，只能普通攻击`;
-      if (fx & 16) res += `，${tgt}发动御天秘法，保留一点生命`;
+      if (fx & 16) res += `，${tgt}发动御天秘法，保留一点生命${(CFG.wudao.YUTIAN || {}).HEAL ? `并恢复 ${CFG.wudao.YUTIAN.HEAL}% 生命` : ""}`;
       if (fx & 512) res = `，被${tgt}的${S("吸收")}天赋化解，没有造成伤害`;
       if (fx & 2048) res += `，${tgt}天赋${S("神佑")}发动，复活并恢复生命、法力`;
       if (fx & 256 && !w) res += `，获得${(b.spEl && b.spEl[sp]) || ""}系法术心得 ${CFG.gongfa.XD_GAIN === undefined ? 1 : CFG.gongfa.XD_GAIN} 点`;
