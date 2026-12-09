@@ -3066,23 +3066,26 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
     exOverlay() {
       if (!this.exploreOpen) return "";
       const s = this.s, tab = this.exInfoTab(), x = tab === "cq" ? s.cq : s.explore, last = tab === "cq" ? s.lastCq : s.lastRun, run = x && !x.rest && x.ev;
-      // 匀速显示：第 n 步到 start + n×ms + EX_SHOW_LAG 才显示，网络推送早晚不一也按自己的时钟一步一步出；到点就重绘一次
-      // 用 rAF 逐帧等到点：手机浏览器会节流 setTimeout，定时器一拖就几步攒在一起忽快忽慢；rAF 跟屏幕刷新走，页面可见时每帧都准
+      // 匀速播放：本地指针一步一步出，不跟服务器推送/挂钟走；服务器一批推来、手机定时器被节流也不会攒在一起忽快忽慢
       let list = run ? x.ev : last ? last.ev : [], src = run ? (tab === "cq" ? "cqcur" : "cur") : (tab === "cq" ? "cqlast" : "last"), shownStep = x ? x.step : 0, skip = 0;   // ev 最新在前：跳过前 skip 条还没到点的，详情按原下标
       if (run && x.ms > 0 && x._pz == null && !x.lostWait && this.dispNow) {
-        const LAG = 600, t = this.dispNow() - x.start - LAG, k = Math.max(0, Math.floor(t / x.ms));
-        if (k < x.step) {
-          shownStep = k; skip = list.findIndex(e => !(e.n > k)); if (skip < 0) skip = list.length;
-          const dueAt = x.start + LAG + (k + 1) * x.ms;
-          if (!this._exRaf) {
-            const loop = () => {
-              this._exRaf = 0;
-              if (!this.exploreOpen || this._stopped) return;
-              if (this.dispNow() >= dueAt) { this.render(); return; }
-              this._exRaf = requestAnimationFrame(loop);
-            };
-            this._exRaf = typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame(loop) : setTimeout(() => { this._exRaf = 0; if (this.exploreOpen) this.render(); }, Math.max(30, dueAt - this.dispNow()));
-          }
+        const LAG = 600, ms = x.ms, key = tab + ":" + x.start;
+        if (!this._exShown) this._exShown = {};
+        let p = this._exShown[key];
+        if (!p) p = this._exShown[key] = { n: 0, nextAt: x.start + LAG + ms };
+        if (x.step - p.n > 20) { p.n = x.step; p.nextAt = this.dispNow() + ms; }   // 落后太多（切回来/后台回来）：直接跳到最新，不用等半天追
+        if (p.n < x.step && this.dispNow() >= p.nextAt) { p.n++; p.nextAt = this.dispNow() + ms; }   // 到点出一行：一次只进一步，下一步在现在 +ms 后出（不能 +=ms，落后时 nextAt 在过去会连着几帧追出来）
+        shownStep = Math.min(p.n, x.step);
+        skip = list.findIndex(e => !(e.n > shownStep)); if (skip < 0) skip = list.length;
+        this._exNextAt = p.n < x.step ? p.nextAt : 0;
+        if (p.n < x.step && !this._exRaf) {   // 还有没出的已结算步：rAF 逐帧等到点再重绘
+          const loop = () => {
+            this._exRaf = 0;
+            if (!this.exploreOpen || this._stopped) return;
+            if (this.dispNow() >= (this._exNextAt || 0)) { this.render(); return; }
+            this._exRaf = requestAnimationFrame(loop);
+          };
+          this._exRaf = typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame(loop) : setTimeout(() => { this._exRaf = 0; if (this.exploreOpen) this.render(); }, Math.max(30, (this._exNextAt || this.dispNow()) - this.dispNow()));
         }
       }
       const title = x ? `${tab === "cq" ? "出窍中" : x.once ? "历练中" : "探索中"} · ${this.exName(x)}` : last ? last.title : tab === "cq" ? "出窍信息" : "探索信息";
