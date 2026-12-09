@@ -230,7 +230,7 @@ DATA.jieYlWord = (sect, type) => {
 // 后缀：沿用原来的后缀（游历按 GF_SUFFIX、四界按 jieGfSuffix、愿力祠 / 坊市按类别后缀；真经保留属性字）
 DATA.jieYlSuffix = (sect, type) => {
   const src = sect.src;
-  if (src === "yl") { const S = (CFG.youli || {}).GF_SUFFIX || {}; const key = type.fam === "zhenjue" ? (sect.els || {})[type.id] : type.id; return S[key] || type.suffix; }
+  if (src === "yl") return type.suffix;   // 游历：只用类别后缀（两个字 + 后缀，如寰水心法），不用 GF_SUFFIX 的长后缀（用户定 2026-12-09）
   if ((src === "jshop" || src === "gd") && !sect.rw && type.fam === "zhenjue" && (type.bk || 1) <= 6) return ((DATA.elById[(sect.els || {})[type.id]] || {}).name || "") + type.suffix;
   if ((src === "jshop" || src === "gd") && !sect.rw && (type.bk || 1) <= 1) { const J = (CFG.names || {}).jieGfSuffix || {}; return J[type.id] || type.suffix; }
   return type.suffix;
