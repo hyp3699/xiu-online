@@ -1110,18 +1110,16 @@ G.module({
       const s = this.s, g = DATA.spellInfo(id, s.gongfa[id]); if (!g || !s.gongfa[id]) return;
       const C = DATA.fuseCfg(), fu = g.fu || {}, M = this.spMax(), P = C.PCT || [];
       let h = `<p>融合星级更低、已修炼到 ${M} 层的法术，被融合的法术消失，百分百成功；它的融合数量、精研次数按两边较高的保留。每个星级最多融合 ${C.PER_STAR} 本。<br>当前伤害 +${U.dec(g.fuPct)}%<br><small>${g.star > 1 ? this.fuseRow(fu, g.star) : "1 星法术没有可融合的"}</small></p>`;
-      if (g.lv < M) h += `<p class="desc q5">本法术修炼到 ${M} 层才能融合。</p>`;
-      else {
-        const L = this.spOwned().filter(x => x !== id).map(x => DATA.spellInfo(x, s.gongfa[x])).filter(x => x.star < g.star && x.lv >= M).sort((a, b) => b.star - a.star);
-        h += L.length ? L.map(x => { const full = (fu[x.star] || 0) >= C.PER_STAR;
-          return `<div class="line"><div>《${x.name}》<small>${x.star}星 · ${x.el.name}系 · 伤害 +${U.dec(P[Math.min(x.star - 1, P.length - 1)] || 0)}%</small></div><button class="sm" onclick="G.spellFuse('${id}','${x.id}')" ${full ? "disabled" : ""}>${full ? "已满" : "融合"}</button></div>`; }).join("")
-          : `<p class="desc">没有可融合的法术（要比本法术星级低、修炼到 ${M} 层）。</p>`;
-      }
+      // 只有被融合的法术需要到最高层（用户定 2026-12-10），主法术不需要到最高层也能融合
+      const L = this.spOwned().filter(x => x !== id).map(x => DATA.spellInfo(x, s.gongfa[x])).filter(x => x.star < g.star && x.lv >= M).sort((a, b) => b.star - a.star);
+      h += L.length ? L.map(x => { const full = (fu[x.star] || 0) >= C.PER_STAR;
+        return `<div class="line"><div>《${x.name}》<small>${x.star}星 · ${x.el.name}系 · 伤害 +${U.dec(P[Math.min(x.star - 1, P.length - 1)] || 0)}%</small></div><button class="sm" onclick="G.spellFuse('${id}','${x.id}')" ${full ? "disabled" : ""}>${full ? "已满" : "融合"}</button></div>`; }).join("")
+        : `<p class="desc">没有可融合的法术（要比本法术星级低、修炼到 ${M} 层）。</p>`;
       this.modal(`<h2 class="q1">《${g.name}》融合</h2>${h}<div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     spellFuse(id, fid) {
       const s = this.s, g = DATA.spellInfo(id, s.gongfa[id]), f = fid !== id && s.gongfa[fid] && DATA.spellInfo(fid, s.gongfa[fid]), C = DATA.fuseCfg(), M = this.spMax();
-      if (!s.gongfa[id] || !g || !f || g.lv < M || f.lv < M || f.star >= g.star) return;
+      if (!s.gongfa[id] || !g || !f || f.lv < M || f.star >= g.star) return;   // 只有被融合的法术需要到最高层（用户定 2026-12-10），主法术不需要
       const fu = (s.spFuse = s.spFuse || {})[id] = s.spFuse[id] || {};
       if ((fu[f.star] || 0) >= C.PER_STAR) return this.log(`${f.star}星法术已融合 ${C.PER_STAR} 本。`, "sys");
       // 被融合法术的融合数量、精研次数按两边较高的保留（融合按星取较大，上限 PER_STAR；用户定）
