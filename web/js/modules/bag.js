@@ -1025,7 +1025,7 @@ G.module({
       this.modal(`<h2>${rep === undefined ? "放入" : "更换"}法术</h2><div class="row small" style="gap:6px;justify-content:flex-start;margin:6px 0">
       <button class="sm ${P.by === "lv" ? "active" : ""}" onclick="G.setSpPickSort('lv')">按等级 ${P.lvUp ? "低→高" : "高→低"}</button>
       <button class="sm ${P.by === "star" ? "active" : ""}" onclick="G.setSpPickSort('star')">按星级 ${P.starUp ? "低→高" : "高→低"}</button></div>` + infos.map(g => {
-        const fu = g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%（${DATA.fuseTxt(g.fu)}）</span>` : "未融合";
+        const fu = g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%</span>` : "未融合";
         const jy = g.jy ? `<span class="c-green">精研 ${U.fmt(g.jy)} 次 · 属性伤害 +${U.fmt(g.jyDmg)}</span>` : "未精研";
         const nx = g.lv < this.spMax() ? ` · 下一层攻击×${U.dec(g.next)}%` : "";
         return `<div class="line"><div>《${g.name}》<span class="tag c-red">${g.star}星</span><small>${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)} · 伤害×${U.dec((g.pct + (g.fuPct || 0)) * this.dmgAddK(g.el))}% · 耗法力 ${this.ssSpManaTxt(g)} · 每场 ${g.uses} 次${nx}</small><small>${fu} · ${jy}</small></div>
@@ -1077,7 +1077,7 @@ G.module({
     // 点法术栏：显示详细，可卸下
     openSpellSlot(i) {
       const id = this.s.spellSlots[i], g = id && DATA.spellInfo(id, this.s.gongfa[id]); if (!g) return;
-      this.modal(`<h2 class="q1">《${g.name}》</h2><p><span class="c-red">${g.star}星</span> · ${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)}<br>${this.spellDmgTxt(g, 1)}<br>耗法力 ${this.ssSpManaTxt(g)} · 每场战斗最多 ${g.uses} 次<br>${g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%（${DATA.fuseTxt(g.fu)}）</span>` : "未融合"} · ${g.jy ? `<span class="c-green">已精研 ${U.fmt(g.jy)} 次</span>` : "未精研"}</p>
+      this.modal(`<h2 class="q1">《${g.name}》</h2><p><span class="c-red">${g.star}星</span> · ${g.el.name}系 · <span class="c-green">${g.lv} 层</span> · 攻击 ${U.fmt(g.atk)}<br>${this.spellDmgTxt(g, 1)}<br>耗法力 ${this.ssSpManaTxt(g)} · 每场战斗最多 ${g.uses} 次<br>${g.fuPct ? `<span class="c-green">融合 +${U.dec(g.fuPct)}%</span>` : "未融合"} · ${g.jy ? `<span class="c-green">已精研 ${U.fmt(g.jy)} 次</span>` : "未精研"}</p>
         <div class="btns g2"><button onclick="G.openSpellJy('${id}')">精研</button><button onclick="G.openSpellFuse('${id}')">融合</button>
         <button onclick="G.unslotSpell(${i})">卸下</button><button onclick="G.openSpellPick(${i})">更换</button><button class="row-full" onclick="G.closeModal()">关闭</button></div>`);
     },
