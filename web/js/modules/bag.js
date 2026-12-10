@@ -323,10 +323,9 @@ G.module({
           } else v += this.matsValue(DATA.forgeEqMats(k)) + this.smVal("ys", (Y[fb ? "fabao" : "equip"] || [])[k] || 0, fb ? DATA.elIdx(e.el) : 0);
         }
         const rj = DATA.rjCount(e);
-        for (let i = 0; i < rj; i++) {   // 第 1~10 次按 1 星材料，第 11~20 次按 2 星……
+        for (let i = 0; i < rj; i++) {   // 第 1~10 次按 1 星材料，第 11~20 次按 2 星……；精炼不再要耀石（用户定 2026-12-10），只算矿石
           const t = Math.min(g, Math.floor(i / 10));
           v += this.matsValue(ring ? DATA.ringMats(t) : DATA.forgeEqMats(t));
-          v += this.smVal("ys", (Y[fb ? "fabao" : ring ? "ring" : "equip"] || [])[t] || 0, fb ? DATA.elIdx(e.el) : 0);
         }
         return v;
       }

@@ -609,7 +609,7 @@ G.module({
       if (DATA.rjTop(e)) return this.log(`已精炼到上限（${DATA.rjCap(e)}次）。`, "sys");
       if (s.furnaceUse.qi < 0) return this.log("炼器必须装有炼器炉（宗门宝库 · 杂物可兑换一星炼器炉）。", "sys");
       if (s.forgeJob && s.forgeQueue.length >= CFG.furnace.QUEUE) return this.log(`队列已满（最多 ${CFG.furnace.QUEUE} 个）。`, "sys");
-      const mats = DATA.refineMats(e);   // 精炼只要这件 + 炼制同星的材料（另加同档耀石：法宝同属性，装备 / 戒指任意）；不需要另一件同星同类的
+      const mats = DATA.refineMats(e);   // 精炼只要这件 + 炼制同星的材料（精炼不再要耀石，用户定 2026-12-10）；不需要另一件同星同类的
       const sm = DATA.refineSm(e);
       if (!this.hasMats(mats)) return this.log("矿石不足。", "sys");
       if (!this.smHave(sm)) return this.log(`缺少${sm.filter(x => this.smCount(x.k, x.ft) < x.n).map(x => DATA.smName(x.k, x.ft)).join("、")}（秘境、灵地掉落）。`, "sys");
