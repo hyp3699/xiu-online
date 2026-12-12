@@ -52,7 +52,7 @@ G.module({
         ${line("道童固定聚灵", "+" + U.num(sf))}
         ${(n => n > 0 ? line("聚灵阵心得", "+" + U.num(n)) : "")(this.xdJlGather ? this.xdJlGather() : 0)}
         ${(e => e.gather > 0 ? line("阵旗", "×" + U.dec(1 + e.gather / 100, 3), `聚灵合计 +${U.dec(e.gather)}%（乘在合计上）`) : "")(this.zqEff())}
-        ${line("<b>聚灵合计</b>", "+" + U.num(this.gatherAmount()))}
+        ${line("<b>聚灵合计</b>", "+" + U.int(this.gatherAmount()))}
         <h3 style="margin-top:12px">灵气消耗</h3>
         ${(u => line("修为修炼", U.num(u.exp)) + line("肉身修炼", U.num(u.body)) + line("功法修炼", U.num(u.gf)))(this.lingUseParts())}
         ${(o => o.gf + o.exp + o.body > 0 ? line("神识功法《敛息归元诀》", "减少消耗 " + U.num(o.gf + o.exp + o.body)) : "")(this.lxShare ? this.lxShare() : { gf: 0, exp: 0, body: 0 })}
@@ -224,13 +224,13 @@ G.module({
     // 聚灵阵
     const cap = this.lingCap(), max = a.lv >= DATA.array.MAX, f = this.arrayFactor();
     return rooms + `<div class="card"><div class="jl-top"><h3>${DATA.caveName("array")} · ${a.lv} 级</h3>
-      <div class="small jl-l">聚灵中（每 10 秒 +${U.num(this.gatherAmount())} 灵气）</div>
+      <div class="small jl-l">聚灵中（每 10 秒 +${U.int(this.gatherAmount())} 灵气）</div>
       <div class="small jl-l">修炼消耗 <b class="${(u => u > 0 ? "c-red" : "")(this.lingUse() + (this.zfKeep ? this.zfKeep() : 0))}">${(u => u > 0 ? "-" + U.num(u) : "0")(this.lingUse() + (this.zfKeep ? this.zfKeep() : 0))}</b></div>
       <div class="jl-btns"><button class="sm jl-add jl-lm" onclick="G.openLmSw()"><span>灵</span><span>脉</span></button><button class="sm jl-add" onclick="G.openGatherInfo()">聚灵加成</button></div></div>
       <div class="bar tick"><div id="gather-bar"></div></div>
       <div class="row small"><span>灵气</span><span>${U.fmt(s.ling)} / ${U.fmt(cap)}</span></div>
       <div class="bar ling"><div style="width:${Math.min(100, s.ling / cap * 100)}%"></div></div>
-      <div class="line"><div>每 10 秒聚灵</div><b>+${U.num(this.gatherAmount())}</b></div>
+      <div class="line"><div>每 10 秒聚灵</div><b>+${U.int(this.gatherAmount())}</b></div>
       <div class="line"><div>修炼速度加成</div><b>+${U.num((f - 1) * 100)}%</b></div>
       <div class="line"><div>下一级<small>加成 +${U.num((DATA.array.factor(a.lv + 1) - 1) * 100)}%，聚灵 +${U.num(DATA.array.gather(a.lv + 1) + DATA.array.flat(a.lv + 1))}</small></div><b>${max ? "满级" : U.fmt(DATA.array.cost(a.lv)) + " 灵石"}</b></div>
       <div class="btns">
