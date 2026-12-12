@@ -2399,8 +2399,8 @@ G.module({
     // 普通地图探索 / 历练 / 出窍一次的药材、矿石总数范围：第 1 级地图 dropTotal.explore，再按地图等级、人物大境界加（用户定）
     exDrop(a, reg) {   // a 地图序号，reg 区域（0 东 1 西 2 南 3 北）
       const T = CFG.dropTotal || {}, D = T.explore || {}, m = DATA.maps[a] || {}, idx = DATA.worldMapIdx[m.w || "fan"] || [], mi = Math.max(0, idx.indexOf(a));
-      const zi = mi * DATA.regionCount + Math.max(0, Math.min(DATA.regionCount - 1, Math.floor(+reg || 0))), nr = Math.max(0, this.r() || 0), E = Math.max(1, T.REALM_MIN_EVERY ?? 2), o = {};
-      const up = zi * (T.ZONE_MAX_ADD ?? 1) + nr * (T.REALM_MAX_ADD ?? 1), lo = mi * (T.MAP_MIN_ADD ?? 1) + Math.floor(nr / E);   // 每界单独从第一图东域算（用户定 2026-11-28）
+      const zi = mi * DATA.regionCount + Math.max(0, Math.min(DATA.regionCount - 1, Math.floor(+reg || 0))), nr = Math.max(0, this.r() || 0), EM = Math.max(1, T.REALM_MAX_EVERY ?? 2), o = {};
+      const up = zi * (T.ZONE_MAX_ADD ?? 1) + Math.floor(nr / EM) * (T.REALM_MAX_ADD ?? 1), lo = mi * (T.MAP_MIN_ADD ?? 1);   // 每界单独从第一图东域算（用户定 2026-11-28）；人物境界每 2 个大境界只加最多，不加最少（用户定 2026-12-12）
       for (const k of ["herb", "ore"]) if (D[k]) { const mx = D[k][1] + up; o[k] = [Math.min(mx, D[k][0] + lo), mx]; }
       return o;
     },
