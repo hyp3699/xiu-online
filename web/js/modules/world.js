@@ -2826,7 +2826,7 @@ G.module({
           else if (x.mj !== undefined && !x.mk) this.rollLgSeed(x);   // 金丹及以上秘境：几率掉灵果种子（config/garden.js LINGGUO）
           if (!lost && this.rollSsHerb) this.rollSsHerb(x);   // 神识功法药材（元魂果、凝魂芝，config/shenshi.js HERB_DROP）
           const got = this.giveLoot(x.loot, 1);
-          x.last = `${x.once ? "历练" : x.mj !== undefined ? "探索" : `探索${DATA.regionName(x.map, x.reg || 0)}`}${lost ? `（第 ${x.step} 步战败，提前结束）` : ""}：${got || "一无所获"}`;
+          x.last = `${x.once ? "历练" : x.mj !== undefined ? "探索" : `${x.cq ? "出窍" : "探索"}${DATA.regionName(x.map, x.reg || 0)}`}${lost ? `（第 ${x.step} 步战败，提前结束）` : ""}：${got || "一无所获"}`;   // 出窍显示「出窍地图·域：…」，探索保持「探索地图·域：…」（用户定 2026-12-12）
           this.log(x.mj !== undefined ? this.exName(x) + x.last : x.last, lost ? "bad" : "gold");
           // 保存这一次的全部事件，结束后也能查看（含失败那一步）
           s.lastRun = { title: x.mj !== undefined || x.once ? `${this.exName(x)} · ${x.last}` : x.last, ev: x.ev.slice(), bad: lost };   // 自动探索的记录本身已带地图名·域，不用再拼
