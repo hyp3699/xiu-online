@@ -25,14 +25,15 @@ CFG.sect = {
   AFFAIR_STAR_ADD: 2,       // 事务堂普通任务贡献随宗门星级：每高 1 星每项 +2（2 星 +2 … 10 星 +18，用户定 2026-11-28）
   // 大殿职务（逐级晋升，先过晋升考验）：cost 晋升贡献（× (1 + RANK_COST_STAR_PCT% × (星级 − 1))）；daily 每日俸禄灵石 × 星级倍率 × 职务倍率
   //   需要境界：外门 = REQ_REALM，其余见 config/mobs.js 的 sect 考官
+  //   晋升贡献 2026-12-13 用户定降低 30%（原 200 / 500 / 1000 / 1600 / 2400 / 3600）
   ranks: [
     { name: "外门弟子", cost: 0,      daily: 1000 },
-    { name: "内门弟子", cost: 200,    daily: 2000 },
-    { name: "真传弟子", cost: 500,   daily: 3000 },
-    { name: "核心弟子", cost: 1000,  daily: 4000 },
-    { name: "宗门长老", cost: 1600,  daily: 5000 },
-    { name: "宗门供奉", cost: 2400,  daily: 6000 },
-    { name: "宗主",     cost: 3600, daily: 8000 },
+    { name: "内门弟子", cost: 140,    daily: 2000 },
+    { name: "真传弟子", cost: 350,   daily: 3000 },
+    { name: "核心弟子", cost: 700,   daily: 4000 },
+    { name: "宗门长老", cost: 1120,  daily: 5000 },
+    { name: "宗门供奉", cost: 1680,  daily: 6000 },
+    { name: "宗主",     cost: 2520, daily: 8000 },
   ],
   // 事务堂（自动循环，离线继续）：rank 最低职务序号  time 每次分钟  contrib / stone 每次奖励 × 职务倍率；贡献另加 AFFAIR_STAR_ADD × (宗门星级 − 1)；灵石 = 贡献 × AFFAIR_STONE_K
   affair: {
