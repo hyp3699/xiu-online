@@ -1123,6 +1123,7 @@ html[data-bg] .trib,html.bg-light .trib{--c-deep:#14110f;--c-bar:#1b1713;--c-car
 .mats-desc+.line,.mats-desc~.craft-log{clear:both}
 
 /* 耀石选择：不管几种都一行，图标在上、文字在下 */
+.cpk-mat.click{cursor:pointer;border-color:var(--t-gold)}
 .room-grid.ys-row{gap:4px}
 .room-grid.ys-row button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 1px;min-width:0;font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden}
 .room-grid.ys-row .li{float:none;width:26px;height:26px;margin:2px 0}

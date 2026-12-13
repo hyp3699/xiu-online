@@ -512,6 +512,7 @@ G.module({
       if (kind === "enh") this._ysSel.enh = this.ysArg(v);
       else { const cur = this.ysSel(kind), i = this.ysArg(v);
         this._ysSel[this.ysKey(kind)] = i < 0 ? [] : cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b); }
+      if (this._ysPop === kind) return this.openYsPick(kind, this._ysPopN);
       if (kind === "enh") return this.drawEnhance(); if (kind === "rf") return this.openRefineList(); if (this._cpShown === "qi" && document.querySelector("#modal-box .cpk")) return this.openForgeList(); const a = this._forgeArgs; if (a) this.openForgeN(...a); },
     ysRow(kind, n, noAuto) {   // noAuto：升星选择装备时不给「自动」，必须手动选耀石（可多选，平分）
       if (!n) return ""; const cur = this.ysSel(kind), names = (CFG.mijing.items.ys || {}).names || [], multi = kind !== "enh";
@@ -624,6 +625,7 @@ G.module({
       if (s.furnaceUse.qi < 0) return this.log("炼器必须装有炼器炉（宗门宝库 · 杂物可兑换一星炼器炉）。", "sys");
       if (s.forgeJob && s.forgeQueue.length >= CFG.furnace.QUEUE) return this.log(`队列已满（最多 ${CFG.furnace.QUEUE} 个）。`, "sys");
       const mats = DATA.refineMats(e);   // 精炼只要这件 + 炼制同档的材料（耀石为同档炼制的 REFINE_PCT%，用户定 2026-12-13）；不需要另一件同星同类的
+      if (e.slot !== "fabao" && !this.ysPick(ys).length) return this.log("精炼装备 / 戒指先选择耀石种类。", "sys");   // 没有自动选择，必须手动选（用户定 2026-12-13）
       const sm = this.refineSmSel(e, ys);
       if (!this.hasMats(mats)) return this.log("矿石不足。", "sys");
       if (!this.smHave(sm)) return this.log(`缺少${sm.filter(x => this.smCount(x.k, x.ft) < x.n).map(x => DATA.smName(x.k, x.ft)).join("、")}（秘境、灵地掉落）。`, "sys");
@@ -1088,6 +1090,10 @@ Object.assign(G, {
     }).map(x => x.key.startsWith("lz:") || x.key.startsWith("zq:") ? x : Object.assign(x, { note: x.note || (!has ? "没有装炼器炉" : full ? "炼器队列已满" : "") }));   // 灵珠、阵旗的 note 上面已写（灵珠不需要炼器炉）
     this.cpView("qi", "选择配方", L, "开始炼器", "没有可选的配方：炉子图纸在门派宝库兑换，装备图谱、空间石、灵珠在门派炼器室学习，或到「隐藏」取消隐藏。");
   },
+  // 点精炼材料的耀石图片：弹窗选耀石（单选 / 多选平分），选完确定回精炼页（用户定 2026-12-13）
+  openYsPick(kind, n) { this._ysPop = kind; this._ysPopN = n;
+    this.modal(`<h2>选择耀石</h2>${this.ysRow(kind, n, true)}<p class="desc">点一种是单选，点多种平分消耗，再点取消。</p><div class="btns"><button class="primary" onclick="G.closeYsPick()">确定</button></div>`); },
+  closeYsPick() { this._ysPop = null; this.openRefineList(); },
   // 开始精炼：身上、法宝栏、背包的装备 / 法宝 / 戒指做成格子，选中后在下面开始（或排队）精炼
   openRefineList() {
     const s = this.s, list = [], full = !!(s.forgeJob && s.forgeQueue.length >= CFG.furnace.QUEUE), has = s.furnaceUse.qi >= 0;
@@ -1096,11 +1102,15 @@ Object.assign(G, {
     s.bag.forEach(it => { if (it && it.t === "eq" && it.e.attrs) list.push([it.e, ""]); });
     list.forEach(([e]) => { if (!e.uid) e.uid = DATA.newUid(); });
     const sel = this.ysSel("rf");
-    const L = list.map(([e, where]) => { const top = DATA.rjTop(e), mats = DATA.refineMats(e), sm = this.refineSmSel(e, sel), img = DATA.eqIcon(e);
-      const ok = !top && has && !full && this.hasMats(mats) && this.smHave(sm), yn = sm.reduce((a, x) => a + x.n, 0);
+    const L = list.map(([e, where]) => { const top = DATA.rjTop(e), mats = DATA.refineMats(e), img = DATA.eqIcon(e);
+      const needPick = e.slot !== "fabao" && !sel.length;   // 装备 / 戒指精炼必须手动选耀石，没有自动（用户定 2026-12-13）
+      let sm = this.refineSmSel(e, sel); const yn = sm.reduce((a, x) => a + x.n, 0);
+      if (needPick) sm = [{ k: "ys", ft: -1, n: yn, txt: "选择耀石" }];   // 没选过：占位格，点开弹窗选
+      if (e.slot !== "fabao") sm = sm.map(x => ({ ...x, click: `G.openYsPick('rf',${yn})` }));   // 点耀石图片弹出选择窗（用户定 2026-12-13）
+      const ok = !top && has && !full && !needPick && this.hasMats(mats) && this.smHave(sm);
       return { key: e.uid, tag: DATA.XING[e.g], name: `<span class="q${e.q}">${this.itemName({ t: "eq", e })}</span>`, sub: `${where || "背包"} · ${DATA.rjName(e)}`, icon: img ? DATA.eqTierIco(img, e.g, e.slot === "ring") : "",
-        mats: top ? [] : mats, sm: top ? [] : sm, extra: !top && e.slot !== "fabao" ? this.ysRow("rf", yn) : "", per: this.forgePer("rf", e.g), rate: this.forgeRate("eq", e.g), max: ok ? this.rfMax(e, mats, sm) : 0, run: n => this.refineEq(e.uid, n, sel.length ? sel : undefined),
-        note: top ? "已精炼满" : !has ? "没有装炼器炉" : full ? "炼器队列已满" : "" }; });
+        mats: top ? [] : mats, sm: top ? [] : sm, per: this.forgePer("rf", e.g), rate: this.forgeRate("eq", e.g), max: ok ? this.rfMax(e, mats, sm) : 0, run: n => this.refineEq(e.uid, n, sel.length ? sel : undefined),
+        note: top ? "已精炼满" : !has ? "没有装炼器炉" : full ? "炼器队列已满" : needPick ? "点耀石图片选择种类" : "" }; });
     this.cpView("rf", "选择精炼物品", L, "开始精炼", "身上和背包里都没有装备、法宝、戒指。");
   },
   /* ---------- 炼丹 / 炼器 / 精炼 选择窗口（上：2 列格子；下：所需材料、成功率、数量、消耗时间、开始按钮）
@@ -1116,11 +1126,11 @@ Object.assign(G, {
     // 格子一行：【四星】磐石戒（名字前面重复的星级 / 阶去掉）
     const short = x => String(x.name).replace(new RegExp("^(<span[^>]*>)?" + x.tag + "·?"), "$1") || x.name;
     const tile = (x, sel = true) => `<div class="cpk-tile${sel && cur && x.key === cur.key ? " on" : ""}${x.max > 0 ? "" : " off"}" onclick="G.cpSel('${x.key}')">${x.tag ? `<span class="cpk-tag">【${x.tag}】</span>` : ""}<span class="cpk-nm">${short(x)}</span>${x.full ? `<span class="cpk-full">已满</span>` : ""}</div>`;
-    const mat = (src, have, need, name) => `<div class="cpk-mat${have >= need ? "" : " lack"}">${src ? `<img src="${src}" alt="" loading="lazy">` : ""}<b>${name}</b><span>${U.fmt(have)}/${U.fmt(need)}</span></div>`;
+    const mat = (src, have, need, name, click) => `<div class="cpk-mat${have >= need ? "" : " lack"}${click ? " click" : ""}"${click ? ` onclick="${click}"` : ""}>${src ? `<img src="${src}" alt="" loading="lazy">` : ""}<b>${name}</b><span>${U.fmt(have)}/${U.fmt(need)}</span></div>`;
     let foot = "";
     if (cur) {
       const n = cur.noQty ? 1 : st.n, mats = (cur.mats || []).map(m => mat(m.kind === "sm" ? DATA.smIcon(m.g, m.ft) : DATA.matImg(m.kind, m.g), this.countMat(m.kind, m.g, false, m.ft), m.n * n, DATA.matFull(m.kind, m.g)))
-        .concat((cur.sm || []).map(x => mat(DATA.smIcon(x.k, x.ft), this.smCount(x.k, x.ft), x.n * n, x.txt || DATA.smName(x.k, x.ft))));
+        .concat((cur.sm || []).map(x => mat(DATA.smIcon(x.k, x.ft), this.smCount(x.k, x.ft), x.n * n, x.txt || DATA.smName(x.k, x.ft), x.click)));
       // 下方：第一行 名字（框外） | 成功率；第二行 图片框（图居中）| 材料…开始按钮（图片框上下和右栏对齐）
       foot = `<div class="cpk-foot"><b class="cpk-name">${cur.name}</b><p class="cpk-rate">成功率：${this.ratePct(cur.rate)}</p>
         <div class="cpk-sel"><div class="cpk-ico">${cur.icon || ""}</div>${cur.sub || cur.desc ? `<div class="cpk-sub">${cur.sub ? `<small>${cur.sub}</small>` : ""}${cur.desc ? `<span class="tag">${cur.desc}</span>` : ""}</div>` : ""}</div>

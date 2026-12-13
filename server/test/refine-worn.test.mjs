@@ -15,9 +15,9 @@ const count = s => s.bag.filter(x => x && x.t === "eq").length + (s.fabao || [])
 
 test("身上装备、法宝栏、背包都能精炼：精炼时拿走，出炉放回背包，不会多出一件", () => {
   const { G, s, w, f, b } = setup(), n0 = count(s);
-  G.refineEq(w.uid); G.refineEq(f.uid); G.refineEq(b.uid);
+  G.refineEq(w.uid, 1, [0]); G.refineEq(f.uid); G.refineEq(b.uid, 1, [0]);   // 装备精炼必须手动选耀石（2026-12-13）
   assert.equal(s.equip.weapon, null); assert.equal(s.fabao[0], null); assert.equal(s.bag[0], null); assert.equal(count(s), n0 - 3);
-  G.refineEq(w.uid); assert.equal(s.forgeQueue.length, 2);   // 已拿走的不能再点
+  G.refineEq(w.uid, 1, [0]); assert.equal(s.forgeQueue.length, 2);   // 已拿走的不能再点
   G.now = () => T0 + 1e12; for (let k = 0; k < 6; k++) G.craftTick();
   assert.equal(count(s), n0); assert.equal(w.rj, 1); assert.equal(f.rj, 1); assert.equal(b.rj, 1);
   assert.equal(s.bag.filter(x => x && x.t === "eq").length, 3);
@@ -25,14 +25,14 @@ test("身上装备、法宝栏、背包都能精炼：精炼时拿走，出炉�
 
 test("取消精炼放回背包，只放一件", () => {
   const { G, s, f, b } = setup(), n0 = count(s);
-  G.refineEq(f.uid); G.refineEq(b.uid);
+  G.refineEq(f.uid); G.refineEq(b.uid, 1, [0]);
   G.cancelForgeQ(0); G.stopForge();
   assert.equal(count(s), n0); assert.ok(!f.rj && !b.rj);
 });
 
 test("出炉时同一件已在身上，就地 +1，不再放一件", () => {
   const { G, s, w } = setup(), n0 = count(s);
-  G.refineEq(w.uid); s.equip.weapon = w;   // 模拟拿走后原格还留着
+  G.refineEq(w.uid, 1, [0]); s.equip.weapon = w;   // 模拟拿走后原格还留着
   G.now = () => T0 + 1e12; G.craftTick();
   assert.equal(count(s), n0); assert.equal(w.rj, 1);
 });
