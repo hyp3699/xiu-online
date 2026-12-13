@@ -10,9 +10,9 @@ test("炼制物品出售价 = 所耗材料出售价合计 × CRAFT_SELL（0.72�
   const m0 = G.matsValue(D.forgeEqMats(0)) + G.smVal("ys", C.forge.YAOSHI.equip[0]);
   const w = D.rollForged("weapon", 0);
   assert.equal(G.sellPrice({ t: "eq", e: w }), Math.floor(m0 * K));
-  // 精炼 3 次（1 星材料）：每次只加 1 星矿石价值，精炼不再要耀石（用户定 2026-12-10）
+  // 精炼 3 次（1 星材料）：每次加 1 星矿石价值 + 同档炼制耀石的 20%（10 × 20% = 2 个，用户定 2026-12-13）
   const ore0 = G.matsValue(D.forgeEqMats(0));
-  w.rj = 3; assert.equal(G.sellPrice({ t: "eq", e: w }), Math.floor((m0 + 3 * ore0) * K));
+  w.rj = 3; assert.equal(G.sellPrice({ t: "eq", e: w }), Math.floor((m0 + 3 * (ore0 + G.smVal("ys", 2))) * K));
   // 2 星装备 = 1 星 + 2 星材料
   const w2 = D.rollForged("weapon", 1), m2 = G.matsValue(D.forgeEqMats(1)) + 10 * C.forge.YAOSHI.equip[1];
   assert.equal(G.sellPrice({ t: "eq", e: w2 }), Math.floor((m0 + m2) * K));
