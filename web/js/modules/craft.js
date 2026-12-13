@@ -331,7 +331,7 @@ G.module({
       this.craftRec("forgeLog", { at: j.end, name: "精炼" + nm(), ok: j.ok ? 1 : 0 });
       j.done = (j.done || 0) + 1; j.ok = undefined; this.dirty();
       let go = !DATA.rjTop(e);
-      if (go && !j.free) { const mats = DATA.refineMats(e), sm = DATA.refineSm(e);
+      if (go && !j.free) { const mats = DATA.refineMats(e), sm = this.refineSmSel(e, j.ys);   // 连续精炼沿用开始时选的耀石种类
         if (this.hasMats(mats) && this.smHave(sm)) { const got = []; mats.forEach(m => this.takeMat(m.kind, m.g, m.n, false, m.ft)); sm.forEach(x => { const g2 = this.takeSm(x.k, x.n, x.ft); if (g2) got.push(...g2); }); j.sm = got; }
         else { go = false; this.log(`材料不足，${nm()}的连续精炼停止。`, "sys"); } }
       if (!go) { j.stop = 1; return false; }
@@ -499,23 +499,26 @@ G.module({
       return Math.max(0, max);
     },
     // 装备 / 戒指耀石选择（只在界面记，不存档）：可多选、消耗平分，空 = 自动（先扣最多的那种）；强化（enh）仍单选
-    ysKey(kind) { return kind === "ring" || kind === "enh" ? kind : "eq"; },   // eq 装备炼制 / ring 戒指炼制 / enh 强化，各记各的
+    ysKey(kind) { return kind === "ring" || kind === "enh" || kind === "rf" ? kind : "eq"; },   // eq 装备炼制 / ring 戒指炼制 / rf 精炼 / enh 强化，各记各的
     ysPick(ys) { const n = ((CFG.mijing.items.ys || {}).names || []).length;
       return [...new Set((Array.isArray(ys) ? ys : [ys]).map(v => Number(v)).filter(v => Number.isInteger(v) && v >= 0 && v < n))].sort((a, b) => a - b); },
     ysPickSplit(n, list) { const base = Math.floor(n / list.length), rem = n - base * list.length;   // 平分：余数给排前面的种类各 +1
       return list.map((ft, i) => ({ k: "ys", ft, n: base + (i < rem ? 1 : 0) })).filter(x => x.n > 0); },
+    // 精炼耀石：装备 / 戒指按玩家选的种类平分（空 = 自动）；法宝固定同属性，不看选择
+    refineSmSel(e, ys) { const sm = DATA.refineSm(e), list = e && e.slot !== "fabao" ? this.ysPick(ys) : [];
+      return list.length && sm.length ? this.ysPickSplit(sm[0].n, list) : sm; },
     ysSel(kind) { const v = (this._ysSel || {})[this.ysKey(kind)]; return kind === "enh" ? (v >= 0 ? v : -1) : this.ysPick(v); },
     setYs(kind, v) { this._ysSel = this._ysSel || {};
       if (kind === "enh") this._ysSel.enh = this.ysArg(v);
       else { const cur = this.ysSel(kind), i = this.ysArg(v);
         this._ysSel[this.ysKey(kind)] = i < 0 ? [] : cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i].sort((a, b) => a - b); }
-      if (kind === "enh") return this.drawEnhance(); if (this._cpShown === "qi" && document.querySelector("#modal-box .cpk")) return this.openForgeList(); const a = this._forgeArgs; if (a) this.openForgeN(...a); },
+      if (kind === "enh") return this.drawEnhance(); if (kind === "rf") return this.openRefineList(); if (this._cpShown === "qi" && document.querySelector("#modal-box .cpk")) return this.openForgeList(); const a = this._forgeArgs; if (a) this.openForgeN(...a); },
     ysRow(kind, n, noAuto) {   // noAuto：升星选择装备时不给「自动」，必须手动选耀石（可多选，平分）
       if (!n) return ""; const cur = this.ysSel(kind), names = (CFG.mijing.items.ys || {}).names || [], multi = kind !== "enh";
       const on = v => multi ? (v < 0 ? !cur.length : cur.includes(v)) : v === cur;
       const b = (v, label) => `<button class="${on(v) ? "active" : ""}" onclick="G.setYs('${kind}',${v})">${label}</button>`;
       const share = multi && cur.length > 1 ? `，${cur.length}种平分` : "";
-      return `<p class="desc">耀石（${kind === "enh" ? "每次" : "每件"} ${U.fmt(n)}${share}）：</p><div class="room-grid ys-row" style="grid-template-columns:repeat(${names.length + (noAuto ? 0 : 1)},1fr)">${noAuto ? "" : b(-1, `自动<br>${U.fmt(this.smCount("ys", -1))}`)}${names.map((_, i) => b(i, `${DATA.smName("ys", i).replace(DATA.smName("ys"), "") || DATA.smName("ys", i)}${DATA.li(DATA.smIcon("ys", i))}${U.fmt(this.smCount("ys", i))}`)).join("")}</div>`;
+      return `<p class="desc">耀石（${kind === "enh" || kind === "rf" ? "每次" : "每件"} ${U.fmt(n)}${share}）：</p><div class="room-grid ys-row" style="grid-template-columns:repeat(${names.length + (noAuto ? 0 : 1)},1fr)">${noAuto ? "" : b(-1, `自动<br>${U.fmt(this.smCount("ys", -1))}`)}${names.map((_, i) => b(i, `${DATA.smName("ys", i).replace(DATA.smName("ys"), "") || DATA.smName("ys", i)}${DATA.li(DATA.smIcon("ys", i))}${U.fmt(this.smCount("ys", i))}`)).join("")}</div>`;
     },
     openForgeN(kind, g, slot, ft, el) {
       const job = { kind, g }; if (kind === "ring") job.r = +slot; else if (slot) job.slot = slot; if (slot === "fabao") { job.ft = +ft; job.el = el; }
@@ -614,14 +617,14 @@ G.module({
       s.bag.forEach((x, i) => { if (x && x.t === "eq" && same(x.e)) { s.bag[i] = null; got = true; } });   // 固定格子：拿走后该格留空，不往前挪
       return got;
     },
-    refineEq(uid, n) {   // n：连续精炼次数（只占一个队列位，每次出炉后再扣下一次的材料）
+    refineEq(uid, n, ys) {   // n：连续精炼次数（只占一个队列位，每次出炉后再扣下一次的材料）；ys = 选的耀石种类（装备 / 戒指，可多选平分，空 = 自动）
       const s = this.s, e = this.rfLive(uid);
       if (!e) return this.log("精炼失败：那件已不在。", "sys");
       if (DATA.rjTop(e)) return this.log(`已精炼到上限（${DATA.rjCap(e)}次）。`, "sys");
       if (s.furnaceUse.qi < 0) return this.log("炼器必须装有炼器炉（宗门宝库 · 杂物可兑换一星炼器炉）。", "sys");
       if (s.forgeJob && s.forgeQueue.length >= CFG.furnace.QUEUE) return this.log(`队列已满（最多 ${CFG.furnace.QUEUE} 个）。`, "sys");
       const mats = DATA.refineMats(e);   // 精炼只要这件 + 炼制同档的材料（耀石为同档炼制的 REFINE_PCT%，用户定 2026-12-13）；不需要另一件同星同类的
-      const sm = DATA.refineSm(e);
+      const sm = this.refineSmSel(e, ys);
       if (!this.hasMats(mats)) return this.log("矿石不足。", "sys");
       if (!this.smHave(sm)) return this.log(`缺少${sm.filter(x => this.smCount(x.k, x.ft) < x.n).map(x => DATA.smName(x.k, x.ft)).join("、")}（秘境、灵地掉落）。`, "sys");
       const free = this.craftFree(), gotSm = [];
@@ -631,7 +634,7 @@ G.module({
         return this.log("精炼失败：那件已不在，材料已退回。", "sys");
       }
       this.dirty();
-      const job = { kind: "rf", g: e.g, item: e, sm: gotSm }; if (free) job.free = 1;
+      const job = { kind: "rf", g: e.g, item: e, sm: gotSm }; if (free) job.free = 1; if (e.slot !== "fabao" && this.ysPick(ys).length) job.ys = this.ysPick(ys);
       n = Math.max(1, Math.min(Math.floor(+n) || 1, DATA.rjCap(e) - DATA.rjCount(e))); if (n > 1) { job.n = n; job.done = 0; }
       if (s.forgeJob) { s.forgeQueue.push(job); this.log(`${this.jobName(job)}加入队列。`, "sys"); }
       else { s.forgeJob = Object.assign(job, { end: this.now() + this.forgePer("rf", e.g) }); this.log(`开始${this.jobName(job)}。`, "good"); }
@@ -1092,10 +1095,11 @@ Object.assign(G, {
     (s.fabao || []).forEach(e => { if (e && e.attrs) list.push([e, "法宝栏"]); });
     s.bag.forEach(it => { if (it && it.t === "eq" && it.e.attrs) list.push([it.e, ""]); });
     list.forEach(([e]) => { if (!e.uid) e.uid = DATA.newUid(); });
-    const L = list.map(([e, where]) => { const top = DATA.rjTop(e), mats = DATA.refineMats(e), sm = DATA.refineSm(e), img = DATA.eqIcon(e);
-      const ok = !top && has && !full && this.hasMats(mats) && this.smHave(sm);
+    const sel = this.ysSel("rf");
+    const L = list.map(([e, where]) => { const top = DATA.rjTop(e), mats = DATA.refineMats(e), sm = this.refineSmSel(e, sel), img = DATA.eqIcon(e);
+      const ok = !top && has && !full && this.hasMats(mats) && this.smHave(sm), yn = sm.reduce((a, x) => a + x.n, 0);
       return { key: e.uid, tag: DATA.XING[e.g], name: `<span class="q${e.q}">${this.itemName({ t: "eq", e })}</span>`, sub: `${where || "背包"} · ${DATA.rjName(e)}`, icon: img ? DATA.eqTierIco(img, e.g, e.slot === "ring") : "",
-        mats: top ? [] : mats, sm: top ? [] : sm, per: this.forgePer("rf", e.g), rate: this.forgeRate("eq", e.g), max: ok ? this.rfMax(e, mats, sm) : 0, run: n => this.refineEq(e.uid, n),
+        mats: top ? [] : mats, sm: top ? [] : sm, extra: !top && e.slot !== "fabao" ? this.ysRow("rf", yn) : "", per: this.forgePer("rf", e.g), rate: this.forgeRate("eq", e.g), max: ok ? this.rfMax(e, mats, sm) : 0, run: n => this.refineEq(e.uid, n, sel.length ? sel : undefined),
         note: top ? "已精炼满" : !has ? "没有装炼器炉" : full ? "炼器队列已满" : "" }; });
     this.cpView("rf", "选择精炼物品", L, "开始精炼", "身上和背包里都没有装备、法宝、戒指。");
   },
