@@ -36,11 +36,11 @@ CFG.realm = {
   AUTO: {
     on: 1,
     // 第一个境界每层比 1 星宗门功法每层高 %，每种属性单独设；可写负数，-12 = 比功法低 12%（res = 六系抗性）
-    XW_FIRST_PCT:   { hp: 16, atk: 17, def: 15, mana: 12, speed: 19, hit: 13, dodge: 13, res: -55 },   // 修为
-    BODY_FIRST_PCT: { hp: 14, atk: 13, def: 15, speed: 11, hit: 17, dodge: 13, res: -47 },             // 肉身（不加法力）
+    XW_FIRST_PCT:   { hp: 15, atk: 17, def: 14, mana: 12, speed: 19, hit: 13, dodge: 13, res: -55 },   // 修为
+    BODY_FIRST_PCT: { hp: 15, atk: 13, def: 16, speed: 11, hit: 17, dodge: 13, res: -47 },             // 肉身（不加法力）
     // 全部境界合计 = 宗门功法合计的 %（写一个数 = 全部属性一样；也可写 { hp: 55, atk: 50 } 分别设）
-    XW_TOTAL_PCT: 49,      // 修为（用户定）
-    BODY_TOTAL_PCT: 41,    // 肉身（用户定）
+    XW_TOTAL_PCT: 43,      // 修为（用户定）
+    BODY_TOTAL_PCT: 39,    // 肉身（用户定）
     RAND_PCT: 2,           // 随机：每突破一层，每项属性在上面百分比基础上随机 ±2%（例 12% → 10%~14%）；0 = 不随机
   },
   GAIN: [
