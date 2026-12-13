@@ -40,7 +40,7 @@ CFG.realm = {
     BODY_FIRST_PCT: { hp: 14, atk: 13, def: 15, speed: 11, hit: 17, dodge: 13, res: -47 },             // 肉身（不加法力）
     // 全部境界合计 = 宗门功法合计的 %（写一个数 = 全部属性一样；也可写 { hp: 55, atk: 50 } 分别设）
     XW_TOTAL_PCT: 49,      // 修为（用户定）
-    BODY_TOTAL_PCT: 43,    // 肉身（用户定）
+    BODY_TOTAL_PCT: 41,    // 肉身（用户定）
     RAND_PCT: 2,           // 随机：每突破一层，每项属性在上面百分比基础上随机 ±2%（例 12% → 10%~14%）；0 = 不随机
   },
   GAIN: [
@@ -82,7 +82,7 @@ CFG.realm = {
   BODY_GAIN_RATE: 1,   // 肉身突破属性总倍率
   // 肉身占比（用户定）：第 1 个大境界（练气）十层时肉身占修为+肉身突破属性的 FIRST %，每高一个大境界 +STEP %（修为 −STEP %）；法力只修为加。
   //   开着时肉身每层属性按修为反推，BODY_GAIN、AUTO 的 BODY_FIRST_PCT / BODY_TOTAL_PCT 不再起作用；FIRST 写 0 = 关闭
-  BODY_SHARE: { FIRST: 24, STEP: 1 },
+  BODY_SHARE: { FIRST: 51, STEP: 0 },
   /* 突破互加修炼速度（用户定）：修为突破加肉身修炼速度，肉身突破加修为修炼速度（每 10 秒，固定值，加在基础速度里再吃百分比）
    *   第 1 层 FIRST，以后每层按同一倍率递增，全部 240 层合计 TOTAL（倍率自动算） */
   CROSS_SPEED: { FIRST: 12, TOTAL: 810000 },
