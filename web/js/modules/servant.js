@@ -61,17 +61,17 @@ G.module({
     svSalary(d) { const S = CFG.servant.SALARY; return Math.round(this.svGeo(S.LV1, S.MAX, d.lv)); },   // 只看等级，不看资质
     svOwed(d) { return Math.max(0, Math.round((Date.parse(this.bjDay()) - Date.parse(d.paid || this.bjDay())) / 864e5)); },
     // 某差事的效果 %（所有派去的道童相加）
-    // 效果曲线：x = (等级−1)/(满级−1)，占比 = x^p；p 让第 50 级正好占 HALF_PCT %
-    svCurve(lv) {
+    // 效果曲线：x = (等级−1)/(满级−1)，占比 = x^p；p 让第 50 级正好占 halfPct %（差事可传自己的，默认全局 HALF_PCT）
+    svCurve(lv, halfPct) {
       const C = CFG.servant, M = C.MAX_LV; if (M <= 1) return 1;
-      const h = Math.min(99, Math.max(1, C.HALF_PCT || 50)) / 100, xh = (Math.min(50, M) - 1) / (M - 1);
+      const h = Math.min(99, Math.max(1, halfPct ?? C.HALF_PCT ?? 50)) / 100, xh = (Math.min(50, M) - 1) / (M - 1);
       const p = xh > 0 && xh < 1 ? Math.log(h) / Math.log(xh) : 1;
       return Math.pow((Math.min(lv, M) - 1) / (M - 1), p);
     },
     svEff(d, job, f = "") {   // f = "YIELD_"：灵田种植的产量
       const C = CFG.servant, J = C.JOB[job]; if (!J || J[f + "MAX"] === undefined) return 0;
       const a = J[f + "LV1"] || 0;
-      return Math.round((a + (J[f + "MAX"] - a) * this.svCurve(d.lv)) * 100) / 100;   // 每级都提升（保留 2 位小数）
+      return Math.round((a + (J[f + "MAX"] - a) * this.svCurve(d.lv, J.HALF_PCT)) * 100) / 100;   // 每级都提升（保留 2 位小数）
     },
     svEffTxt(job, v, flat, y) { if (job === "lk") { const F = (DATA.worldMapIdx || {}).fan || []; return `管理 ${F.reduce((t, a) => t + this.lkSvIdxs(a).length, 0)} 位道童 · ${F.filter(a => this.lkOutA(a) > 0).length} / ${F.length} 座灵矿产出`; } if (job === "ling") return `种植速度 +${U.num(v)}%，产量 +${U.num(y || 0)}%`; return job === "zhen" ? `${v ? `聚灵 +${U.num(v)}%，` : ""}固定聚灵 +${U.fmt(flat || 0)}` : `${job === "cult" || job === "dan" || job === "qi" || job === "ling" ? "+" : "−"}${U.num(v)}%`; },
     svJobTotal(job) { if (job === "lk") return this.svEffTxt("lk"); return job === "zhen" ? `聚灵 +${U.num(this.gatherServant() + this.servantFlat())}` : this.svEffTxt(job, this.servantPct(job), 0, this.servantPct(job, "YIELD_")); },   // 差事按钮：阵法辅助显示所有道童合计增加的聚灵（每 10 秒）
