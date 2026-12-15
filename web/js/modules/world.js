@@ -2792,7 +2792,7 @@ G.module({
       if (!x.ms) x.ms = this.exploreMs();
       if (x.rest) {   // 探索 / 出窍：生命、法力低于「继续探索」设置时原地休养，恢复到了自动继续
         if (!this.exReady()) return;
-        x.rest = 0; x.start = this.now(); x.step = 0; x.loot = this.newLoot(); x.ev = []; x.plan = this.exPlan(x); delete x.rs;
+        x.rest = 0; x.start = this.now(); x.step = 0; x.loot = this.newLoot(); x.ev = []; x.plan = this.exPlan(x); delete x.rs; delete x._lsTot; delete x._lsCum; delete x._lsGot;   // 灵识碎片每趟重新抽总数（不清会从第 2 趟起一直不掉）
         this.log(`生命、法力已恢复，继续${x.cq ? "出窍探索" : "自动探索"}。`, "sys"); changed = true;
       }
       const W = (CFG.explore.END_WAIT || 0) * 1000;   // 走完最后一步：先显示出来，固定再等 END_WAIT 秒才结算（「神行」不影响）
@@ -2851,9 +2851,9 @@ G.module({
           }
           if (!this.exReady()) {   // 生命 / 法力低于战斗设置的「继续探索」：原地休养，恢复到了再继续
             this.log(`${this.exReadyTxt()}，原地休养，恢复后自动继续（已探索 ${x.count} 次）。`, "bad");
-            x.rest = 1; x.step = 0; x.loot = this.newLoot(); x.ev = []; break;
+            x.rest = 1; x.step = 0; x.loot = this.newLoot(); x.ev = []; delete x._lsTot; delete x._lsCum; delete x._lsGot; break;   // 本次收获已丢，灵识碎片的累计一起清掉，恢复后重走这一趟重新抽
           }
-          x.start = at; x.ms = this.exploreMs(); x.step = 0; x.loot = this.newLoot(); x.ev = []; x.plan = this.exPlan(x); delete x.rs;
+          x.start = at; x.ms = this.exploreMs(); x.step = 0; x.loot = this.newLoot(); x.ev = []; x.plan = this.exPlan(x); delete x.rs; delete x._lsTot; delete x._lsCum; delete x._lsGot;   // 灵识碎片每趟重新抽总数
         }
       }
       // 离线自动胜利补算：中途一步只改生命法力和本次收获（不影响属性），只在一次探索结算 / 休养切换时才让属性缓存失效（提速）
