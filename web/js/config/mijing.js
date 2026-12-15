@@ -39,7 +39,7 @@ CFG.mijing = {
     rly:  { name: "烈阳晶", sell: 5, desc: "炼制、升星烈阳戒的专用材料。仙界观星阁炼器室用好感度兑换。" },
     rxw:  { name: "玄武晶", sell: 5, desc: "炼制、升星玄武戒的专用材料。神界万化神宫炼器室用好感度兑换。" },
     lu:   { name: "养神露", sell: 10, desc: "炼制养神丹的材料。" },
-    lsfrag: { name: "灵识碎片", sell: 10, desc: "蕴含一丝灵识。神识页可兑换灵识点。" },   // 普通地图东南西北域掉（按本次灵石的 config/drops.js LSFRAG 比例）；兑换价见 config/shenshi.js BUY_FRAG
+    lsfrag: { name: "灵识碎片", sell: 10, desc: "蕴含一丝灵识。神识页可兑换灵识点。" },   // 普通地图东南西北域掉（每次按界固定个数，config/drops.js LSFRAG）；兑换价见 config/shenshi.js BUY_FRAG
     wdg:  { name: "悟道果", sell: 10, desc: "在「洞府 → 悟道室」悟道时消耗。仙冥魔功德司用功德购买，神界愿力祠用愿力兑换。" },
     sjlp: { name: "小世界令牌", sell: 10, desc: "神界探索界（每域 2 界）用，每走一步消耗 1 个。神界愿力祠用愿力兑换。" },
     // 神界神像产出（每张神界图 8 个界，第 1~8 界的神像各产一种，用户定）；出售价 12 灵石（用户定）

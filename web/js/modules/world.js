@@ -2497,10 +2497,11 @@ G.module({
       const share = m.boss ? (w ? bs : 1) / Math.max(1, nb) : (nb ? 1 - bs : 1) / Math.max(1, w);
       const stone = Math.floor(tot * share + Math.random());   // 随机取整，平均值不被向下取整吃掉
       loot.stone += stone;
-      // 灵识碎片：只在普通地图（东南西北域）掉，按本次灵石总量 × LSFRAG，与灵石同分摊（用户定）；直接写 loot.sm，不走 lootAdd，避免 incMul 重复乘
+      // 灵识碎片：只在普通地图（东南西北域）掉，每次探索按界固定 [最少, 最多] 个（config/drops.js LSFRAG，用户定 2026-12-15），与灵石同分摊到怪；直接写 loot.sm，不走 lootAdd
       let fragTxt = "";
       if (mj === undefined) {
-        const frag = Math.floor(tot * (E.LSFRAG || 0) * share + Math.random());
+        if (x._lsTot === undefined) { const r = (E.LSFRAG || {})[DATA.mobWn(a)] || [0, 0]; x._lsTot = r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1)); x._lsCum = 0; x._lsGot = 0; }
+        x._lsCum += share; const frag = Math.round(x._lsTot * Math.min(1, x._lsCum)) - x._lsGot; x._lsGot += frag;   // 累计取整：打完总数正好 = 本次抽的个数
         if (frag > 0) { (loot.sm = loot.sm || {})["lsfrag"] = (loot.sm["lsfrag"] || 0) + frag; fragTxt = `、灵识碎片×${frag}`; }
       }
       if (m.boss && mj === undefined) {   // 精血：普通地图东西南北域首领，每只一次判定（config/drops.js JX）
@@ -2689,7 +2690,7 @@ G.module({
       if (mobs > 0) {
         const tot = Math.max(0, this.zoneStone(a, x.reg || 0)) * k * N;
         x.loot.stone += Math.floor(tot + Math.random());
-        const fr = Math.floor(tot * (CFG.drop.LSFRAG || 0) + Math.random());
+        const lr = (CFG.drop.LSFRAG || {})[DATA.mobWn(a)] || [0, 0], fr = Math.floor((lr[0] + lr[1]) / 2 * N + Math.random());   // 灵识碎片按每次平均个数 × N（用户定 2026-12-15）
         if (fr > 0) (x.loot.sm = x.loot.sm || {}).lsfrag = (x.loot.sm.lsfrag || 0) + fr;
         this.s.kills += Math.round(mobs * N);
         // 精血：本区域首领掉，动态几率逐只判定
