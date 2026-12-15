@@ -37,8 +37,8 @@ CFG.servant = {
     lk:   { name: "驻守灵矿", els: ["jin", "mu", "shui", "huo", "tu"], LV1: 0, MAX: 0, MINE: 1 },   // 凡界每座灵矿最多派 LK.SV_N（3）个道童，至少 1 个才产出，五行不限；道童等级加产量（见 config/youli.js LK.SV_PCT / SV_LAST；用户定）
   },
   SALARY: {   // 每天（北京时间 0 点）每个道童发一次，只看等级；欠发要补
-    LV1: 500,          // 1 级每天灵石
-    MAX: 12000,        // 满级每天灵石
+    LV1: 100,          // 1 级每天灵石（用户定 2026-12-16，原 500）
+    MAX: 2000,         // 满级每天灵石（用户定 2026-12-16，原 12000）
     LEAVE_DAYS: 3,     // 欠发超过几天道童离开
   },
   AVATARS: 10,         // 头像数量：img/sv0.png ~ img/sv9.png

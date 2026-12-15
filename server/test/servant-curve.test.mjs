@@ -44,3 +44,16 @@ test("阵法辅助固定聚灵：1 级 1200、15 级 2800、100 级 480000", () 
   assert.equal(G.svFlat({ lv: 100 }), 480000);
   assert.equal(G.svFlat({ lv: 60 }), Math.round(G.svGeo(1200, 480000, 60)));   // 中间按同一倍率
 });
+
+// 道童俸禄（用户定 2026-12-16，原 500 ~ 12000）：1 级每天 100 灵石，满级 2000，中间每级同一倍率
+test("道童俸禄：1 级 100、100 级 2000", () => {
+  const { G, C } = mk();
+  assert.equal(C.SALARY.LV1, 100);
+  assert.equal(C.SALARY.MAX, 2000);
+  assert.equal(C.SALARY.LEAVE_DAYS, 3);   // 欠发天数不变
+  assert.equal(G.svSalary({ lv: 1 }), 100);
+  assert.equal(G.svSalary({ lv: 100 }), 2000);
+  assert.equal(G.svSalary({ lv: 50 }), Math.round(G.svGeo(100, 2000, 50)));   // 中间按同一倍率
+  assert.ok(G.svSalary({ lv: 2 }) > G.svSalary({ lv: 1 }));                   // 每级都提升
+  assert.equal(G.svSalary({ lv: 999 }), 2000);                                 // 超过上限按满级
+});
