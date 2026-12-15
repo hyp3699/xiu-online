@@ -3330,7 +3330,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
      *   每天北京时间晚上 8 点自动扣到期的本息（当天借的第二天晚上 8 点扣第 1 期）；灵石不够没扣成 → 当天（b.blk = 今天）不能元婴出窍、自动探索，正在进行的也停下；手动把欠的期数还清即解除
      *   也可以手动提前还当期本息（k + 1）。最多借：剩余本金合计 ≤ (大境界序号 + 1) × LOAN_PER_REALM（凡人不能借）（2026-12-03 用户定）
      */
-    bankCfg() { return Object.assign({ DEP_RATE: 0.0006, LOAN_RATE: 0.0036, LOAN_FEE: 0.01, LOAN_PER_REALM: 1e8, MAX_DAYS: 300 }, (CFG.player || {}).BANK || {}); },
+    bankCfg() { return Object.assign({ DEP_RATE: 0.0002, LOAN_RATE: 0.0012, LOAN_FEE: 0.01, LOAN_PER_REALM: 1e8, MAX_DAYS: 300 }, (CFG.player || {}).BANK || {}); },
     bjDayN(t) { return Math.floor(((t === undefined ? this.now() : t) + 8 * 3600000) / 86400000); },   // 北京日序号（0 点换日）
     // 钱庄扣款日序号（2026-12-07 用户定：每天北京时间晚上 8 点扣款）：= 最近一次已过的北京 20 点所在那天的北京日序号。
     //   借款 d0 仍记借款当天的北京日序号（0 点换日），到期期数 = bankDayN() - d0：当天借的当晚 8 点不扣，第二天晚上 8 点扣第 1 期

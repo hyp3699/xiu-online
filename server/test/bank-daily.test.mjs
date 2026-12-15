@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GameEngine } from "../game-engine.mjs";
 
-const DAY = 86400000, R = 0.0036;
+const DAY = 86400000, R = 0.0012;   // 借款日利率 12‱（2026-12-15 用户定）
 const T0 = Date.UTC(2027, 0, 10, 15, 0, 0);   // 北京 2027-01-10 23:00
 const mid = d => Date.UTC(2027, 0, 10, 12, 0, 1) + d * DAY;   // 借款后第 d 天北京 20 点刚过
 const per = (p, n, k) => Math.ceil(p / n + (p - p / n * k) * R);   // 等额本金：本金/天数 + 剩余本金×日利率
@@ -71,14 +71,14 @@ test("钱庄还款：当天这一期收利息，之后提前还只还本金免�
   const e = new GameEngine(), G = e.G; e.context.DATA._admin = true;
   let t = Date.UTC(2026, 11, 4, 4); const s = e.createState("x", t); e.bindState(s, t); G.r = () => 5; s.mortal = false; s.stone = 1e12;
   G.bankDo("bor", 1e8, 5); const L = s.bank.ln[0];
-  let st = s.stone; G.bankDo("pay", 0, 1); assert.equal(st - s.stone, 20360000); assert.equal(L.k, 1);   // 借了马上算一天：当天还也收一天利息
+  let st = s.stone; G.bankDo("pay", 0, 1); assert.equal(st - s.stone, 20120000); assert.equal(L.k, 1);   // 借了马上算一天：当天还也收一天利息
   st = s.stone; G.bankDo("pay", 0, 2); assert.equal(st - s.stone, 40000000); assert.equal(L.k, 3);
   st = s.stone; G.bankDo("pay", 0, 2); assert.equal(st - s.stone, 40000000); assert.equal(s.bank.ln.length, 0);
   G.bankDo("bor", 1e8, 3); s.bank.ln[0].fo = 500; st = s.stone; G.bankDo("pay", 0, 3);
-  assert.equal(st - s.stone, 33693334 + 66666667 + 500); assert.equal(s.bank.ln.length, 0);
+  assert.equal(st - s.stone, 33453334 + 66666667 + 500); assert.equal(s.bank.ln.length, 0);
   // 欠了 2 期（到期）再全还：前 2 期本息，第 3 期只还本金
   G.bankDo("bor", 9e7, 3); s.stone = 0; const t2 = t + 2 * 86400000 + 9 * 3600000; e.setNow(t2); G.bankDaily(); s.stone = 1e12;
-  st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 324000) + (30000000 + 216000) + (30000000 + 108000) + Math.ceil(324000 * 0.0036)); assert.equal(s.bank.ln.length, 0);
+  st = s.stone; G.bankDo("pay", 0, 3); assert.equal(st - s.stone, (30000000 + 108000) + (30000000 + 72000) + (30000000 + 36000) + Math.ceil(108000 * 0.0012)); assert.equal(s.bank.ln.length, 0);
 });
 
 test("钱庄欠款：到期没还的利息从第二天起按天复利（离线也算），本金不再加", () => {
@@ -86,10 +86,10 @@ test("钱庄欠款：到期没还的利息从第二天起按天复利（离线�
   const t = Date.UTC(2026, 11, 4, 4); const s = e.createState("x", t); e.bindState(s, t); G.r = () => 5; s.mortal = false; s.stone = 1e12;
   G.bankDo("bor", 1e8, 5); s.stone = 0; const L = s.bank.ln[0];
   e.setNow(t + 86400000 + 9 * 3600000); G.bankDaily(); assert.equal(L.k, 0); assert.ok(!(L.li > 0));   // 第 1 期刚到期：当天不加
-  e.setNow(t + 3 * 86400000 + 9 * 3600000); G.bankDaily();   // 离线 2 天：第 1 期利息 360000 两天复利 + 第 2 期利息 288000 一天
-  const r = 0.0036, ex = Math.ceil((360000 * r) * (1 + r) + 360000 * r + 288000 * r - 1e-6); assert.equal(L.li, ex);
+  e.setNow(t + 3 * 86400000 + 9 * 3600000); G.bankDaily();   // 离线 2 天：第 1 期利息 120000 两天复利 + 第 2 期利息 96000 一天
+  const r = 0.0012, ex = Math.ceil((120000 * r) * (1 + r) + 120000 * r + 96000 * r - 1e-6); assert.equal(L.li, ex);
   s.stone = 1e12; const st = s.stone; G.bankDo("pay", 0, 3);
-  assert.equal(st - s.stone, ex + 20360000 + 20288000 + 20216000); assert.ok(!(L.li > 0)); assert.equal(L.k, 3);
+  assert.equal(st - s.stone, ex + 20120000 + 20096000 + 20072000); assert.ok(!(L.li > 0)); assert.equal(L.k, 3);
 });
 
 test("当天借的当晚 8 点不扣，第二天晚上 8 点扣第 1 期（2026-12-07）", () => {
