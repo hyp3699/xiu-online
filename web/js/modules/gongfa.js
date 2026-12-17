@@ -247,7 +247,7 @@ G.module({
     // 这一层的修炼时间（秒）= STUDY_MIN × 星级倍率 ÷ (1 + 减少%)，最少 STUDY_MIN_SEC（基础时间本来更短就按基础时间）
     //   功法 / 法术 / 秘法通用一个合计（2026-12-05 用户定）：悟道秘法 + 主神纹 + 经脉光点冲满（jingmai.js jmGfCut）+ 聚灵阵 + 《识海演道诀》+ 出身；悟法秘法已去掉；减少% 可以超过 100%
     studyCutPct() { const sw = this.sjSwBonus ? this.sjSwBonus() : {}, m = this.mifaBonus();
-      return (m.gfStudy || 0) + (this.oriSum ? this.oriSum("spStudyPct") : 0) + (sw.gfStudy || 0) + (sw.spStudy || 0) + (this.jmGfCut ? this.jmGfCut() : 0) + (this.arrayGfCut ? this.arrayGfCut() : 0) + this.ssGfSum("gf"); },
+      return (m.gfStudy || 0) + (this.oriSum ? this.oriSum("spStudyPct") : 0) + (sw.gfStudy || 0) + (sw.spStudy || 0) + (this.jmGfCut ? this.jmGfCut() : 0) + (this.arrayGfCut ? this.arrayGfCut() : 0) + this.ssGfSum("gf") + (this.buffPct ? this.buffPct("gf") : 0); },   // 礼包码状态 +720%（2026-12-17）
     studySec(g) {
       if (g.noEl && !g.lsj) return Math.max(1, ((g.studyMin || [])[g.lv - 1] || 1) * 60);   // 开局功法书：config/start.js 的 STUDY_MIN
       const red = this.studyCutPct();

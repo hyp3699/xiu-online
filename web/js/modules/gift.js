@@ -20,6 +20,7 @@
  *   hx {n}                              火髓
  *   st {id}                             神通（直接学会 = 宗门大殿修满，进背包「神通秘术」）
  *   bm {}                               本命法宝炼制图纸（放进背包，学习后打开本命法宝页面）
+ *   buff {kind, h}                      状态（限时加成，h = 持续小时；存档 s.giftBuffs[kind] = 到期时间，重复兑换叠加时长，用户定 2026-12-17）
  * ===================================================================== */
 G.module({
   id: "gift",
@@ -28,14 +29,20 @@ G.module({
     giftCats() {
       return [["ori", "出身点"], ["stone", "灵石"], ["contrib", "贡献"], ["merit", "功德"], ["yl", "愿力"], ["gf", "功法"], ["sp", "法术"], ["mf", "秘法"], ["fabao", "法宝"], ["eq", "装备"],
         ["herb", DATA.matKinds.herb], ["ore", DATA.matKinds.ore], ["tc", "特产"], ["dan", "丹药"], ["bp", "图纸"],
-        ["lj", DATA.smName("lj")], ["lz", DATA.smName("lz")], ["hx", DATA.HX], ["sm", "特殊材料"], ["st", "神通"], ["bm", "本命法宝图纸"]];
+        ["lj", DATA.smName("lj")], ["lz", DATA.smName("lz")], ["hx", DATA.HX], ["sm", "特殊材料"], ["st", "神通"], ["bm", "本命法宝图纸"], ["buff", "状态"]];
     },
     giftSpecial() { return CFG.matsOther.SPECIAL; },
+    // 礼包码状态（用户定 2026-12-17）：gf 功法修炼时间减少%（进 studyCutPct）、cult 修炼+炼体速度%、affair 普通任务贡献%、map 地图收益%
+    giftBuffDefs() { return { gf: { name: "减少功法修炼时间", pct: 720 }, cult: { name: "增加修炼速度和炼体速度", pct: 360 },
+      affair: { name: "宗门普通任务贡献增加", pct: 100 }, map: { name: "增加地图收益", pct: 100 } }; },
+    buffLeft(kind) { return Math.max(0, (((this.s || {}).giftBuffs || {})[kind] || 0) - this.now()); },   // 剩余毫秒
+    buffPct(kind) { const d = this.giftBuffDefs()[kind]; return d && this.buffLeft(kind) > 0 ? d.pct : 0; },
     // 每个类别要选的项：{ k, label, opts:[[值, 显示]] } 或 { k, label, num:true }
     giftFields(c, a) {
       const N = { k: "n", label: "数量", num: true }, xing = DATA.XING.map((n, i) => [i, n]);   // 装备、法宝、戒指、炼器炉按星（一星 ~ 十二星）
       const srcName = o => `${o.star}星·${o.name}${o.book ? `·第${o.book}卷` : ""}`;
       if (c === "ori") return [{ k: "n", label: "增加几个出身", num: true }];   // 出身点：创建角色前兑换，多选几个出身
+      if (c === "buff") return [{ k: "kind", label: "状态", opts: Object.entries(this.giftBuffDefs()).map(([k, d]) => [k, `${d.name} ${d.pct}%`]) }, { k: "h", label: "持续（小时）", num: true }];
       if (c === "stone" || c === "contrib" || c === "merit" || c === "yl" || c === "hx") return [N];
       if (c === "lj" || c === "lz") return [{ k: "ft", label: "名称", opts: CFG.mijing.items[c].names.map((n, i) => [i, n]) }, N];
       if (c === "sm") return [{ k: "k", label: "名称", opts: ((CFG.shenjie || {}).SX_ITEM || []).map(k => [k, DATA.smName(k)]) }, N];   // 神功修炼的 8 种神像物品
@@ -113,6 +120,7 @@ G.module({
           case "hx": return DATA.HX + n;
           case "st": return `神通「${this.stName(it.id)}」`;
           case "bm": return this.bmCfg().MIFA;
+          case "buff": { const d = this.giftBuffDefs()[it.kind]; return d ? `状态「${d.name} ${d.pct}%」${U.fmt(it.h || 1)} 小时` : "未知状态"; }
           case "dan": { const [k, t] = it.item.split(":"); return (k === "s" ? DATA.smName(t) : k === "u" ? DATA.danName(t, 1) : k === "p" ? `${DATA.realms[it.g]}·${DATA.pills[t].name}` : DATA.danName(t, it.g)) + n; }
           case "bp": { const [k, t] = it.item.split(":"); if (k === "z") return this.zfBpName(t, it.g + 1) + n; if (k === "za") return this.zfBpName(t, 0) + n; return (k === "f" ? DATA.furnaceName(t, it.g) + "图纸" : DATA.ringBpName(it.g, +t)) + n; }
         }
@@ -124,6 +132,10 @@ G.module({
       const s = this.s, n = Math.max(1, Math.floor(+it.n || 1)), rep = f => { let ok = 0; for (let i = 0; i < n; i++) if (f()) ok++; return ok === n; };
       if ((it.c === "eq" || it.c === "fabao") && !(Number.isInteger(+it.g) && +it.g >= 0 && +it.g < DATA.XING.length)) return false;   // 旧礼包码的星级超出现在的最高星（一~十二星），不发
       switch (it.c) {
+        case "buff": { const d = this.giftBuffDefs()[it.kind]; if (!d) return false;
+          s.giftBuffs = s.giftBuffs || {}; const now = this.now();
+          s.giftBuffs[it.kind] = Math.max(now, s.giftBuffs[it.kind] || 0) + Math.max(1, Math.floor(+it.h || 1)) * 3600000;   // 重复兑换叠加时长
+          return true; }
         case "ori": return false;   // 出身点只能在创建角色前兑换（服务器 /api/gift 无存档分支）
         case "stone": s.stone += n; return true;
         case "contrib": s.contrib = (s.contrib || 0) + n; return true;

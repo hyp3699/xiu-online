@@ -116,7 +116,8 @@ G.module({
       const room = this.freeCultOn() ? this.freeCultPct() : s.room >= 0 && s.sect ? this.roomPct(s.room) : 0;
       // 所有百分比加成相加后再乘：总速度 = 基础 × (1 + (聚灵阵% + 丹药% + 修炼室% + 经脉% …) / 100)，避免数值连乘爆炸
       const arrPct = (arr - 1) * 100, mfPct = this.mifaBonus().expSpeedPct || 0, svPct = this.servantPct("cult"), jm = this.jmFull ? this.jmFull().cult : 0, jmPct = this.jmSpdPct ? this.jmSpdPct() : 0, zyPct = this.sjPct ? this.sjPct().cult || 0 : 0;   // 聚元秘法圆满额外 %、道童辅助修炼 %、经脉光点冲满 %、神界修炼真意 %；经脉穴位冲满（jm）：最后直接加数值（jingmai.js）
-      return { base, xs, rs, gfc, lgc, sjc, ori: this.oriSum ? this.oriSum("cultPct") : 0, arrPct, arr, pill, room, mifa, mfPct, svPct, jm, jmPct, zyPct, total: base * (1 + (arrPct + pill + room + mfPct + svPct + jmPct + zyPct) / 100) + jm,
+      const gbPct = this.buffPct ? this.buffPct("cult") : 0;   // 礼包码状态：修炼速度 +360%（2026-12-17）
+      return { base, xs, rs, gfc, lgc, sjc, ori: this.oriSum ? this.oriSum("cultPct") : 0, arrPct, arr, pill, room, mifa, mfPct, svPct, jm, jmPct, zyPct, gbPct, total: base * (1 + (arrPct + pill + room + mfPct + svPct + jmPct + zyPct + gbPct) / 100) + jm,
         gather: this.gatherAmount() };                                     // 每 10 秒聚灵（开关不影响）
     },
 
@@ -429,9 +430,13 @@ G.module({
         <div class="cult-val ${cls}"><s style="width:${fill}%"></s><span>${val}</span></div>
         ${btn}
       </div>`;
+    const buffs = this.giftBuffDefs ? Object.entries(this.giftBuffDefs()).filter(([k]) => this.buffLeft(k) > 0)
+      .map(([k, d]) => { const ms = this.buffLeft(k), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
+        return `<div class="cult-buff">${d.name} ${d.pct}%<small>剩 ${h >= 24 ? Math.floor(h / 24) + "天" + h % 24 + "小时" : h + "小时" + m + "分"}</small></div>`; }).join("") : "";
     return `
     <div class="cult-stage">
       <div class="cult-aura"></div>
+      ${buffs ? `<div class="cult-buffs">${buffs}</div>` : ""}
       <img class="cult-hero" src="${this.heroImg("ys")}?v=${DATA.IMG_V}" alt="">
       <div class="cult-dan" onclick="G.openJingmai(true)" title="经脉">${this.jmMini ? this.jmMini() : ""}<i></i><b></b></div>
       <button class="cult-orb l ring hp" id="orb-hp" style="--p:${this.orbPct("hp")}" onclick="G.openShenshi(true)"><span>神识</span></button>
