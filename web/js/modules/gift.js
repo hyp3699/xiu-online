@@ -33,8 +33,9 @@ G.module({
     },
     giftSpecial() { return CFG.matsOther.SPECIAL; },
     // 礼包码状态（用户定 2026-12-17）：gf 功法修炼时间减少%（进 studyCutPct）、cult 修炼+炼体速度%、affair 普通任务贡献%、map 地图收益%
-    giftBuffDefs() { return { gf: { name: "减少功法修炼时间", pct: 720 }, cult: { name: "增加修炼速度和炼体速度", pct: 360 },
-      affair: { name: "宗门普通任务贡献增加", pct: 100 }, map: { name: "增加地图收益", pct: 100 } }; },
+    //   short：修炼页左上角状态条用的短名（名字太长会占满小屏手机上半屏）
+    giftBuffDefs() { return { gf: { name: "减少功法修炼时间", short: "功法用时", pct: 720 }, cult: { name: "增加修炼速度和炼体速度", short: "修炼·炼体", pct: 360 },
+      affair: { name: "宗门普通任务贡献增加", short: "宗门任务", pct: 100 }, map: { name: "增加地图收益", short: "地图收益", pct: 100 } }; },
     buffLeft(kind) { return Math.max(0, (((this.s || {}).giftBuffs || {})[kind] || 0) - this.now()); },   // 剩余毫秒
     buffPct(kind) { const d = this.giftBuffDefs()[kind]; return d && this.buffLeft(kind) > 0 ? d.pct : 0; },
     // 每个类别要选的项：{ k, label, opts:[[值, 显示]] } 或 { k, label, num:true }

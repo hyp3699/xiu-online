@@ -430,9 +430,11 @@ G.module({
         <div class="cult-val ${cls}"><s style="width:${fill}%"></s><span>${val}</span></div>
         ${btn}
       </div>`;
+    // 状态条：单行撑紧（短名 + 百分比 + 剩余时间），4 条全开也只占左上角一小块，不挡打坐人物上半身
     const buffs = this.giftBuffDefs ? Object.entries(this.giftBuffDefs()).filter(([k]) => this.buffLeft(k) > 0)
       .map(([k, d]) => { const ms = this.buffLeft(k), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000);
-        return `<div class="cult-buff">${d.name} ${d.pct}%<small>剩 ${h >= 24 ? Math.floor(h / 24) + "天" + h % 24 + "小时" : h + "小时" + m + "分"}</small></div>`; }).join("") : "";
+        const left = h >= 24 ? Math.floor(h / 24) + "天" + (h % 24 ? h % 24 + "小时" : "") : h >= 1 ? h + "小时" + (m ? m + "分" : "") : Math.max(1, m) + "分";
+        return `<div class="cult-buff">${d.short || d.name} ${d.pct}%<small>剩 ${left}</small></div>`; }).join("") : "";
     return `
     <div class="cult-stage">
       <div class="cult-aura"></div>

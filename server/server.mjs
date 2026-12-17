@@ -342,7 +342,11 @@ function rateLimited(list, limit, windowMs) {
   list.push(now); return false;
 }
 // 礼包物品校验（建礼包码、传音群发共用）：类别、必需字段、数量都要对，否则兑换时才进“遗失”分支
-const GIFT_CATS = new Set(["ori", "stone", "contrib", "merit", "yl", "gf", "sp", "mf", "fabao", "eq", "herb", "ore", "lj", "lz", "hx", "bm", "st", "tc", "dan", "bp", "sm"]);
+const GIFT_CATS = new Set(["ori", "stone", "contrib", "merit", "yl", "gf", "sp", "mf", "fabao", "eq", "herb", "ore", "lj", "lz", "hx", "bm", "st", "tc", "dan", "bp", "sm", "buff"]);
+// 礼包码「状态」的 4 种（web/js/modules/gift.js giftBuffDefs，用户定 2026-12-17）：
+//   gf 功法修炼时间减少 / cult 修炼+炼体速度 / affair 宗门普通任务贡献 / map 普通地图收益
+const GIFT_BUFF_KINDS = ["gf", "cult", "affair", "map"];
+const GIFT_BUFF_MAX_H = 87600;   // 状态最长 87600 小时（10 年）
 function giftItemError(item) {
   if (!item || typeof item !== "object" || Array.isArray(item)) return ("礼包物品格式无效");
   if (!GIFT_CATS.has(item.c)) return (`礼包物品类别无效：${String(item.c)}`);
@@ -361,6 +365,8 @@ function giftItemError(item) {
   if (item.c === "sm" && (typeof item.k !== "string" || !item.k || item.k.length > 32 || /[<>&"'`]/.test(item.k))) return ("礼包特殊材料缺少 k");
   if (item.c === "tc" && (typeof item.name !== "string" || !item.name || item.name.length > 32 || /[<>&"'`]/.test(item.name))) return ("礼包特产名称无效（不能含 < > & 引号）");
   if (item.c === "st" && typeof item.id !== "string") return ("礼包神通缺少 id");
+  if (item.c === "buff" && !GIFT_BUFF_KINDS.includes(item.kind)) return ("礼包状态类型无效");
+  if (item.c === "buff" && !(Number.isInteger(item.h) && item.h >= 1 && item.h <= GIFT_BUFF_MAX_H)) return (`礼包状态持续小时需为 1–${GIFT_BUFF_MAX_H} 的整数`);
   return null;
 }
 // 礼包码「出身点」：账号还没创建角色时兑换，记在 settings（ori_extra:<用户 id>），创建角色时可多选几个出身，创建后清零（删档重来要重新兑换礼包码）
