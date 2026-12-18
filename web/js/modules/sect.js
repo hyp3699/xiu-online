@@ -854,7 +854,7 @@ G.module({
     },
     /* ---------- 实力测试（试炼塔下面）：不扣生命、不自动结束 ---------- */
     // 选凡界地图（每张 × 东西南北）+ 怪物种类（普通 / 精英 / 首领），属性 = 该区域该种怪
-    testPick() { if (!this._tp || this._tp.a === undefined) this._tp = { a: 0, k: "normal" }; return this._tp; },
+    testPick() { if (!this._tp || this._tp.a === undefined) this._tp = { a: 0, k: "boss" }; return this._tp; },   // 默认首领（用户定 2026-12-18）
     setTestPick(k, v) { this.testPick()[k] = v; this.render(); },
     testMapOpts() { const o = []; for (let a = 0; a < DATA.FAN_MAP_N; a++) DATA.regionDirs.forEach((d, r) => o.push([a * 4 + r, `${DATA.maps[a].name}·${d}`])); return o; },
     testMobT() { const p = this.testPick(), R = DATA.region(Math.floor(p.a / 4), p.a % 4); return (R._t || {})[p.k] || DATA.MOB_NONE; },
@@ -880,7 +880,7 @@ G.module({
     },
     testView() {
       const p = this.testPick(), t = this.testMobT(), b = DATA.mobStats(t, DATA.mobCrit(DATA.MOB_KIND[p.k])), gf = this.testMobGf(t), M = (CFG.mobs.magic || {})[p.k] || {};
-      const kOpts = Object.keys(DATA.MOB_KIND).map(k => [k, DATA.MOB_KIND[k]]), R = DATA.mobRow(t), rg = a => a[0] === a[1] ? `${a[0]}` : `${a[0]}~${a[1]}`;
+      const kOpts = ["boss", "elite", "normal"].map(k => [k, DATA.MOB_KIND[k]]), R = DATA.mobRow(t), rg = a => a[0] === a[1] ? `${a[0]}` : `${a[0]}~${a[1]}`;   // 首领排前面（用户定 2026-12-18）
       const n = gf.reduce((a, x) => a + x[1].length, 0);
       const st = [["生命", b.hp], ["攻击", b.atk], ["防御", b.def], ["速度", b.speed], ["命中", b.hit], ["闪避", b.dodge], ["法力", b.mana], ["抗性", b.res]].map(([k, v]) => `${k} ${U.fmt(v)}`).join("　") + `　暴击 ${U.num(b.crit)}%`;
       return `<div class="card"><h3>实力测试</h3>
