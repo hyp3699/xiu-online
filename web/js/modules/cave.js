@@ -254,7 +254,7 @@ G.module({
       </div></div>
       <div class="card"><div class="btns"><button onclick="G.openLingStone()">兑换灵石</button><button onclick="G.openBuyLing()">补充灵气</button></div></div>
       <div class="card"><h3>灵珠<small>聚灵 +${U.fmt(this.gatherLz())}</small></h3><div class="lz-grid">${s.lzSlot.map((z, i) => `<button class="lz-cell${z ? " has" : ""}" onclick="G.lzOpen(${i})">${z
-        ? `<img class="lz-glow" src="${DATA.smIcon("lz", z.ft)}" alt=""><small>${DATA.lzNm(z.ft)}·${DATA.lzTier(z.ft)}</small><small>+${U.fmt(DATA.lzVal(z.ft, z.n))}</small>` : `<small>空</small>${this.lzN(i) ? `<small>强化 ${this.lzN(i)} 次</small>` : ""}`}</button>`).join("")}</div></div>
+        ? `<img class="lz-glow" src="${DATA.smIcon("lz", z.ft)}" alt=""><small>${DATA.lzNm(z.ft)}</small><small>${DATA.lzTier(z.ft)}</small><small>+${U.fmt(DATA.lzVal(z.ft, z.n))}</small>` : `<small>空</small>${this.lzN(i) ? `<small>强化 ${this.lzN(i)} 次</small>` : ""}`}</button>`).join("")}</div></div>
       <div class="card"><h3>阵旗${(e => e.gather > 0 || e.cut > 0 ? `<small>聚灵 +${U.dec(e.gather)}% · 灵气消耗 −${U.dec(e.cut)}%</small>` : "")(this.zqEff())}</h3><div class="lz-grid">${this.zqSlots().map((z, i) => `<button class="lz-cell${z ? " has" : ""}" onclick="G.openZq(${i})">${z
         ? `<img src="${DATA.smIcon("zq", z.ft)}" alt=""><small>${DATA.zqNm(z.ft)}</small><small>${DATA.zqTier(z.ft)}</small>` : "<small>空</small>"}</button>`).join("")}</div></div>`;
   },
