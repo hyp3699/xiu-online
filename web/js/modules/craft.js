@@ -747,7 +747,8 @@ G.module({
     // 背包图纸学习时间（毫秒）：config/gongfa.js LEARN_Q 的 BP_MIN / RBP_MIN，不写 = 同阶装备图谱学习时间
     bagLearnMs(k, g) { const a = (CFG.gongfa.LEARN_Q || {})[k], T = CFG.forge.equip.learnTime; const v = a && a[g] !== undefined ? a[g] : T[Math.min(T.length - 1, Math.max(0, g))]; return (v || 0) * 60000; },
     // 学习花费 { c 贡献, min 分钟 }（灵珠图纸不分阶，见 config/array.js 的 CFG.lingzhu）
-    forgeLearnOf(kind, g) { if (kind === "zq") return { c: (CFG.zhenqi.BP_FAN[DATA.zqN(g)] || [0, 0])[1], min: CFG.zhenqi.LEARN_TIME }; if (kind === "lz") { const B = CFG.lingzhu.BP_FAN || {}; return { c: (+B.COST || 0) + DATA.lzN(g) * (+B.STEP || 0), min: CFG.lingzhu.LEARN_TIME }; }   // 灵珠：g = ft（凡品图纸） if (kind === "ss") { const i = DATA.ssI(g); return { c: CFG.forge.equip.learnCost[i], min: CFG.forge.stone.learnTime[i] }; }   // 空间石：贡献同同阶法宝
+    // 灵珠：g = ft（凡品图纸）
+    forgeLearnOf(kind, g) { if (kind === "zq") return { c: (CFG.zhenqi.BP_FAN[DATA.zqN(g)] || [0, 0])[1], min: CFG.zhenqi.LEARN_TIME }; if (kind === "lz") { const B = CFG.lingzhu.BP_FAN || {}; return { c: (+B.COST || 0) + DATA.lzN(g) * (+B.STEP || 0), min: CFG.lingzhu.LEARN_TIME }; }   if (kind === "ss") { const i = DATA.ssI(g); return { c: CFG.forge.equip.learnCost[i], min: CFG.forge.stone.learnTime[i] }; }   // 空间石：贡献同同阶法宝
       const C = kind === "eq" ? CFG.forge.equip : CFG.forge.stone; return { c: C.learnCost[g], min: C.learnTime[g] }; },
     learnForge(kind, g, slot) {
       if (kind === "zq") slot = g;   // 阵旗：g = slot = ft
