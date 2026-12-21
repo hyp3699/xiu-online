@@ -98,8 +98,11 @@ G.module({
     giftNorm(c, a) {   // 存进礼包的干净对象（数字字段转数字）
       const it = { c };
       for (const f of this.giftFields(c, a)) { const v = a[f.k]; it[f.k] = f.num || (f.opts.length && typeof f.opts[0][0] === "number") ? +v : v; }
+      if (c === "lz") it.v = 2;   // 灵珠分品阶后的礼包（ft = 属性 × 30 + 阶）
       return it;
     },
+    // 礼包灵珠的 ft：2026-12-21 前的礼包没有 v，ft 0~4 = 属性，按凡品一阶发
+    giftLzFt(it) { const ft = Math.floor(+it.ft) || 0; return it.v === 2 || ft >= 5 ? ft : ft * DATA.LZ_T; },
     giftLabel(it) {
       const n = it.n > 1 ? ` ×${U.fmt(it.n)}` : "";
       try {
@@ -116,7 +119,8 @@ G.module({
           case "eq": { const [sl, r] = String(it.slot).split(":"); return (sl === "ring" ? DATA.ringName(+r, it.g) : DATA.forgeEqName(sl, it.g)) + n; }
           case "herb": case "ore": return (it.c === "ore" && it.g >= 1000 ? DATA.smName("ys", it.g - 1000) : DATA.matName(it.c, it.g)) + n;
           case "tc": return it.name + n;
-          case "lj": case "lz": return DATA.smName(it.c, it.ft) + n;
+          case "lj": return DATA.smName(it.c, it.ft) + n;
+          case "lz": return DATA.smName("lz", this.giftLzFt(it)) + n;
           case "sm": return DATA.smName(it.k) + n;
           case "hx": return DATA.HX + n;
           case "st": return `神通「${this.stName(it.id)}」`;
@@ -152,7 +156,8 @@ G.module({
         case "eq": { const [sl, r] = String(it.slot).split(":"); return rep(() => this.addEquip(DATA.rollForged(sl, it.g, sl === "ring" ? +r : undefined))); }
         case "herb": case "ore": if (it.c === "ore" && it.g >= 1000) return this.addSm("ys", n, it.g - 1000);
           return this.addMat(it.c, DATA.matName(it.c, it.g), it.g, n);
-        case "lj": case "lz": return this.addSm(it.c, n, it.ft);
+        case "lj": return this.addSm(it.c, n, it.ft);
+        case "lz": return this.addSm("lz", n, this.giftLzFt(it));
         case "sm": return this.addSm(it.k, n);
         case "hx": return this.addFire(n);
         case "bm": if (this.bmBpHave()) return true; this.bagPutOrMail({ t: "bmbp" }); return true;   // 本命法宝炼制图纸：已有就不再给，背包满时进传音
