@@ -284,8 +284,8 @@ G.module({
     // 炼制时间（炼器炉缩短）
     forgePer(kind, g) {
       if (DATA.isTest()) return 1000;   // 测试模式每件 1 秒
-      if (kind === "lz") return Math.round((CFG.lingzhu.TIME ?? 30) * 60000);   // 灵珠：固定时间（分钟），不受炼器速度影响
-      if (kind === "zq") { const Z = CFG.zhenqi, n = DATA.zqN(g); return Math.round((Z.TIME_BASE + n * Z.TIME_STEP) * 60000); }   // 阵旗：g = ft，按本品阶数 TIME_BASE + 阶 × TIME_STEP 分钟，不受炼器速度影响
+      if (kind === "lz") return Math.round(DATA.tierMin(CFG.lingzhu, DATA.lzT(g)) * 60000);   // 灵珠：g = ft，按总阶数（DATA.tierMin），不受炼器速度影响
+      if (kind === "zq") return Math.round(DATA.tierMin(CFG.zhenqi, DATA.zqT(g)) * 60000);   // 阵旗：同上
       if (kind === "rf") return Math.ceil(this.forgePer("eq", g) * ((CFG.forge.refine || {}).TIME_PCT ?? 20) / 100);   // 精炼：同星级装备炼制时间 × 20%（吃炼器速度）
       const base = kind === "eq" ? DATA.forgeEqTime(g) : kind === "ss" ? DATA.stoneTime(g) : kind === "ring" ? DATA.ringTime(g) : DATA.furnaceTime(kind, g);
       return Math.ceil(base / this.spdDiv(this.qiSpd()));   // 炼器速度 = 炉子 + 炼器师 + 器火秘法 + 道童 + 心得（没上限）
@@ -848,11 +848,11 @@ G.module({
       if (s.forgeJob && s.forgeQueue.length >= CFG.furnace.QUEUE) return this.log(`队列已满（最多 ${CFG.furnace.QUEUE} 个）。`, "sys");
       const mats = this.lzMats(ft), pv = this.lzPrev(ft);   // 升阶：要一颗上一阶同种灵珠（凡品一阶不用）
       if (!this.craftFree() && (!this.hasMats(mats) || (pv >= 0 && this.smCount("lz", pv) < 1))) return this.log("材料不足。", "sys");
-      const job = { kind: "lz", g: 0, ft, sm: [] };
+      const job = { kind: "lz", g: ft, ft, sm: [] };   // g = ft：forgePer 按阶算时间
       if (this.craftFree()) job.free = 1;
       else { mats.forEach(m => this.takeMat(m.kind, m.g, m.n, false, m.ft)); if (pv >= 0) { const got = this.takeSm("lz", 1, pv); if (got) job.sm.push(...got); } }
       if (s.forgeJob) { s.forgeQueue.push(job); this.log(`${this.jobName(job)}加入队列。`, "sys"); }
-      else { s.forgeJob = Object.assign(job, { end: this.now() + this.forgePer("lz", 0) }); this.log(`开始炼制${this.jobName(job)}。`, "good"); }
+      else { s.forgeJob = Object.assign(job, { end: this.now() + this.forgePer("lz", ft) }); this.log(`开始炼制${this.jobName(job)}。`, "good"); }
       this.after();
     },
 
@@ -1098,10 +1098,10 @@ Object.assign(G, {
       ssRow(g);
     }
     for (const q of [1, 2]) for (let i = 0; i < 10; i++) ssRow(q * 100 + i);
-    // 灵珠（进炼器队列，固定 CFG.lingzhu.TIME 分钟，必定成功）：每阶一张图纸，学会了哪阶就列出哪阶
+    // 灵珠（进炼器队列，时间按阶 DATA.tierMin，必定成功）：每阶一张图纸，学会了哪阶就列出哪阶
     const LZ = CFG.lingzhu;
     LZ.NAMES.forEach((n, el) => {
-      for (let t = 0; t < DATA.LZ_T; t++) { const ft = el * DATA.LZ_T + t; if (!s.forgeKnown.includes(this.forgeKey("lz", 0, ft))) continue; const mats = this.lzMats(ft), per = this.forgePer("lz", 0), pv = this.lzPrev(ft), sm = pv >= 0 ? [{ k: "lz", n: 1, ft: pv }] : [];
+      for (let t = 0; t < DATA.LZ_T; t++) { const ft = el * DATA.LZ_T + t; if (!s.forgeKnown.includes(this.forgeKey("lz", 0, ft))) continue; const mats = this.lzMats(ft), per = this.forgePer("lz", ft), pv = this.lzPrev(ft), sm = pv >= 0 ? [{ k: "lz", n: 1, ft: pv }] : [];
         out.push({ key: `lz:${ft}`, info: `<div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${n}<span class="tag">${DATA.lzTier(ft)}</span><span class="tag">聚灵+${U.fmt(DATA.lzBase(ft))}</span><small>${this.matsText(mats)}${sm.length ? "、" + this.smText(sm) : ""} · ${U.dur(per / 1000)}</small></div>`, ok: this.hasMats(mats) && this.smHave(sm), call: `G.craftLz(${ft})`, btn: "炼制",
           tag: "灵珠", name: `${n} ${DATA.lzTier(ft)}`, sub: `${DATA.lzTier(ft)} · 聚灵+${U.fmt(DATA.lzBase(ft))}`, icon: DATA.li(DATA.smIcon("lz", ft), "lz-glow"), mats, sm, per, rate: 1 }); } });
     // 阵旗（进炼器队列，要炼器炉，有成功率）：每阶一张图纸，学会了哪阶就列出哪阶

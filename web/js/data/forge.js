@@ -74,6 +74,9 @@ if (CFG.zhenqi) { const Z = CFG.zhenqi, T = Z.TIERS * Z.GRADES.length;   // 阵�
   CFG.mijing.items.zq = { name: "阵旗", names: Z.NAMES.flatMap((n, e) => Array.from({ length: T }, (_, t) => `${n}·${DATA.zqTier(e * T + t)}`)), sell: Z.SELL, desc: Z.DESC }; }
 // 延寿丹 1~5 星（config/start.js CFG.origin.SY.PILLS），背包里是专用材料 ysd1~ysd5，图 sm_ysd*.png
 (((CFG.origin || {}).SY || {}).PILLS || []).forEach(([st, y], i) => { CFG.mijing.items["ysd" + (i + 1)] = { name: `${st}星${CFG.origin.SY.PILL_NAME || "延寿丹"}`, sell: (CFG.origin.SY.PILL_SELL || 80000) * st, desc: `服用后寿元 +${y} 年（开启寿元才能服用，每种最多 ${CFG.origin.SY.PILL_MAX || 3} 颗）。`, ysd: i }; });
+// 灵珠 / 阵旗炼制时间（分钟，用户定 2026-12-21）：t = 总阶序号（凡一阶 0 … 神十阶 29）；凡品一阶 TIME_BASE，以后每升一阶 + TIME_STEP[那一阶的品]（累加）
+//   默认 60 + 60/阶（凡）、+90/阶（仙）、+120/阶（神）：凡十阶 600，仙十阶 1500，神十阶 2700
+DATA.tierMin = (C, t) => { const S = C.TIME_STEP, T = C.TIERS || 10; let v = +C.TIME_BASE || 0; for (let k = 1; k <= t; k++) v += Array.isArray(S) ? +S[Math.floor(k / T)] || 0 : +S || 0; return v; };
 if (CFG.lingzhu) { const L = CFG.lingzhu, T = L.TIERS * L.GRADES.length;   // 灵珠：ft = 属性 × 30 + 阶（同阵旗）
   DATA.LZ_T = T; DATA.lzEl = ft => Math.floor((ft || 0) / T); DATA.lzT = ft => (ft || 0) % T; DATA.lzG = ft => Math.floor(DATA.lzT(ft) / L.TIERS); DATA.lzN = ft => DATA.lzT(ft) % L.TIERS;
   DATA.lzTier = ft => L.GRADES[DATA.lzG(ft)] + "一二三四五六七八九十"[DATA.lzN(ft)] + "阶";
