@@ -419,7 +419,7 @@ body.nologin #app, body.nologin #toast { display: none; }
 @keyframes lzGlow{0%,100%{filter:drop-shadow(0 0 3px rgba(255,236,170,.7)) drop-shadow(0 0 8px rgba(255,214,120,.45))}50%{filter:drop-shadow(0 0 6px rgba(255,244,200,.95)) drop-shadow(0 0 14px rgba(255,214,120,.7))}}
 .lz-glow{animation:lzGlow 2.4s ease-in-out infinite}
 .lz-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.lz-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:112px;padding:4px 2px;min-width:0;overflow:hidden;box-sizing:border-box}   /* 灵珠格、阵旗格同一固定大小 */
+.lz-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:90px;padding:3px 2px;min-width:0;overflow:hidden;box-sizing:border-box}   /* 灵珠格、阵旗格同一固定大小 */
 .lz-cell img{width:70%;max-width:56px;aspect-ratio:1;flex:none}
 .lz-cell small{font-size:11px;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 
