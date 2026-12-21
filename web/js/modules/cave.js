@@ -143,7 +143,6 @@ G.module({
       if (z) {
         const el = DATA.lzEl(z.ft), per = C.ENH_JING, ps = C.ENH_STONE || 0, have = this.smCount("lj", el), can = k => have >= per * k && (this.s.stone || 0) >= ps * k;
         return this.modal(`<h2>${DATA.li(DATA.smIcon("lz", z.ft), "lz-glow")}${DATA.smName("lz", z.ft)}<small> 聚灵 +${U.fmt(DATA.lzVal(z.ft, z.n))}</small></h2>
-          <p>本阶聚灵 +${U.fmt(DATA.lzBase(z.ft))}，已强化 ${U.fmt(z.n || 0)} 次 × ${U.fmt(DATA.lzEnhOf(z.ft))}。取下后格子记着强化次数，放回更高阶的灵珠按新品级算。</p>
           <p>每次强化：消耗${DATA.smName("lj", el)} ×${per}${ps ? `、灵石 ${U.fmt(ps)}` : ""}，聚灵 +${U.fmt(DATA.lzEnhOf(z.ft))}（拥有${DATA.smName("lj", el)} ${U.fmt(have)}）</p>
           <div class="btns"><button class="primary" onclick="G.lzEnh(${i},1)" ${can(1) ? "" : "disabled"}>强化</button>
           <button onclick="G.lzEnh(${i},10)" ${can(10) ? "" : "disabled"}>强化10次</button>
@@ -152,7 +151,7 @@ G.module({
       const n0 = this.lzN(i), own = [];
       for (let ft = C.NAMES.length * DATA.LZ_T - 1; ft >= 0; ft--) { const k = this.smCount("lz", ft); if (k > 0) own.push([ft, k]); }
       own.sort((a, b) => DATA.lzVal(b[0], n0) - DATA.lzVal(a[0], n0));
-      this.modal(`<h2>灵珠格</h2>${n0 ? `<p>这一格已强化 ${U.fmt(n0)} 次，放入后按灵珠的品级算。</p>` : ""}${own.length ? own.map(([ft, n]) => `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}<small>拥有 ${n} · 聚灵 +${U.fmt(DATA.lzVal(ft, n0))}</small></div>
+      this.modal(`<h2>灵珠格</h2>${own.length ? own.map(([ft, n]) => `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}<small>拥有 ${n} · 聚灵 +${U.fmt(DATA.lzVal(ft, n0))}</small></div>
         <button class="sm primary" onclick="G.lzPut(${i},${ft})">放入</button></div>`).join("") : "<p>背包里没有灵珠。</p>"}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
