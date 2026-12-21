@@ -334,7 +334,7 @@ G.module({
       if (it.t === "fu") return this.matsValue(DATA.furnaceMats(it.kind, it.g));
       if (it.t === "dan") return DATA.recipes[it.type] && (DATA.recipes[it.type].herbs || [])[it.g] ? this.matsValue(DATA.danRecipe(it.type, it.g)) : -1;   // 没有这一品配方（如上品悟真丹 g=1，只送不炼）不按材料算
       if (it.t === "pill") { const g = it.g - DATA.pillGrade(it.type, 0); return DATA.isSpeedRecipe(it.type) && g >= 0 && (DATA.recipes[it.type].herbs || [])[g] ? this.matsValue(DATA.danRecipe(it.type, g)) : -1; }
-      if (it.t === "sm" && it.k === "lz" && CFG.lingzhu) return this.matsValue(this.lzMats()) + this.smVal("lj", CFG.lingzhu.JING || 0, it.ft);   // 灵珠：矿石 + 本属性灵晶（2026-12-03 用户定，强化不算）
+      if (it.t === "sm" && it.k === "lz" && CFG.lingzhu) { const ft = Math.max(0, it.ft || 0), b = DATA.lzEl(ft) * DATA.LZ_T; let v = 0; for (let f = b; f <= ft; f++) v += this.matsValue(this.lzMats(f)); return v; }   // 灵珠同阵旗：凡品一阶炼到这一阶所耗材料合计（强化不算）
       if (it.t === "sm" && it.k === "zq" && CFG.zhenqi) {   // 阵旗跟法宝一样：从凡品一阶炼到这一阶所耗矿石出售价合计（再 × CRAFT_SELL）
         const ft = Math.max(0, it.ft || 0), T = CFG.zhenqi.TIERS * CFG.zhenqi.GRADES.length, b = Math.floor(ft / T) * T; let v = 0;
         for (let f = b; f <= ft; f++) v += this.matsValue(this.zqMats(f)); return v; }
@@ -1187,7 +1187,7 @@ G.module({
       else if (it.t === "mat") cells += `<div class="cell q${Math.min(5, Math.floor(it.g / 2))}" onclick="G.openItem(${i})"><img class="mi" src="${DATA.matImg(it.kind, it.g)}" alt="">${it.name}<span class="n">${U.fmt(it.n)}</span></div>`;
       else if (it.t === "fu") cells += `<div class="cell q${Math.min(5, Math.floor(it.g / 2))}" onclick="G.openItem(${i})"><img class="mi" src="${DATA.furnaceIcon(it.kind)}" alt="">${DATA.furnaceName(it.kind, it.g)}${it.n > 1 ? `<span class="n">${it.n}</span>` : ""}</div>`;
       else if (it.t === "bp") cells += `<div class="cell q${Math.min(5, Math.floor(it.g / 2))}" onclick="G.openItem(${i})"><img class="mi" src="${DATA.iconImg("bp")}" alt="">${DATA.furnaceName(it.kind, it.g)}</div>`;
- else if (it.t === "sm") cells += `<div class="cell q3" onclick="G.openItem(${i})"><img class="mi" src="${DATA.smIcon(it.k, it.ft)}" alt="">${it.k === "zq" ? `${DATA.zqNm(it.ft)}<small>${DATA.zqTier(it.ft)}</small>` : it.k === "jx" ? DATA.JX_Q[it.ft % 4] + "精血" : DATA.smName(it.k, it.ft, it.tier)}<span class="n">${U.fmt(it.n)}</span></div>`;
+ else if (it.t === "sm") cells += `<div class="cell q3" onclick="G.openItem(${i})"><img class="mi" src="${DATA.smIcon(it.k, it.ft)}" alt="">${it.k === "zq" ? `${DATA.zqNm(it.ft)}<small>${DATA.zqTier(it.ft)}</small>` : it.k === "lz" ? `${DATA.lzNm(it.ft)}<small>${DATA.lzTier(it.ft)}</small>` : it.k === "jx" ? DATA.JX_Q[it.ft % 4] + "精血" : DATA.smName(it.k, it.ft, it.tier)}<span class="n">${U.fmt(it.n)}</span></div>`;
  else if (it.t === "ysd") cells += `<div class="cell q5" onclick="G.openItem(${i})"><img class="mi" src="img/ysdan/${it.k}.webp" alt="">${this.itemName(it)}<span class="n">${U.fmt(it.n)}</span></div>`;
  else if (it.t === "xd") cells += `<div class="cell q${(x => this.xdQ(x.src, x.id, x.v))(this.xdItem(it))}" onclick="G.openItem(${i})"><img class="mi" src="${DATA.iconImg("xd_" + (it.k === "qi" || it.k === "jl" ? it.k : "dan"))}" alt="">${this.itemName(it)}</div>`;
  else if (it.t === "cxp") cells += `<div class="cell q3" onclick="G.openItem(${i})"><img class="mi" src="${DATA.cxpIcon(it.k)}" alt="">${this.itemName(it)}<span class="n">${U.fmt(it.n)}</span></div>`;

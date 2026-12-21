@@ -307,7 +307,7 @@ G.module({
     },
     smHave(list) { return this.craftFree() || list.every(x => this.smCount(x.k, x.ft) >= x.n); },
     smText(list) { return list.map(x => `<span class="${this.smCount(x.k, x.ft) >= x.n ? "" : "q5"}">${DATA.li(DATA.smIcon(x.k, x.ft))}${DATA.smName(x.k, x.ft)} ${U.fmt(this.smCount(x.k, x.ft))}/${U.fmt(x.n)}</span>`).join("、"); },
-    jobMats(q) { return q.kind === "zq" ? this.zqMats(q.ft) : q.kind === "lz" ? this.lzMats() : q.kind === "rf" ? DATA.refineMats(q.item) : q.kind === "eq" ? DATA.forgeEqMats(q.g) : q.kind === "ss" ? DATA.stoneMats(q.g) : q.kind === "ring" ? DATA.ringMatsFor(q.r, q.g) : DATA.furnaceMats(q.kind, q.g); },
+    jobMats(q) { return q.kind === "zq" ? this.zqMats(q.ft) : q.kind === "lz" ? this.lzMats(q.ft) : q.kind === "rf" ? DATA.refineMats(q.item) : q.kind === "eq" ? DATA.forgeEqMats(q.g) : q.kind === "ss" ? DATA.stoneMats(q.g) : q.kind === "ring" ? DATA.ringMatsFor(q.r, q.g) : DATA.furnaceMats(q.kind, q.g); },
     // 炼器队列每项的小图（正在炼 / 排队列表用）
     jobIco(q) { const k = q.kind, src = k === "rf" ? DATA.eqIcon(q.item) : k === "eq" ? (q.slot === "fabao" ? DATA.eqIcon({ slot: "fabao", ft: q.ft >= 0 ? q.ft : 0, g: q.g }) : DATA.eqIcon({ slot: q.slot }))
         : k === "ring" ? DATA.eqIcon({ slot: "ring", r: q.r, g: q.g }) : k === "lz" || k === "zq" ? DATA.smIcon(k, q.ft) : k === "ss" ? DATA.iconImg("ss") : DATA.FURNACE_KINDS.includes(k) ? DATA.furnaceIcon(k) : "";
@@ -747,23 +747,59 @@ G.module({
     // 背包图纸学习时间（毫秒）：config/gongfa.js LEARN_Q 的 BP_MIN / RBP_MIN，不写 = 同阶装备图谱学习时间
     bagLearnMs(k, g) { const a = (CFG.gongfa.LEARN_Q || {})[k], T = CFG.forge.equip.learnTime; const v = a && a[g] !== undefined ? a[g] : T[Math.min(T.length - 1, Math.max(0, g))]; return (v || 0) * 60000; },
     // 学习花费 { c 贡献, min 分钟 }（灵珠图纸不分阶，见 config/array.js 的 CFG.lingzhu）
-    forgeLearnOf(kind, g) { if (kind === "zq") return { c: (CFG.zhenqi.BP_FAN[DATA.zqN(g)] || [0, 0])[1], min: CFG.zhenqi.LEARN_TIME }; if (kind === "lz") return { c: CFG.lingzhu.LEARN_COST, min: CFG.lingzhu.LEARN_TIME }; if (kind === "ss") { const i = DATA.ssI(g); return { c: CFG.forge.equip.learnCost[i], min: CFG.forge.stone.learnTime[i] }; }   // 空间石：贡献同同阶法宝
+    forgeLearnOf(kind, g) { if (kind === "zq") return { c: (CFG.zhenqi.BP_FAN[DATA.zqN(g)] || [0, 0])[1], min: CFG.zhenqi.LEARN_TIME }; if (kind === "lz") { const B = CFG.lingzhu.BP_FAN || {}; return { c: (+B.COST || 0) + DATA.lzN(g) * (+B.STEP || 0), min: CFG.lingzhu.LEARN_TIME }; }   // 灵珠：g = ft（凡品图纸） if (kind === "ss") { const i = DATA.ssI(g); return { c: CFG.forge.equip.learnCost[i], min: CFG.forge.stone.learnTime[i] }; }   // 空间石：贡献同同阶法宝
       const C = kind === "eq" ? CFG.forge.equip : CFG.forge.stone; return { c: C.learnCost[g], min: C.learnTime[g] }; },
     learnForge(kind, g, slot) {
       if (kind === "zq") slot = g;   // 阵旗：g = slot = ft
+      if (kind === "lz") return this.learnLzBp(slot);   // 灵珠：slot = ft
       const s = this.s, key = this.forgeKey(kind, g, slot), L = this.forgeLearnOf(kind, g), c = L.c;
       if (s.forgeKnown.includes(key)) return;
       if (!this.lqCan("forge", key)) return;   // 学习队列
-      if (kind !== "lz" && !this.sectInfo()) return this.log("尚未加入门派。", "sys");
+      if (!this.sectInfo()) return this.log("尚未加入门派。", "sys");
       if (kind === "zq") { g = Math.floor(+g); slot = g; const B = CFG.zhenqi.BP_FAN[DATA.zqN(g)]; if (!(g >= 0) || DATA.zqEl(g) >= CFG.zhenqi.NAMES.length || DATA.zqG(g) !== 0 || !B) return;   // 凡品图纸：宗门宝库，B[0] 星及以上宗门
         if (this.sectInfo().star < B[0]) return this.log(`需要 ${B[0]} 星及以上门派才能兑换。`, "sys"); if (s.forgeKnown.includes(this.forgeKey("zq", 0, g))) return; }
       if (kind === "ss") { const need = DATA.ssStar(g); if (!need) return; if (this.sectInfo().star < need) return this.log(`需要 ${need} 星及以上门派才能学习。`, "sys"); }
-      else if (kind !== "lz" && kind !== "zq" && g >= this.sectInfo().star) return this.log(`需要 ${g + 1} 星及以上门派才能学习。`, "sys");
+      else if (kind !== "zq" && g >= this.sectInfo().star) return this.log(`需要 ${g + 1} 星及以上门派才能学习。`, "sys");
       if (s.contrib < c) return this.log("贡献不足。", "sys");
       s.contrib -= c; this.lqAdd("forge", { key, k: "forge", ms: L.min * 60000 }); this.after();
     },
-    /* ---------- 灵珠：洞府炼器室炼制（三种矿石 + 对应灵晶，进炼器队列，每颗 CFG.lingzhu.TIME 分钟，必定成功） ---------- */
-    lzMats() { return DATA.parseMats(CFG.lingzhu.ORE); },
+    /* ---------- 灵珠：凡 / 仙 / 神品各 1~10 阶（config/array.js CFG.lingzhu）。洞府炼器室炼制，材料同阵旗，升阶要上一阶同种灵珠；进炼器队列，必定成功，不要炼器炉 ---------- */
+    lzStar(ft) { return Math.floor(DATA.lzN(ft) / 2) + 1; },   // 凡品第 n 阶图纸要几星宗门：1~5 星每星两阶（6~10 星全部）
+    learnLzBp(ft) {   // 凡品图纸：宗门炼器室，贡献
+      const s = this.s, L = CFG.lingzhu; ft = Math.floor(+ft);
+      if (!(ft >= 0 && ft < L.NAMES.length * DATA.LZ_T) || DATA.lzG(ft) !== 0) return;
+      const key = this.forgeKey("lz", 0, ft), C = this.forgeLearnOf("lz", ft);
+      if (s.forgeKnown.includes(key) || !this.lqCan("forge", key)) return;
+      if (!this.sectInfo()) return this.log("尚未加入门派。", "sys");
+      if (this.sectInfo().star < this.lzStar(ft)) return this.log(`需要 ${this.lzStar(ft)} 星及以上门派才能学习。`, "sys");
+      if (s.contrib < C.c) return this.log("贡献不足。", "sys");
+      s.contrib -= C.c; this.lqAdd("forge", { key, k: "forge", ms: C.min * 60000 }); this.after();
+    },
+    // 仙品 / 神品图纸：仙界、冥界、魔界第 n 张图功德司卖仙品 n 阶（功德 BP_XIAN）；神界第 n 重天愿力祠卖神品 n 阶（愿力 BP_SHEN）
+    lzGdTier(a) { const m = DATA.maps[a], g = m && { xian: 1, ming: 1, mo: 1, shen: 2 }[m.w]; if (!g) return null; const n = (DATA.worldMapIdx[m.w] || []).indexOf(+a);
+      return n >= 0 && n < CFG.lingzhu.TIERS ? { g, n } : null; },
+    lzGdCost(a) { const t = this.lzGdTier(a); if (!t) return null; const B = (t.g === 1 ? CFG.lingzhu.BP_XIAN : CFG.lingzhu.BP_SHEN) || {}; return { cost: (+B.COST || 0) + t.n * (+B.STEP || 0), cur: t.g === 1 ? "merit" : "yuanli", cn: t.g === 1 ? "功德" : "愿力" }; },
+    lzGdFt(a, el) { const t = this.lzGdTier(a); return el * DATA.LZ_T + t.g * CFG.lingzhu.TIERS + t.n; },
+    buyLzBp(a, el) {
+      const s = this.s, L = CFG.lingzhu; a = Math.floor(+a); el = Math.floor(+el); const c = this.lzGdCost(a);
+      if (!c || !(el >= 0 && el < L.NAMES.length)) return;
+      const ft = this.lzGdFt(a, el), key = this.forgeKey("lz", 0, ft);
+      if (s.forgeKnown.includes(key) || !this.lqCan("forge", key)) return;
+      if ((s[c.cur] || 0) < c.cost) return this.log(`${c.cn}不足。`, "sys");
+      s[c.cur] -= c.cost; this.lqAdd("forge", { key, k: "forge", ms: L.LEARN_TIME * 60000 });
+      this.log(`${c.cn} −${U.fmt(c.cost)}，开始学习${DATA.smName("lz", ft)}图纸。`, "good"); this.after();
+    },
+    lzGdCard(a) {
+      const c = this.lzGdCost(a); if (!c) return ""; const s = this.s, L = CFG.lingzhu, poor = (s[c.cur] || 0) < c.cost;
+      const rows = L.NAMES.map((n, el) => { const ft = this.lzGdFt(a, el), key = this.forgeKey("lz", 0, ft), has = s.forgeKnown.includes(key);
+        return [has, `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}图纸<small>聚灵 +${U.fmt(DATA.lzBase(ft))} · ${U.fmt(c.cost)} ${c.cn} · 学习 ${U.dur(L.LEARN_TIME * 60)}</small></div>
+          ${has ? `<button class="sm" disabled>已学会</button>` : this.lqBtn("forge", key, `G.buyLzBp(${a},${el})`, poor)}</div>`]; });
+      return this.lqBar("forge") + U.doneCards([{ head: `<h3>灵珠图纸<small>${c.cn} ${U.fmt(s[c.cur] || 0)}</small></h3>`, rows }]);
+    },
+    lzPrev(ft) { return DATA.lzT(ft) > 0 ? ft - 1 : -1; },
+    lzMats(ft) { const Z = CFG.zhenqi, I = CFG.mijing.items, el = DATA.lzEl(ft), L = DATA.lzT(ft), LM = DATA.LZ_T - 1,   // 数量同阵旗：L = 总级数 − 1（凡一阶 0 … 神十阶 29）
+        n = Math.round(Z.ORE_BASE * Math.pow((Z.ORE_MAX || Z.ORE_BASE) / Z.ORE_BASE, L / LM)), e = (Z.EL_BASE || 0) + L * (Z.EL_STEP || 0);
+      return DATA.parseMats([...Z.ORE[DATA.lzG(ft)].map(o => [o, n]), ...(e > 0 ? [[I.ly.names[el], e], [I.lj.names[el], e]] : [])]); },   // 本品矿石 + 本属性灵元、灵晶
     /* ---------- 阵旗：洞府炼器室炼制（对应界三种矿石 + 本属性灵元、灵晶，升阶要上一阶同种阵旗；进炼器队列，要装炼器炉，有成功率；见 config/array.js CFG.zhenqi） ---------- */
     // 仙品 / 神品图纸：仙界、神界第 n 张图的坊市（神市）卖该品 n 阶，灵石 + 本界贡献（CFG.zhenqi.BP_XIAN / BP_SHEN）
     zqJsTier(a) { const m = DATA.maps[a], G2 = m && { xian: 1, shen: 2 }[m.w]; if (!G2) return null; const n = DATA.maps.filter(x => x.w === m.w).indexOf(m);
@@ -806,14 +842,15 @@ G.module({
       this.after();
     },
     craftLz(ft) {
-      const C = CFG.lingzhu, mats = this.lzMats();
-      if (!this.s.forgeKnown.includes(this.forgeKey("lz", 0, ft))) return;
-      const s = this.s; ft = +ft;
+      const L = CFG.lingzhu, s = this.s; ft = Math.floor(+ft);
+      if (!(ft >= 0 && ft < L.NAMES.length * DATA.LZ_T)) return;
+      if (!s.forgeKnown.includes(this.forgeKey("lz", 0, ft))) return;   // 每阶一张图纸
       if (s.forgeJob && s.forgeQueue.length >= CFG.furnace.QUEUE) return this.log(`队列已满（最多 ${CFG.furnace.QUEUE} 个）。`, "sys");
-      if (!this.hasMats(mats) || (!this.craftFree() && this.smCount("lj", ft) < C.JING)) return this.log("材料不足。", "sys");
+      const mats = this.lzMats(ft), pv = this.lzPrev(ft);   // 升阶：要一颗上一阶同种灵珠（凡品一阶不用）
+      if (!this.craftFree() && (!this.hasMats(mats) || (pv >= 0 && this.smCount("lz", pv) < 1))) return this.log("材料不足。", "sys");
       const job = { kind: "lz", g: 0, ft, sm: [] };
       if (this.craftFree()) job.free = 1;
-      else { mats.forEach(m => this.takeMat(m.kind, m.g, m.n, false, m.ft)); const got = this.takeSm("lj", C.JING, ft); if (got) job.sm.push(...got); }
+      else { mats.forEach(m => this.takeMat(m.kind, m.g, m.n, false, m.ft)); if (pv >= 0) { const got = this.takeSm("lz", 1, pv); if (got) job.sm.push(...got); } }
       if (s.forgeJob) { s.forgeQueue.push(job); this.log(`${this.jobName(job)}加入队列。`, "sys"); }
       else { s.forgeJob = Object.assign(job, { end: this.now() + this.forgePer("lz", 0) }); this.log(`开始炼制${this.jobName(job)}。`, "good"); }
       this.after();
@@ -1061,13 +1098,12 @@ Object.assign(G, {
       ssRow(g);
     }
     for (const q of [1, 2]) for (let i = 0; i < 10; i++) ssRow(q * 100 + i);
-    // 灵珠（进炼器队列，固定 CFG.lingzhu.TIME 分钟，必定成功）
-    const LZ = CFG.lingzhu, lzMats = this.lzMats();
-    LZ.NAMES.forEach((n, ft) => { if (!s.forgeKnown.includes(this.forgeKey("lz", 0, ft))) return;
-      const ok = this.hasMats(lzMats) && this.smCount("lj", ft) >= LZ.JING;
-      out.push({ key: `lz:${ft}`, info: `<div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}<span class="tag">聚灵+${U.fmt(LZ.BASE)}</span>
-        <small>${this.matsText(lzMats)}、<span class="${this.smCount("lj", ft) >= LZ.JING ? "" : "q5"}">${DATA.li(DATA.smIcon("lj", ft))}${DATA.smName("lj", ft)} ${U.fmt(this.smCount("lj", ft))}/${LZ.JING}</span> · ${U.dur(this.forgePer("lz", 0) / 1000)}</small></div>`, ok, call: `G.craftLz(${ft})`, btn: "炼制",
-      tag: "灵珠", name: DATA.smName("lz", ft), sub: `聚灵+${U.fmt(LZ.BASE)}`, icon: DATA.li(DATA.smIcon("lz", ft), "lz-glow"), mats: lzMats, sm: [{ k: "lj", n: LZ.JING, ft }], per: this.forgePer("lz", 0), rate: 1 }); });
+    // 灵珠（进炼器队列，固定 CFG.lingzhu.TIME 分钟，必定成功）：每阶一张图纸，学会了哪阶就列出哪阶
+    const LZ = CFG.lingzhu;
+    LZ.NAMES.forEach((n, el) => {
+      for (let t = 0; t < DATA.LZ_T; t++) { const ft = el * DATA.LZ_T + t; if (!s.forgeKnown.includes(this.forgeKey("lz", 0, ft))) continue; const mats = this.lzMats(ft), per = this.forgePer("lz", 0), pv = this.lzPrev(ft), sm = pv >= 0 ? [{ k: "lz", n: 1, ft: pv }] : [];
+        out.push({ key: `lz:${ft}`, info: `<div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${n}<span class="tag">${DATA.lzTier(ft)}</span><span class="tag">聚灵+${U.fmt(DATA.lzBase(ft))}</span><small>${this.matsText(mats)}${sm.length ? "、" + this.smText(sm) : ""} · ${U.dur(per / 1000)}</small></div>`, ok: this.hasMats(mats) && this.smHave(sm), call: `G.craftLz(${ft})`, btn: "炼制",
+          tag: "灵珠", name: `${n} ${DATA.lzTier(ft)}`, sub: `${DATA.lzTier(ft)} · 聚灵+${U.fmt(DATA.lzBase(ft))}`, icon: DATA.li(DATA.smIcon("lz", ft), "lz-glow"), mats, sm, per, rate: 1 }); } });
     // 阵旗（进炼器队列，要炼器炉，有成功率）：每阶一张图纸，学会了哪阶就列出哪阶
     const ZQ = CFG.zhenqi, ZT = ZQ.TIERS * ZQ.GRADES.length;
     ZQ.NAMES.forEach((n, el) => {
@@ -1260,11 +1296,14 @@ G.sectForgeView = function () {
       rows.push([has, `<div class="line"><div>${DATA.li(DATA.iconImg("ss"))}${DATA.stoneName(g)}图纸<span class="tag">${DATA.SS_Q[q] || "凡品"}</span><small>使用一个储物格 +1，每阶最多 ${CFG.forge.stone.MAX_USE} 个；${q ? "仙界" : "凡界"}矿石 + 空间晶核<br>${U.fmt(L.c)} 贡献 · 学习 ${U.dur(L.min * 60)}</small></div>
         ${has ? `<button class="sm" disabled>已学会</button>` : this.lqBtn("forge", key, `G.learnForge('ss',${g})`, s.contrib < L.c)}</div>`]); }
     if (rows.length) cards.push({ head: `<h3>${DATA.SS_Q[q] || ""}${DATA.SS}图纸</h3>`, rows }); }
-  // 灵珠图纸：不分阶，每个星级都能学
-  const LZ = CFG.lingzhu, lzc = LZ.LEARN_COST;
-  cards.push({ head: `<h3>灵珠图纸</h3>`, rows: LZ.NAMES.map((n, ft) => { const has = s.forgeKnown.includes(this.forgeKey("lz", 0, ft));
-    return [has, `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}<small>${U.fmt(lzc)} 贡献 · 学习 ${U.dur(LZ.LEARN_TIME * 60)}</small></div>
-      ${has ? `<button class="sm" disabled>已学会</button>` : this.lqBtn("forge", this.forgeKey("lz", 0, ft), `G.learnForge('lz',0,${ft})`, s.contrib < lzc)}</div>`]; }) });
+  // 灵珠图纸（凡品）：第 n 阶要 ⌈n ÷ 2⌉ 星及以上宗门，没到星级的不显示；仙品、神品在四界功德司 / 愿力祠
+  const LZ = CFG.lingzhu;
+  LZ.NAMES.forEach((n, el) => { const rows = [];
+    for (let t = 0; t < LZ.TIERS; t++) { const ft = el * DATA.LZ_T + t; if (star < this.lzStar(ft)) continue;
+      const key = this.forgeKey("lz", 0, ft), has = s.forgeKnown.includes(key), L = this.forgeLearnOf("lz", ft);
+      rows.push([has, `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}图纸<small>聚灵 +${U.fmt(DATA.lzBase(ft))} · ${U.fmt(L.c)} 贡献 · 学习 ${U.dur(L.min * 60)}</small></div>
+        ${has ? `<button class="sm" disabled>已学会</button>` : this.lqBtn("forge", key, `G.learnForge('lz',0,${ft})`, s.contrib < L.c)}</div>`]); }
+    if (rows.length) cards.push({ head: `<h3>${n}图纸<small>凡品</small></h3>`, rows }); });
   h += U.doneCards(cards);
   return h;
 };

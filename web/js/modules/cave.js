@@ -69,7 +69,7 @@ G.module({
       o.cut = Math.min(100, o.cut); return o; },
     zqTxt(ft) { const Z = CFG.zhenqi; return `聚灵 +${U.dec(this.zqOne(ft, Z.GATHER_PCT || []))}% · 灵气消耗 −${U.dec(this.zqOne(ft, Z.LING_CUT || []))}%`; },   // 一面阵旗的效果
     zqLingK() { return 1 - this.zqEff().cut / 100; },   // 灵气消耗乘这个
-    gatherLz() { return (this.s.lzSlot || []).reduce((t, z) => t + (z ? z.v : 0), 0); },   // 灵珠格聚灵
+    gatherLz() { return (this.s.lzSlot || []).reduce((t, z) => t + (z ? DATA.lzVal(z.ft, z.n) : 0), 0); },   // 灵珠格聚灵 = 本阶聚灵 + 强化次数 × 本品每次强化
     lingCap() { const sp = this.speed(); return Math.max(100, sp.gather * DATA.LING_CAP_GATHER + sp.total * DATA.LING_CAP_SPEED); },
     // 每 10 秒修炼消耗的灵气：修为修炼 + 肉身修炼 + 功法修炼（只算正在进行的）
     lingUse() { const p = this.lingUseParts(); return p.exp + p.body + p.gf; },
@@ -136,39 +136,54 @@ G.module({
     /* ---------- 灵珠格：点空格放入背包里的灵珠，点灵珠强化 ---------- */
     // 联网时强化结果由服务器推回：把灵珠弹窗记成当前弹窗的打开函数，状态到了 refreshOpenModal 按新数量重画（不然要关掉再开才更新灵晶，2026-12-07）
     lzOpen(i) { this.lzOpen0(i); if (typeof document !== "undefined") this._modalOpener = { key: "lzOpen0", fn: this.lzOpen0, args: [i] }; },
+    // 灵珠格强化次数：放着灵珠时记在 z.n，取下后记在 s.lzN[格]（放回别的灵珠接着用，按新灵珠的品算，用户定 2026-12-21）
+    lzN(i) { const z = (this.s.lzSlot || [])[i]; return z ? Math.max(0, +z.n || 0) : Math.max(0, +((this.s.lzN || [])[i]) || 0); },
     lzOpen0(i) {
       const C = CFG.lingzhu, z = this.s.lzSlot[i];
       if (z) {
-        const per = C.ENH_JING, ps = C.ENH_STONE || 0, have = this.smCount("lj", z.ft), can = k => have >= per * k && (this.s.stone || 0) >= ps * k;
-        return this.modal(`<h2>${DATA.li(DATA.smIcon("lz", z.ft), "lz-glow")}${DATA.smName("lz", z.ft)}<small> 聚灵 +${U.fmt(z.v)}</small></h2>
-          <p>每次强化：消耗${DATA.smName("lj", z.ft)} ×${per}${ps ? `、灵石 ${U.fmt(ps)}` : ""}，聚灵 +${U.fmt(C.ENH)}（拥有${DATA.smName("lj", z.ft)} ${U.fmt(have)}）</p>
+        const el = DATA.lzEl(z.ft), per = C.ENH_JING, ps = C.ENH_STONE || 0, have = this.smCount("lj", el), can = k => have >= per * k && (this.s.stone || 0) >= ps * k;
+        return this.modal(`<h2>${DATA.li(DATA.smIcon("lz", z.ft), "lz-glow")}${DATA.smName("lz", z.ft)}<small> 聚灵 +${U.fmt(DATA.lzVal(z.ft, z.n))}</small></h2>
+          <p>本阶聚灵 +${U.fmt(DATA.lzBase(z.ft))}，已强化 ${U.fmt(z.n || 0)} 次 × ${U.fmt(DATA.lzEnhOf(z.ft))}。取下后格子记着强化次数，放回更高阶的灵珠按新品级算。</p>
+          <p>每次强化：消耗${DATA.smName("lj", el)} ×${per}${ps ? `、灵石 ${U.fmt(ps)}` : ""}，聚灵 +${U.fmt(DATA.lzEnhOf(z.ft))}（拥有${DATA.smName("lj", el)} ${U.fmt(have)}）</p>
           <div class="btns"><button class="primary" onclick="G.lzEnh(${i},1)" ${can(1) ? "" : "disabled"}>强化</button>
           <button onclick="G.lzEnh(${i},10)" ${can(10) ? "" : "disabled"}>强化10次</button>
-          <button onclick="G.lzEnh(${i},0)" ${can(1) ? "" : "disabled"}>全部强化</button><button onclick="G.closeModal()">关闭</button></div>`);
+          <button onclick="G.lzEnh(${i},0)" ${can(1) ? "" : "disabled"}>全部强化</button><button onclick="G.lzTake(${i})">取下</button><button onclick="G.closeModal()">关闭</button></div>`);
       }
-      const own = C.NAMES.map((_, ft) => [ft, this.smCount("lz", ft)]).filter(x => x[1] > 0);
-      this.modal(`<h2>灵珠格</h2>${own.length ? own.map(([ft, n]) => `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}<small>拥有 ${n} · 聚灵 +${U.fmt(C.BASE)}</small></div>
+      const n0 = this.lzN(i), own = [];
+      for (let ft = C.NAMES.length * DATA.LZ_T - 1; ft >= 0; ft--) { const k = this.smCount("lz", ft); if (k > 0) own.push([ft, k]); }
+      own.sort((a, b) => DATA.lzVal(b[0], n0) - DATA.lzVal(a[0], n0));
+      this.modal(`<h2>灵珠格</h2>${n0 ? `<p>这一格已强化 ${U.fmt(n0)} 次，放入后按灵珠的品级算。</p>` : ""}${own.length ? own.map(([ft, n]) => `<div class="line"><div>${DATA.li(DATA.smIcon("lz", ft), "lz-glow")}${DATA.smName("lz", ft)}<small>拥有 ${n} · 聚灵 +${U.fmt(DATA.lzVal(ft, n0))}</small></div>
         <button class="sm primary" onclick="G.lzPut(${i},${ft})">放入</button></div>`).join("") : "<p>背包里没有灵珠。</p>"}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     lzPut(i, ft) {
-      i = Math.floor(+i); if (!(i >= 0 && i < CFG.lingzhu.SLOTS)) return;   // 只能放 SLOTS 格（不查下标就能放无限颗、或撑大数组）
+      i = Math.floor(+i); ft = Math.floor(+ft); if (!(i >= 0 && i < CFG.lingzhu.SLOTS)) return;   // 只能放 SLOTS 格（不查下标就能放无限颗、或撑大数组）
+      if (!(ft >= 0 && ft < CFG.lingzhu.NAMES.length * DATA.LZ_T)) return;
       const s = this.s; if (s.lzSlot[i] || !this.takeSm("lz", 1, ft)) return;
-      s.lzSlot[i] = { ft, v: CFG.lingzhu.BASE, n: 0 };   // n = 强化次数（灵珠数值改了时迁移用）
-      this.log(`${DATA.smName("lz", ft)}放入聚灵阵，聚灵 +${U.fmt(CFG.lingzhu.BASE)}。`, "good"); this.after(); this.lzOpen(i);
+      const n = this.lzN(i); s.lzSlot[i] = { ft, n }; s.lzSlot[i].v = DATA.lzVal(ft, n); if (Array.isArray(s.lzN)) s.lzN[i] = 0;
+      this.log(`${DATA.smName("lz", ft)}放入聚灵阵，聚灵 +${U.fmt(s.lzSlot[i].v)}。`, "good"); this.after(); this.lzOpen(i);
+    },
+    lzTake(i) {   // 取下：灵珠回背包，强化次数留在格子上
+      i = Math.floor(+i); if (!(i >= 0 && i < CFG.lingzhu.SLOTS)) return;
+      const s = this.s, z = s.lzSlot[i]; if (!z) return;
+      if (!this.addSm("lz", 1, z.ft)) return this.log("背包已满。", "sys");
+      if (!Array.isArray(s.lzN)) s.lzN = []; while (s.lzN.length < CFG.lingzhu.SLOTS) s.lzN.push(0);
+      s.lzN[i] = Math.max(0, +z.n || 0); s.lzSlot[i] = null;
+      this.log(`${DATA.smName("lz", z.ft)}取下，格子保留强化 ${s.lzN[i]} 次。`, "sys"); this.after(); this.lzOpen(i);
     },
     lzEnh(i, times) {
       i = Math.floor(+i); if (!(i >= 0 && i < CFG.lingzhu.SLOTS)) return;
       const C = CFG.lingzhu, z = this.s.lzSlot[i]; if (!z) return;
+      const el = DATA.lzEl(z.ft), ek = DATA.lzEnhOf(z.ft);
       // 按钮传 Infinity 时 JSON 序列化成 null，Math.min(null, ...) = 0 永远失败：
       // 0 / null / undefined 都表示「全部」，其它数按次数算。
-      const ps = C.ENH_STONE || 0, byJ = Math.floor(this.smCount("lj", z.ft) / C.ENH_JING), byS = ps ? Math.floor((this.s.stone || 0) / ps) : Infinity, max = Math.min(byJ, byS);   // 每次强化另扣固定灵石 ENH_STONE
+      const ps = C.ENH_STONE || 0, byJ = Math.floor(this.smCount("lj", el) / C.ENH_JING), byS = ps ? Math.floor((this.s.stone || 0) / ps) : Infinity, max = Math.min(byJ, byS);   // 每次强化另扣固定灵石 ENH_STONE
       const n = times ? Math.min(Math.floor(+times), max) : max;   // 0/null = 全部哨兵保留，负数/小数先取整，负数走下面 n<=0 退出
-      if (n <= 0) return this.log(byS < 1 && byJ >= 1 ? "灵石不足。" : `${DATA.smName("lj", z.ft)}不足。`, "sys");
-      if (!this.takeSm("lj", n * C.ENH_JING, z.ft)) return this.log(`${DATA.smName("lj", z.ft)}不足。`, "sys");
+      if (n <= 0) return this.log(byS < 1 && byJ >= 1 ? "灵石不足。" : `${DATA.smName("lj", el)}不足。`, "sys");
+      if (!this.takeSm("lj", n * C.ENH_JING, el)) return this.log(`${DATA.smName("lj", el)}不足。`, "sys");
       this.s.stone -= n * ps;
-      z.v += n * C.ENH; z.n = (z.n || 0) + n;
-      this.log(`${DATA.smName("lz", z.ft)}强化 ${n} 次，聚灵 +${U.fmt(n * C.ENH)}。`, "good"); this.after(); this.lzOpen(i);
+      z.n = (z.n || 0) + n; z.v = DATA.lzVal(z.ft, z.n);
+      this.log(`${DATA.smName("lz", z.ft)}强化 ${n} 次，聚灵 +${U.fmt(n * ek)}。`, "good"); this.after(); this.lzOpen(i);
     },
     /* ---------- 阵旗格：点空格放入背包里的阵旗，点阵旗可取下（效果见 zqEff，config/array.js CFG.zhenqi） ---------- */
     zqSlots() { const s = this.s, N = CFG.zhenqi.SLOTS; if (!Array.isArray(s.zqSlot)) s.zqSlot = []; while (s.zqSlot.length < N) s.zqSlot.push(null); return s.zqSlot; },
@@ -239,7 +254,7 @@ G.module({
       </div></div>
       <div class="card"><div class="btns"><button onclick="G.openLingStone()">兑换灵石</button><button onclick="G.openBuyLing()">补充灵气</button></div></div>
       <div class="card"><h3>灵珠<small>聚灵 +${U.fmt(this.gatherLz())}</small></h3><div class="lz-grid">${s.lzSlot.map((z, i) => `<button class="lz-cell${z ? " has" : ""}" onclick="G.lzOpen(${i})">${z
-        ? `<img class="lz-glow" src="${DATA.smIcon("lz", z.ft)}" alt=""><small>${DATA.smName("lz", z.ft)}</small><small>+${U.fmt(z.v)}</small>` : "<small>空</small>"}</button>`).join("")}</div></div>
+        ? `<img class="lz-glow" src="${DATA.smIcon("lz", z.ft)}" alt=""><small>${DATA.lzNm(z.ft)}·${DATA.lzTier(z.ft)}</small><small>+${U.fmt(DATA.lzVal(z.ft, z.n))}</small>` : `<small>空</small>${this.lzN(i) ? `<small>强化 ${this.lzN(i)} 次</small>` : ""}`}</button>`).join("")}</div></div>
       <div class="card"><h3>阵旗${(e => e.gather > 0 || e.cut > 0 ? `<small>聚灵 +${U.dec(e.gather)}% · 灵气消耗 −${U.dec(e.cut)}%</small>` : "")(this.zqEff())}</h3><div class="lz-grid">${this.zqSlots().map((z, i) => `<button class="lz-cell${z ? " has" : ""}" onclick="G.openZq(${i})">${z
         ? `<img src="${DATA.smIcon("zq", z.ft)}" alt=""><small>${DATA.zqNm(z.ft)}</small><small>${DATA.zqTier(z.ft)}</small>` : "<small>空</small>"}</button>`).join("")}</div></div>`;
   },

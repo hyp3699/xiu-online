@@ -89,7 +89,7 @@ const G = {
     s.ssGfS6 = 1;   // 凝神观想诀已是 6 段加成（见 migrate）
     s._oreV2 = 1;   // 矿石表新版（见 oreV2）
     s.sid = this.newSid(); s.sidNew = 1; s.hero = "";   // 存档编号：本机 localStorage 里的存档设置（隐藏丹方等）按它分开，新存档不继承旧存档的（用户定）
-    s.lzB1000 = true; s.lzV3 = true; s.lzV4 = true;   // 新存档的灵珠已按当前 config 算：migrate 里的灵珠重算只对老存档做
+    s.lzB1000 = true; s.lzV3 = true; s.lzV4 = true; s.lzV5 = true;   // 新存档的灵珠已按当前 config 算：migrate 里的灵珠重算只对老存档做
     return s;
   },
   // 矿石表新版：去掉仙 / 冥 / 魔特色矿石（仙霞玉髓、冥河寒晶、魔焰晶），三者都并入新的通用矿石（序号 11），神辉金及神界矿石序号 -2
@@ -159,6 +159,15 @@ const G = {
       if (!s.lzV3 && Array.isArray(s.lzSlot)) { const C = CFG.lingzhu; s.lzSlot.forEach(z => { if (!z || !Number.isFinite(z.v)) return; const n = Number.isFinite(z.n) ? z.n : Math.max(0, Math.round((z.v - 1000) / 3)); z.n = n; z.v = (C.BASE || 0) + n * (C.ENH || 0); }); }
       s.lzV3 = true; }
     if (!s.lzV4 && Array.isArray(s.lzSlot)) { const C = CFG.lingzhu; s.lzSlot.forEach(z => { if (z && Number.isFinite(z.n)) z.v = (C.BASE || 0) + z.n * (C.ENH || 0); }); s.lzV4 = true; }   // 灵珠 BASE 3000→10000：已放入的按强化次数重算
+    if (!s.lzV5) {   // 灵珠分凡 / 仙 / 神品各 10 阶（用户定 2026-12-21）：老灵珠（ft 0~4 = 属性）都算凡品一阶 → ft = 属性 × 30；图纸、队列、灵珠格同样换，强化次数保留
+      const T = DATA.LZ_T || 30, f = ft => Number.isFinite(+ft) && +ft >= 0 && +ft < 5 ? +ft * T : ft, isLz = o => o && o.t === "sm" && o.k === "lz";
+      (s.bag || []).forEach(it => { if (isLz(it)) it.ft = f(it.ft); });
+      if (Array.isArray(s.forgeKnown)) s.forgeKnown = s.forgeKnown.map(k => /^lz:\d$/.test(k) ? `lz:${f(+k.slice(3))}` : k);
+      const fx = x => { if (x && typeof x.key === "string" && /^lz:\d$/.test(x.key)) x.key = `lz:${f(+x.key.slice(3))}`; };   // 学习中 / 排队的灵珠图纸
+      fx(s.forgeStudy); ((s.lq || {}).forge || []).forEach(fx);
+      [s.forgeJob, ...(s.forgeQueue || [])].forEach(j => { if (j && j.kind === "lz") j.ft = f(j.ft); });   // 炼制中的老灵珠出炉 = 凡品一阶
+      if (Array.isArray(s.lzSlot)) s.lzSlot.forEach(z => { if (z) { z.ft = f(z.ft); z.n = Math.max(0, +z.n || 0); z.v = DATA.lzVal ? DATA.lzVal(z.ft, z.n) : z.v; } });
+      s.lzV5 = true; }
     {   // 渡劫准备格子去掉：老存档的格子记录删掉；进行中的渡劫护盾、格子冷却清掉
       delete s.tribSlots; if (s.trib) { s.trib.shield = null; delete s.trib.cd; delete s.trib.used; } }
     {   // 炼器仙炉（xqi）删掉：清掉老存档里的图纸、炉子、背包图纸 / 炉子、学习和炼制队列

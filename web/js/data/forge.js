@@ -66,7 +66,7 @@ DATA.elIdx = el => Math.max(0, DATA.elements.findIndex(x => x.id === el));   // 
 DATA.fabaoName = (ft, g, def) => { const L = (CFG.names.fabaoName || {})[ft]; return (L && L[g]) || def || (DATA.fabaoTypes[ft] || {}).name || "法宝"; };
 // 秘境专用材料（config/mijing.js 的 items）：背包里 { t: "sm", k, ft, n }，k = kj 空间晶核 / lu 养神露 / ys 耀石（ft = 属性序号 0~5）
 //   ft = -1 表示「任意一种耀石」（装备、戒指炼制和强化用；扣的时候先扣最多的那种）
-//   lj 灵晶、lz 灵珠也分属性（ft = 0~4 金木水火土）；灵珠的设置在 config/array.js 的 CFG.lingzhu
+//   lj 灵晶分属性（ft = 0~4 金木水火土）；灵珠 ft = 属性 × 30 + 阶，设置在 config/array.js 的 CFG.lingzhu
 if (CFG.zhenqi) { const Z = CFG.zhenqi, T = Z.TIERS * Z.GRADES.length;   // 阵旗：ft = 属性 × 30 + 阶
   DATA.zqEl = ft => Math.floor((ft || 0) / T); DATA.zqT = ft => (ft || 0) % T; DATA.zqG = ft => Math.floor(DATA.zqT(ft) / Z.TIERS); DATA.zqN = ft => DATA.zqT(ft) % Z.TIERS;   // zqN：本品第几阶（0 起）
   DATA.zqTier = ft => Z.GRADES[DATA.zqG(ft)] + "一二三四五六七八九十"[DATA.zqN(ft)] + "阶";
@@ -74,7 +74,15 @@ if (CFG.zhenqi) { const Z = CFG.zhenqi, T = Z.TIERS * Z.GRADES.length;   // 阵�
   CFG.mijing.items.zq = { name: "阵旗", names: Z.NAMES.flatMap((n, e) => Array.from({ length: T }, (_, t) => `${n}·${DATA.zqTier(e * T + t)}`)), sell: Z.SELL, desc: Z.DESC }; }
 // 延寿丹 1~5 星（config/start.js CFG.origin.SY.PILLS），背包里是专用材料 ysd1~ysd5，图 sm_ysd*.png
 (((CFG.origin || {}).SY || {}).PILLS || []).forEach(([st, y], i) => { CFG.mijing.items["ysd" + (i + 1)] = { name: `${st}星${CFG.origin.SY.PILL_NAME || "延寿丹"}`, sell: (CFG.origin.SY.PILL_SELL || 80000) * st, desc: `服用后寿元 +${y} 年（开启寿元才能服用，每种最多 ${CFG.origin.SY.PILL_MAX || 3} 颗）。`, ysd: i }; });
-if (CFG.lingzhu) CFG.mijing.items.lz = { name: "灵珠", names: CFG.lingzhu.NAMES, sell: CFG.lingzhu.SELL, desc: CFG.lingzhu.DESC };
+if (CFG.lingzhu) { const L = CFG.lingzhu, T = L.TIERS * L.GRADES.length;   // 灵珠：ft = 属性 × 30 + 阶（同阵旗）
+  DATA.LZ_T = T; DATA.lzEl = ft => Math.floor((ft || 0) / T); DATA.lzT = ft => (ft || 0) % T; DATA.lzG = ft => Math.floor(DATA.lzT(ft) / L.TIERS); DATA.lzN = ft => DATA.lzT(ft) % L.TIERS;
+  DATA.lzTier = ft => L.GRADES[DATA.lzG(ft)] + "一二三四五六七八九十"[DATA.lzN(ft)] + "阶";
+  DATA.lzNm = ft => L.NAMES[DATA.lzEl(ft)];
+  // 本阶聚灵：凡品一阶 BASE，每升一阶 + STEP[那一阶的品]（累加）
+  DATA.lzBase = ft => { const t = DATA.lzT(ft); let v = +L.BASE || 0; for (let k = 1; k <= t; k++) v += +(L.STEP || [])[Math.floor(k / L.TIERS)] || 0; return v; };
+  DATA.lzEnhOf = ft => +(L.ENH || [])[DATA.lzG(ft)] || 0;   // 本品每强化一次
+  DATA.lzVal = (ft, n) => DATA.lzBase(ft) + (Math.max(0, +n || 0)) * DATA.lzEnhOf(ft);
+  CFG.mijing.items.lz = { name: "灵珠", names: L.NAMES.flatMap((n, e) => Array.from({ length: T }, (_, t) => `${n}·${DATA.lzTier(e * T + t)}`)), sell: L.SELL, desc: L.DESC }; }
 if (!CFG.mijing.items.ly) CFG.mijing.items.ly = { name: "灵元", names: ["金灵元", "木灵元", "水灵元", "火灵元", "土灵元", "雷灵元"], sell: 5, desc: "升级道童、灵根的材料。" };   // 管理员改过 mijing.js 也有
 // 精血（config/drops.js JX）：背包 { t: "sm", k: "jx", ft }，ft = 种类序号 × 4 + 品质（0 黄 1 玄 2 地 3 天）
 //   种类 196 种（2026-11-30 用户定）：49 张地图东西南北域各一个首领；序号 0~48 = 各图北域首领（沿用旧序号），49 起按地图 东、西、南；经脉光点里炼化（modules/jingmai.js）
@@ -103,7 +111,7 @@ DATA.smByName = name => {
   for (const k in I) if (!DATA.SM_GRADED.includes(k) && I[k].name === name) return { k };
   return null;
 };
-DATA.smIcon = (k, ft) => k === "jx" ? DATA.iconImg("sm_jx" + ((ft || 0) % 4)) : k === "zq" ? `img/icons/zq${DATA.zqEl(ft)}_${DATA.zqG(ft)}.webp?v=${DATA.IMG_V}` : DATA.SM_GRADED.includes(k) ? DATA.iconImg("sm_" + k + Math.max(0, ft || 0)) : DATA.iconImg("sm_" + k);   // 阵旗图是 webp：仙品、神品是带流光、闪光的动图（项目 art/zqfx.py 生成）
+DATA.smIcon = (k, ft) => k === "jx" ? DATA.iconImg("sm_jx" + ((ft || 0) % 4)) : k === "zq" ? `img/icons/zq${DATA.zqEl(ft)}_${DATA.zqG(ft)}.webp?v=${DATA.IMG_V}` : k === "lz" ? DATA.iconImg("sm_lz" + Math.max(0, DATA.lzEl(ft))) : DATA.SM_GRADED.includes(k) ? DATA.iconImg("sm_" + k + Math.max(0, ft || 0)) : DATA.iconImg("sm_" + k);   // 阵旗图是 webp：仙品、神品是带流光、闪光的动图（项目 art/zqfx.py 生成）
 // 掉落记账的键：k / k:ft
 DATA.smKey = (k, ft) => k + (ft === undefined ? "" : ":" + ft);
 DATA.smParse = key => { const [k, f] = key.split(":"); return { k, ft: f === undefined ? undefined : +f }; };
