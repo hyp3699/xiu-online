@@ -1302,7 +1302,7 @@ G.module({
         let exP = 0; for (const x of fb.extra) exP += x.pct / 100;   // 附加伤害 %：主伤害（基础%）× 词条%
         return Math.max(MIN(st), EL((raw * K + raw * exP + (fb.addDmg || 0)) * c, D, fb.el, myL, fb.ign));   // 强化附加伤害（固定数字）不吃加成；灵果属性伤害在外面最后直接加
       };
-      // 战斗设置（回合、出手方式、保命、继续探索）只对 探索 / 出窍 / 历练（含秘境）生效（opt.useSet）；
+      // 战斗设置（回合、出手方式、保命、继续探索）只对 探索 / 出窍 / 历练（含秘境）/ 实力测试 生效（opt.useSet）；
       // 法术、法宝、神通列表（顺序 order、不使用 off）对所有战斗生效
       const BG = this.bsetGet ? this.bsetGet() : { off: [], order: [] };
       const BS = opt.useSet ? BG : { r: [], mode: "rot", off: BG.off, order: BG.order, lowPct: 0, lowKey: "" }, onlyAtk = false, off = BS.off || [],

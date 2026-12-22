@@ -103,7 +103,7 @@ G.module({
       const tabs = `<div class="bag-tabs">${[["ord", "释放顺序"], ["set", "战斗方式"]].map(([k, t]) => `<button class="${tab === k ? "active" : ""}" onclick="G.bsetTab='${k}';G.render()">${t}</button>`).join("")}</div>`;
       if (tab === "ord") return tabs + `<div class="card"><h3>法术、法宝、神通列表<small>顺序和使用对所有战斗生效</small></h3>${this.bsetSorted().map((a, i, L) => { const on = !b.off.includes(a.key), k = esc(a.key);
           return `<div class="line"><div>${i + 1}. ${esc(a.name)}${a.sub ? `<br><small>${esc(a.sub)}</small>` : ""}</div><div><button class="sm" onclick="G.bsetMove('${k}',-1)" ${i ? "" : "disabled"}>↑</button><button class="sm" onclick="G.bsetMove('${k}',1)" ${i < L.length - 1 ? "" : "disabled"}>↓</button><button class="sm ${on ? "on" : ""}" onclick="G.bsetToggle('${k}')">${on ? "使用" : "不使用"}</button></div></div>`; }).join("") || `<p class="desc">法术栏、法宝栏、神通都还是空的。</p>`}</div>`;
-      return tabs + `<div class="card"><h3>战斗方式<small>只对探索、出窍、历练生效</small></h3>
+      return tabs + `<div class="card"><h3>战斗方式<small>只对探索、出窍、历练、实力测试生效</small></h3>
         ${["第一回合", "第二回合", "第三回合"].map((t, i) => `<div class="line"><div>${t}${lost(b.r[i])}</div>${this.selBox("bs:r" + i, [["auto", "按出手方式"], ["atk", "普通攻击"], ...actOpts], b.r[i], v => this.bsetRound(i, v))}</div>`).join("")}
         <div class="line"><div>剩余回合</div>${sel("mode", [["rot", "法术、法宝轮流"], ["sp", "优先法术"], ["fb", "优先法宝"], ["max", "伤害最高优先"], ["cheap", "消耗最低优先"], ["list", "按列表顺序"], ["atk", "普通攻击"]])}</div>
         <div class="line"><div>生命低于</div>${num("lowPct")}</div>

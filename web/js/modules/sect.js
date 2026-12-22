@@ -875,7 +875,7 @@ G.module({
       const p = this.testPick(), a = Math.floor(p.a / 4), r = p.a % 4, mp = DATA.maps[a];   // 名字 / 图同地图里的怪（图按名字找）
       const nm = kd === "boss" ? DATA.regionBoss(a, r) : (kd === "elite" ? "精英·" : "") + U.pick(mp.monsters);
       const m = this.addMagic({ name: nm, a, mapA: a, kind: kd, elKey: kd === "boss" ? `b:${a}:${r}` : "", boss: kd === "boss", elite: kd === "elite", hp: v(b.hp, "hp"), atk: v(b.atk, "atk"), def: v(b.def, "def"), speed: v(b.speed, "speed"), hit: v(b.hit, "hit"), dodge: v(b.dodge, "dodge"), mana: v(b.mana, "mana"), res: b.resEl || b.res, manaBr: b.manaBr, L: b.L, crit: b.crit }, kd);
-      const res = this.battle(m, { test: true, foe: kd === "boss" ? "boss" : kd === "elite" ? "elite" : "mob" });
+      const res = this.battle(m, { test: true, useSet: true, foe: kd === "boss" ? "boss" : kd === "elite" ? "elite" : "mob" });   // 实力测试也按战斗方式（2026-12-22 用户定）
       this.playBattle(res.detail, "实力测试", "", true, [], false, { test: true, tname: this.testMobName() });
     },
     testView() {
