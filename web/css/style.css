@@ -1448,6 +1448,5 @@ html .rgmap .rgs.q-dong.cur{background:radial-gradient(ellipse at 80% 50%,rgba(2
 .jx-nm small{margin-left:6px}
 .jx-st{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:#7a6a52;line-height:1.4}.jx-st b{color:#4a3a28;font-weight:600}
 
-.sv-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.sv-filt{display:flex;gap:4px;flex-wrap:nowrap}
-.sv-filt button.sm{padding:2px 7px;min-width:0;font-size:13px}
+.sv-filt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.sv-filt button.sm{width:100%;padding:4px 0;min-width:0;font-size:14px}

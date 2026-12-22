@@ -308,12 +308,12 @@ G.caveViews.servant = function () {
   const F = this._svEl && C.EL[this._svEl] ? this._svEl : "";   // 按五行筛选（只在界面，不存档）
   const rows = s.servants.map((d, i) => { if (F && d.el !== F) return ""; const o = this.svOwed(d);
     return `<div class="sv-row"><img src="${this.svImg(d)}" alt="" style="cursor:pointer" onclick="G.openSv(${i},'')"><div class="sv-nm">${this.svName(d)}<small>${d.job ? C.JOB[d.job].name : "空闲"}${o ? ` · <span class="q5">欠俸 ${o} 天</span>` : ""}</small></div><i class="sv-fire">${d.fire ? "准备遣散" : ""}</i><b class="sv-el sv-${d.el}">${C.EL[d.el]}</b><span>资质${this.svQName(d)}</span><span>等级${d.lv}级</span><button class="sm" onclick="G.openSv(${i},'')">管理</button></div>`; }).join("");
-  const pickBtn = !p ? `<button class="primary" onclick="G.openSvPickN()" ${s.stone < C.PICK_COST || this.svFull() ? "disabled" : ""}>选拔道童<small>${this.svFull() ? "道童已满" : U.fmt(C.PICK_COST) + " 灵石 · 天品 " + U.num(this.svPickW()[0]) + "%"}</small></button>`
+  const pickBtn = !p ? `<button onclick="G.openSvPickN()" ${s.stone < C.PICK_COST || this.svFull() ? "disabled" : ""}>选拔道童</button>`   // 不显示费用、几率（在选拔弹窗里），不高亮（用户定 2026-12-22）
     : p.end ? `<button disabled>选拔道童${p.n > 1 ? ` ×${p.n}` : ""}<small>${U.cd(Math.max(0, (p.end - this.now()) / 1000))}</small></button>`
-    : `<button class="primary" onclick="G.openSvPick()">选拔道童<small>已选出 ${this.svPickList(p).length} 个</small></button>`;
+    : `<button onclick="G.openSvPick()">选拔道童<small>已选出 ${this.svPickList(p).length} 个</small></button>`;
   const jobs = Object.keys(C.JOB).map(k => `<button onclick="G.openSvJob('${k}',0)">${C.JOB[k].name}</button>`).join("");
   const fb = [["", "全部"], ...Object.entries(C.EL)].map(([k, nm]) => `<button class="sm${F === k ? " on" : ""}" onclick="G.svFilt('${k}')">${nm}</button>`).join("");
-  return `<div class="card"><h3 class="sv-head"><span class="sv-filt">${fb}</span><small>道童 ${n}${+C.MAX > 0 ? ` / ${C.MAX}` : ""}</small></h3>
+  return `<div class="card"><div class="sv-filt">${fb}</div>
     ${rows}
     </div><div class="room-grid sv-jobs">${jobs}${pickBtn}</div>`;   // 7 个差事 + 选拔道童，每行 4 个、固定大小（用户定 2026-12-22）   // 选拔道童放在道童列表下面（用户定）
 };
