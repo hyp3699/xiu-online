@@ -159,7 +159,7 @@ G.module({
       const iv = this.svTsSec(d) * 1000; if (now - x.t < iv) return;
       if ((x.n || 0) >= this.svSt(d, 2) || this.svSt(d, 0) < this.svTsReq(x.a, x.r)) { x.t = now; return; }   // 今天次数用完 / 战力不够：不累积，等下一天
       x.t = now - x.t >= 2 * iv ? now : x.t + iv; x.n = (x.n || 0) + 1;
-      const D = this.exDrop(x.a, x.r), pool = DATA.mapPool(x.a), T = CFG.dropTotal || {}, got = x.got = x.got || {};
+      const D = this.exDrop(x.a, x.r, 1),   /* 境界加的最多数、神行、太虚采灵经等都不影响道童探索（用户定 2026-12-22） */ pool = DATA.mapPool(x.a), T = CFG.dropTotal || {}, got = x.got = x.got || {};
       const kn = r => Array.isArray(r) ? U.rand(r[0], r[1]) : (r || 0), few = L => { const a = L.slice(), n = kn(T.KINDS); if (!n || n >= a.length) return a; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
       for (const k of ["herb", "ore"]) { const L = few(pool[k] || []), r = D[k]; if (!L.length || !r) continue; const cnt = {};
         for (let n = U.rand(r[0], r[1]); n > 0; n--) { const nm = U.pick(L); cnt[nm] = (cnt[nm] || 0) + 1; }
