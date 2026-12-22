@@ -142,6 +142,24 @@ G.module({
       this.s.servants.splice(i, 1); this.closeModal(); this.after();
     },
     svFireCancel(i) { const d = this.s.servants[i]; if (!d || !d.fire) return; delete d.fire; this.log(`已撤销遣散${this.svName(d)}。`, "good"); this.after(); this.openSv(i); },
+    // 改变五行（2026-12-22 用户定）：选新五行，花新五行灵元 CHG_EL.LY + 灵石 CHG_EL.STONE；原差事不收这个五行（或该五行位置已有人）就撤回差事
+    openSvEl(i) {
+      const d = this.s.servants[i]; if (!d) return; const C = CFG.servant, K = C.CHG_EL, ok = this.s.stone >= K.STONE;
+      const rows = Object.keys(C.EL).filter(e => e !== d.el).map(e => { const ft = DATA.elIdx(e), n = this.smCount("ly", ft);
+        return `<div class="line"><div class="sv-li">${DATA.li(DATA.smIcon("ly", ft))}${C.EL[e]}<small> ${DATA.smName("ly", ft)} 有 ${U.fmt(n)}</small></div><button class="sm primary" onclick="G.svSetEl(${i},'${e}')" ${ok && n >= K.LY ? "" : "disabled"}>改为${C.EL[e]}</button></div>`; }).join("");
+      this.modal(`<h2>${this.svName(d)} · 改变属性</h2><p class="desc">当前五行 ${C.EL[d.el]}。改变要 ${U.fmt(K.LY)} 个新五行的灵元、${U.fmt(K.STONE)} 灵石${ok ? "" : `（<span class="q5">灵石不足</span>）`}。原差事不收新五行时会撤回差事。</p>${rows}
+        <div class="btns"><button onclick="G.openSv(${i})">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
+    },
+    svSetEl(i, el) {
+      const s = this.s, L = s.servants, d = L[i], C = CFG.servant, K = C.CHG_EL; if (!d || !Object.prototype.hasOwnProperty.call(C.EL, el) || el === d.el) return;
+      const ft = DATA.elIdx(el); if (s.stone < K.STONE) return this.log("灵石不足。", "sys");
+      if (this.smCount("ly", ft) < K.LY) return this.log(`${DATA.smName("ly", ft)}不足（要 ${U.fmt(K.LY)} 个）。`, "sys");
+      const J = d.job && C.JOB[d.job];
+      if (J && d.job !== "lk" && (!J.els.includes(el) || (!J.N && L.some(x => x !== d && x.job === d.job && x.el === el)))) { this.log(`${this.svName(d)}的差事「${J.name}」不收${C.EL[el]}属性，已撤回。`, "sys"); d.job = null; }
+      if (d.job === "lk" && this.lkSettle) this.lkSettle(true);
+      this.takeSm("ly", K.LY, ft); s.stone -= K.STONE; d.el = el;
+      this.log(`${this.svName(d)}的五行改为${C.EL[el]}。`, "good"); this.after(); this.openSv(i);
+    },
     // 点道童头像打开管理界面（差事弹窗、灵矿弹窗里用）：back = 管理界面「返回」回到哪里（差事 key / "lk:地图" 灵矿 / "lkp:地图:bk" 灵矿选人）
     svAv(d, i, back) { return `<img class="sv-av" src="${this.svImg(d)}" alt="" onclick="event.stopPropagation();G.openSv(${i},'${back}')">`; },
     svBackGo() { const b = this._svBack; this._svBack = null; if (!b) return this.closeModal(); const [k, a, bk] = b.split(":");
@@ -150,7 +168,7 @@ G.module({
       if (back !== undefined) this._svBack = back || null;   // 不带 back 的（升级、发俸禄后重开）保持原来的返回位置
       const d = this.s.servants[i]; if (!d) return this._svBack ? this.svBackGo() : this.closeModal();
       const C = CFG.servant, max = d.lv >= C.MAX_LV, c = this.svUpCost(d), ly = this.svUpLy(d), lyf = this.svLyFt(d), lyOk = this.smCount("ly", lyf) >= ly, J = C.JOB[d.job], ow = this.svOwed(d), owc = ow * this.svSalary(d), au = this.s.svAuto;
-      this.modal(`<h2>${this.svName(d)}</h2><div class="sv-pick"><img src="${this.svImg(d)}" alt=""><div>
+      this.modal(`<h2 style="display:flex;justify-content:space-between;align-items:center">${this.svName(d)}<button class="sm" onclick="G.openSvEl(${i})">改变属性</button></h2><div class="sv-pick"><img src="${this.svImg(d)}" alt=""><div>
         资质 ${this.svQName(d)} · 五行 ${C.EL[d.el]}<br>等级 ${d.lv} / ${C.MAX_LV}<br>差事：${J && d.job === "lk" ? `${J.name}${DATA.maps[d.lkA] ? " · " + DATA.maps[d.lkA].name : ""} 产量 +${U.num(DATA.lkSvPct(d.lv))}%` : J ? `${J.name} ${this.svEffTxt(d.job, this.svEff(d, d.job), d.job === "zhen" ? this.svFlat(d) : 0, this.svEff(d, d.job, "YIELD_"))}` : "空闲"}<br>每日俸禄 ${U.fmt(this.svSalary(d))} 灵石${ow ? `<br><span class="q5">欠发 ${ow} 天</span>` : ""}</div></div>
         <div class="btns"><button class="${au ? "on" : ""}" onclick="G.svAutoToggle(${i})">自动发放俸禄：${au ? "开" : "关"}</button><button onclick="G.svPay(${i})" ${owc && this.s.stone >= owc ? "" : "disabled"}>发放俸禄${owc ? `（${U.fmt(owc)} 灵石）` : ""}</button></div>
         <div class="btns"><button class="primary" onclick="G.svUp(${i})" ${max || this.s.stone < c || !lyOk ? "disabled" : ""}>${max ? "已满级" : `升级（${U.fmt(c)} 灵石、${DATA.smName("ly", lyf)} ${U.fmt(ly)}）`}</button>
@@ -197,7 +215,7 @@ G.module({
 G.caveViews.servant = function () {
   const s = this.s, C = CFG.servant, p = s.svPick, n = s.servants.length;
   const rows = s.servants.map((d, i) => { const o = this.svOwed(d);
-    return `<div class="sv-row"><img src="${this.svImg(d)}" alt=""><div class="sv-nm">${this.svName(d)}<small>${d.job ? C.JOB[d.job].name : "空闲"}${o ? ` · <span class="q5">欠俸 ${o} 天</span>` : ""}</small></div><i class="sv-fire">${d.fire ? "准备遣散" : ""}</i><b class="sv-el sv-${d.el}">${C.EL[d.el]}</b><span>资质${this.svQName(d)}</span><span>等级${d.lv}级</span><button class="sm" onclick="G.openSv(${i},'')">管理</button></div>`; }).join("");
+    return `<div class="sv-row"><img src="${this.svImg(d)}" alt="" style="cursor:pointer" onclick="G.openSv(${i},'')"><div class="sv-nm">${this.svName(d)}<small>${d.job ? C.JOB[d.job].name : "空闲"}${o ? ` · <span class="q5">欠俸 ${o} 天</span>` : ""}</small></div><i class="sv-fire">${d.fire ? "准备遣散" : ""}</i><b class="sv-el sv-${d.el}">${C.EL[d.el]}</b><span>资质${this.svQName(d)}</span><span>等级${d.lv}级</span><button class="sm" onclick="G.openSv(${i},'')">管理</button></div>`; }).join("");
   const pickBtn = !p ? `<button class="primary" onclick="G.openSvPickN()" ${s.stone < C.PICK_COST || this.svFull() ? "disabled" : ""}>选拔道童<small>${this.svFull() ? "道童已满" : U.fmt(C.PICK_COST) + " 灵石 · 天品 " + U.num(this.svPickW()[0]) + "%"}</small></button>`
     : p.end ? `<button disabled>选拔道童${p.n > 1 ? ` ×${p.n}` : ""}<small>${U.cd(Math.max(0, (p.end - this.now()) / 1000))}</small></button>`
     : `<button class="primary" onclick="G.openSvPick()">选拔道童<small>已选出 ${this.svPickList(p).length} 个</small></button>`;
