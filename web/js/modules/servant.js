@@ -192,12 +192,21 @@ G.module({
     svTsList() { const o = []; for (const w of ["fan", "xian", "ming", "mo", "shen"]) for (const a of DATA.worldMapIdx[w] || []) for (let r = 0; r < DATA.regionCount; r++) o.push([a, r, this.svTsReq(a, r)]); return o; },
     svTsMaxName(v) { let b = null; for (const x of this.svTsList()) if (x[2] <= v && (!b || x[2] >= b[2])) b = x; const L = this.svTsList().filter(x => b && x[2] === b[2]); return L.map(x => this.svTsRegName(x[0], x[1])).join(" / "); },
     // 选探索地点：列出战力够的地图，每图四个区域
+    // 一起去的道童：已在外出探索的 + 空闲的（战力够的才去）
+    svTsAllCand() { return (this.s.servants || []).map((d, i) => [d, i]).filter(([d]) => (d.job === "ts" || !d.job) && this.svSt(d, 0) > 0); },
+    svTsAll(a, r) {
+      a = Math.floor(+a); r = Math.floor(+r); if (!DATA.maps[a] || !(r >= 0 && r < DATA.regionCount)) return;
+      const q = this.svTsReq(a, r), go = this.svTsAllCand().filter(([d]) => this.svSt(d, 0) >= q); if (!go.length) return this.log("没有战力够的道童。", "sys");
+      go.forEach(([d]) => { const old = d.job === "ts" && d.ts ? d.ts : null; d.job = "ts"; d.ts = { a, r, t: old ? old.t : this.now(), day: old ? old.day : this.bjDay(), n: old ? old.n : 0, got: old && old.a === a && old.r === r ? old.got || {} : {} }; });
+      this.log(`${go.length} 个道童前往${this.svTsRegName(a, r)}探索。`, "good"); this.after(); this.openSvJob("ts");
+    },
     openSvTsPick(i) {
-      const d = this.s.servants[i]; if (!d) return; const zl = this.svSt(d, 0), WN = { fan: "凡界", xian: "仙界", ming: "冥界", mo: "魔界", shen: "神界" };
-      if (zl < 1) return this.modal(`<h2>外出探索</h2><p>${this.svName(d)}战力为 0，先在「探索属性」里提升战力。</p><div class="btns"><button onclick="G.openSvSt(${i})">探索属性</button><button onclick="G.openSvJob('ts')">返回</button></div>`);
-      let h = ""; for (const w of ["fan", "xian", "ming", "mo", "shen"]) { const rows = (DATA.worldMapIdx[w] || []).filter(a => this.svTsReq(a, 0) <= zl).map(a => `<div class="line"><div>${DATA.maps[a].name}</div><div class="btns">${[0, 1, 2, 3].map(r => `<button class="sm${d.ts && d.ts.a === a && d.ts.r === r ? " on" : ""}" onclick="G.svTsGo(${i},${a},${r})" ${this.svTsReq(a, r) <= zl ? "" : "disabled"}>${DATA.regionDirs[r]}</button>`).join("")}</div></div>`).join("");
+      i = Math.floor(+i); const all = i < 0, AL = all ? this.svTsAllCand() : null;
+      const d = all ? { name: "全部道童", st: [Math.max(0, ...AL.map(([x]) => this.svSt(x, 0)))] } : this.s.servants[i]; if (!d) return; const zl = this.svSt(d, 0), WN = { fan: "凡界", xian: "仙界", ming: "冥界", mo: "魔界", shen: "神界" };
+      if (zl < 1) return this.modal(`<h2>外出探索</h2><p>${all ? "没有战力大于 0 的空闲或探索中道童" : this.svName(d) + "战力为 0"}，先在「探索属性」里提升战力。</p><div class="btns">${all ? "" : `<button onclick="G.openSvSt(${i})">探索属性</button>`}<button onclick="G.openSvJob('ts')">返回</button></div>`);
+      let h = ""; for (const w of ["fan", "xian", "ming", "mo", "shen"]) { const rows = (DATA.worldMapIdx[w] || []).filter(a => this.svTsReq(a, 0) <= zl).map(a => `<div class="line"><div>${DATA.maps[a].name}</div><div class="btns">${[0, 1, 2, 3].map(r => `<button class="sm${d.ts && d.ts.a === a && d.ts.r === r ? " on" : ""}" onclick="G.${all ? "svTsAll(" : `svTsGo(${i},`}${a},${r})" ${this.svTsReq(a, r) <= zl ? "" : "disabled"}>${DATA.regionDirs[r]}</button>`).join("")}</div></div>`).join("");
         if (rows) h += `<h3 style="margin-top:8px">${WN[w]}</h3>${rows}`; }
-      this.modal(`<h2>${this.svName(d)} · 选择探索地点<small> 战力 ${zl}</small></h2>${h}<div class="btns"><button onclick="G.openSvJob('ts')">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
+      this.modal(`<h2>${all ? "全部道童" : this.svName(d)} · 选择探索地点<small> ${all ? "最高" : ""}战力 ${zl}</small></h2>${all ? `<p class="desc">探索中和空闲的道童一起前往，战力不够的留在原地。</p>` : ""}${h}<div class="btns"><button onclick="G.openSvJob('ts')">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svTsGo(i, a, r) {
       const d = this.s.servants[i]; a = Math.floor(+a); r = Math.floor(+r); if (!d || !DATA.maps[a] || !(r >= 0 && r < DATA.regionCount)) return;
@@ -214,7 +223,7 @@ G.module({
       const got = (d) => { const g = (d.ts || {}).got || {}, k = Object.keys(g); return k.length ? `<br><small>已得：${k.map(n => `${n}×${U.fmt(g[n])}`).join("、")}</small>` : ""; };
       const cur = on.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}${this.svName(d)} 战${this.svSt(d, 0)} 速${this.svSt(d, 1)} 体${this.svSt(d, 2)}<br><small>${this.svTsInfo(d)}</small>${got(d)}</div><div class="btns"><button class="sm" onclick="G.openSvTsPick(${i})">换地点</button><button class="sm" onclick="G.svSetJob(${i},null,'ts')">撤回</button></div></div>`).join("");
       const cand = L.map((d, i) => [d, i]).filter(([d]) => d.job !== "ts" && (this._svAll || !d.job));
-      this.modal(`<h2>${C.JOB.ts.name}<small> ${on.length} 个道童</small></h2>${cur || "<p>还没有派道童外出探索。</p>"}
+      this.modal(`<h2 style="display:flex;justify-content:space-between;align-items:center">${C.JOB.ts.name}<small> ${on.length} 个道童</small><button class="sm primary" onclick="G.openSvTsPick(-1)">全部前往</button></h2>${cur || "<p>还没有派道童外出探索。</p>"}
         ${this.svPickHead(`G.openSvJob('ts',${this._svAll ? 0 : 1})`)}
         ${cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}${this.svName(d)} · 战${this.svSt(d, 0)} 速${this.svSt(d, 1)} 体${this.svSt(d, 2)}${d.job ? `<small>${C.JOB[d.job].name}中</small>` : ""}</div><button class="sm primary" onclick="G.openSvTsPick(${i})" ${this.svSt(d, 0) > 0 ? "" : "disabled"}>${this.svSt(d, 0) > 0 ? "派遣" : "战力 0"}</button></div>`).join("") : `<p>没有${this._svAll ? "可派遣" : "空闲"}的道童。</p>`}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
@@ -303,5 +312,5 @@ G.caveViews.servant = function () {
   const jobs = Object.keys(C.JOB).map(k => `<button onclick="G.openSvJob('${k}',0)">${C.JOB[k].name}</button>`).join("");
   return `<div class="card"><h3>${DATA.caveName("servant")}<small>道童 ${n}${+C.MAX > 0 ? ` / ${C.MAX}` : ""}</small></h3>
     ${rows}
-    <div class="room-grid sv-pickrow">${pickBtn}</div></div><div class="room-grid sv-jobs">${jobs}</div>`;   // 选拔道童放在道童列表下面（用户定）
+    </div><div class="room-grid sv-jobs">${jobs}${pickBtn}</div>`;   // 7 个差事 + 选拔道童，每行 4 个、固定大小（用户定 2026-12-22）   // 选拔道童放在道童列表下面（用户定）
 };

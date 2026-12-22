@@ -147,7 +147,7 @@ button.sm.active{background:#5a4220;border-color:#c9a45c;color:#f3d48b}   /* 功
 .sv-li{display:flex;align-items:center;gap:6px}
 .sv-li img{width:32px;height:32px;border-radius:50%;background:var(--c-card3)}
 .sv-li img.sv-av{cursor:pointer}
-.room-grid.sv-jobs{grid-template-columns:repeat(3,1fr);margin:0;position:sticky;bottom:0;z-index:3;background:var(--c-deep);padding:8px 0 6px;border-top:1px solid var(--c-line)}
+.room-grid.sv-jobs{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;position:sticky;bottom:0;z-index:3;background:var(--c-deep);padding:8px 0 6px;border-top:1px solid var(--c-line)}
 #view:has(.sv-jobs){display:flex;flex-direction:column;padding-bottom:0}
 #view:has(.sv-jobs)>*{flex-shrink:0}
 #view .room-grid.sv-jobs{margin-top:auto}
@@ -683,8 +683,8 @@ html[data-bg="xuanzhi"] .bar-img,html[data-bg="xinghuang"] .bar-img,html[data-bg
 .cell.off{opacity:.4}
 .line.sw{padding:0 0 4px 34px}
 .line:has(+ .line.sw){border-bottom:none}
-.room-grid.sv-jobs{grid-auto-rows:1fr}
-.room-grid.sv-jobs button{height:100%;min-height:44px;padding:6px 2px}
+.room-grid.sv-jobs{grid-auto-rows:54px}
+.room-grid.sv-jobs button{height:54px;min-height:0;padding:4px 2px;min-width:0;overflow:hidden}
 .room-grid.sv-jobs button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ===== 六界图 / 地图卷轴 / 探索信息浮层 ===== */
 /* 六界图铺满整个页面区（抵消 #view 的内边距，高度到底部图标栏） */

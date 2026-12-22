@@ -165,6 +165,7 @@
   "svSetJob",
   "svStUp",
   "svStartPick",
+  "svTsAll",
   "svTsGo",
   "svUp",
   "swapFabao",
