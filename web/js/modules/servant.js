@@ -228,6 +228,7 @@ G.module({
         ${cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}${this.svName(d)} · 战${this.svSt(d, 0)} 速${this.svSt(d, 1)} 体${this.svSt(d, 2)}${d.job ? `<small>${C.JOB[d.job].name}中</small>` : ""}</div><button class="sm primary" onclick="G.openSvTsPick(${i})" ${this.svSt(d, 0) > 0 ? "" : "disabled"}>${this.svSt(d, 0) > 0 ? "派遣" : "战力 0"}</button></div>`).join("") : `<p>没有${this._svAll ? "可派遣" : "空闲"}的道童。</p>`}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
+    svFilt(el) { this._svEl = CFG.servant.EL[el] ? el : ""; this.render(); },   // 道童列表按五行筛选（界面用，不走服务器）
     // 改变五行（2026-12-22 用户定）：选新五行，花新五行灵元 CHG_EL.LY + 灵石 CHG_EL.STONE；原差事不收这个五行（或该五行位置已有人）就撤回差事
     openSvEl(i) {
       const d = this.s.servants[i]; if (!d) return; const C = CFG.servant, K = C.CHG_EL, ok = this.s.stone >= K.STONE;
@@ -304,13 +305,15 @@ G.module({
 /* 洞府 · 道童居 */
 G.caveViews.servant = function () {
   const s = this.s, C = CFG.servant, p = s.svPick, n = s.servants.length;
-  const rows = s.servants.map((d, i) => { const o = this.svOwed(d);
+  const F = this._svEl && C.EL[this._svEl] ? this._svEl : "";   // 按五行筛选（只在界面，不存档）
+  const rows = s.servants.map((d, i) => { if (F && d.el !== F) return ""; const o = this.svOwed(d);
     return `<div class="sv-row"><img src="${this.svImg(d)}" alt="" style="cursor:pointer" onclick="G.openSv(${i},'')"><div class="sv-nm">${this.svName(d)}<small>${d.job ? C.JOB[d.job].name : "空闲"}${o ? ` · <span class="q5">欠俸 ${o} 天</span>` : ""}</small></div><i class="sv-fire">${d.fire ? "准备遣散" : ""}</i><b class="sv-el sv-${d.el}">${C.EL[d.el]}</b><span>资质${this.svQName(d)}</span><span>等级${d.lv}级</span><button class="sm" onclick="G.openSv(${i},'')">管理</button></div>`; }).join("");
   const pickBtn = !p ? `<button class="primary" onclick="G.openSvPickN()" ${s.stone < C.PICK_COST || this.svFull() ? "disabled" : ""}>选拔道童<small>${this.svFull() ? "道童已满" : U.fmt(C.PICK_COST) + " 灵石 · 天品 " + U.num(this.svPickW()[0]) + "%"}</small></button>`
     : p.end ? `<button disabled>选拔道童${p.n > 1 ? ` ×${p.n}` : ""}<small>${U.cd(Math.max(0, (p.end - this.now()) / 1000))}</small></button>`
     : `<button class="primary" onclick="G.openSvPick()">选拔道童<small>已选出 ${this.svPickList(p).length} 个</small></button>`;
   const jobs = Object.keys(C.JOB).map(k => `<button onclick="G.openSvJob('${k}',0)">${C.JOB[k].name}</button>`).join("");
-  return `<div class="card"><h3>${DATA.caveName("servant")}<small>道童 ${n}${+C.MAX > 0 ? ` / ${C.MAX}` : ""}</small></h3>
+  const fb = [["", "全部"], ...Object.entries(C.EL)].map(([k, nm]) => `<button class="sm${F === k ? " on" : ""}" onclick="G.svFilt('${k}')">${nm}</button>`).join("");
+  return `<div class="card"><h3 class="sv-head"><span class="sv-filt">${fb}</span><small>道童 ${n}${+C.MAX > 0 ? ` / ${C.MAX}` : ""}</small></h3>
     ${rows}
     </div><div class="room-grid sv-jobs">${jobs}${pickBtn}</div>`;   // 7 个差事 + 选拔道童，每行 4 个、固定大小（用户定 2026-12-22）   // 选拔道童放在道童列表下面（用户定）
 };

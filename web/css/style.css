@@ -683,9 +683,9 @@ html[data-bg="xuanzhi"] .bar-img,html[data-bg="xinghuang"] .bar-img,html[data-bg
 .cell.off{opacity:.4}
 .line.sw{padding:0 0 4px 34px}
 .line:has(+ .line.sw){border-bottom:none}
-.room-grid.sv-jobs{grid-auto-rows:54px}
-.room-grid.sv-jobs button{height:54px;min-height:0;padding:4px 2px;min-width:0;overflow:hidden}
-.room-grid.sv-jobs button small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room-grid.sv-jobs{grid-auto-rows:40px}
+.room-grid.sv-jobs button{height:40px;min-height:0;padding:2px;line-height:1.2;min-width:0;overflow:hidden}
+.room-grid.sv-jobs button small{font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ===== 六界图 / 地图卷轴 / 探索信息浮层 ===== */
 /* 六界图铺满整个页面区（抵消 #view 的内边距，高度到底部图标栏） */
 .atlas{position:relative;overflow:hidden;margin:-10px -12px;height:calc(100% + 20px);min-height:420px}
@@ -1447,3 +1447,7 @@ html .rgmap .rgs.q-dong.cur{background:radial-gradient(ellipse at 80% 50%,rgba(2
 .jx-row{align-items:center}.jx-row>div:first-child{display:flex;align-items:center;gap:6px}.jx-row>div:last-child{flex:none}
 .jx-nm small{margin-left:6px}
 .jx-st{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:12px;color:#7a6a52;line-height:1.4}.jx-st b{color:#4a3a28;font-weight:600}
+
+.sv-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.sv-filt{display:flex;gap:4px;flex-wrap:nowrap}
+.sv-filt button.sm{padding:2px 7px;min-width:0;font-size:13px}
