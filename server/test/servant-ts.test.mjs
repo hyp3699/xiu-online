@@ -20,5 +20,5 @@ test("道童探索：战力序号、升级花费、每天次数", () => {
   let now = Date.now(); const t0 = now; G.now = () => now;
   for (let k = 0; k < 360 * 4; k++) { now += 10000; G.svTsTick(d); }   // 4 小时，体力 2：只探索 2 次
   assert.equal(d.ts.n, 2); assert.ok(herbs() >= 2 * 16, "两次探索拿到药材矿石");
-  const g = Object.values(d.ts.got).reduce((a, b) => a + b, 0); assert.equal(g, herbs());
+  const g = Object.entries(d.ts.got).filter(([k]) => k !== "灵石").map(([, v]) => v).reduce((a, b) => a + b, 0); assert.equal(g, herbs());
 });

@@ -164,6 +164,9 @@ G.module({
       for (const k of ["herb", "ore"]) { const L = few(pool[k] || []), r = D[k]; if (!L.length || !r) continue; const cnt = {};
         for (let n = U.rand(r[0], r[1]); n > 0; n--) { const nm = U.pick(L); cnt[nm] = (cnt[nm] || 0) + 1; }
         for (const nm in cnt) { const m = DATA.matByName[nm]; if (!m) continue; this.addMat(m.kind, nm, m.g, cnt[nm]); got[nm] = (got[nm] || 0) + cnt[nm]; } }
+      { const RD = (CFG.drop.RUN_STONE || {}).RAND || 0, G0 = (CFG.rates || {}).MAP_GAIN || {}, gk = ((DATA.maps[x.a] || {}).w || "fan") === "fan" ? "fan" : "sijie", gm = G0[gk] === undefined ? 1 : Math.max(0, +G0[gk] || 0);
+        const st = Math.floor(Math.max(0, this.zoneStone(x.a, x.r) + U.rand(-RD, RD)) * gm + Math.random());   // 灵石：同人物探索这一处的灵石（只乘地图收益倍率，不吃太虚采灵经、礼包状态等加成，2026-12-23 用户定）
+        if (st > 0) { this.s.stone += st; got["灵石"] = (got["灵石"] || 0) + st; } }
       this.dirty();
     },
     svStCost(d, k, lei) { const T = CFG.servant.TS, n = this.svSt(d, k) + 1, el = DATA.elIdx(d.el);
@@ -234,14 +237,14 @@ G.module({
     openSvTs(all) {
       if (all !== undefined) this._svAll = all ? 1 : 0;
       const C = CFG.servant, L = this.s.servants, on = L.map((d, i) => [d, i]).filter(([d]) => d.job === "ts");
-      const got = (d) => { const g = (d.ts || {}).got || {}, k = Object.keys(g); return k.length ? `<br><small>已得：${k.map(n => `${n}×${U.fmt(g[n])}`).join("、")}</small>` : ""; };
+      const got = (d) => { const g = (d.ts || {}).got || {}, k = Object.keys(g).sort((a, b) => (b === "灵石") - (a === "灵石")); return k.length ? `<br><small>已得：${k.map(n => n === "灵石" ? `灵石 ${U.fmt(g[n])}` : `${n}×${U.fmt(g[n])}`).join("、")}</small>` : ""; };
       const left = d => { const x = d.ts || {}, n = x.day === this.bjDay() ? x.n || 0 : 0, m = Math.max(0, this.svSt(d, 2) - n), iv = this.svTsSec(d) * 1000, w = Math.max(0, (x.t || this.now()) + iv - this.now());
         return `剩余 ${m} 次 · ${m ? (this.svSt(d, 0) < this.svTsReq(x.a, x.r) ? "力量不足" : `${U.dur(Math.ceil(w / 1000))}后完成本次`) : "今日已完成"}`; };
-      const cur = on.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}${this.svName(d)} · ${DATA.maps[(d.ts || {}).a] ? this.svTsRegName(d.ts.a, d.ts.r) : "未选地点"}<br><small>${this.svStTxt(d)}</small><br><small>${left(d)}</small>${got(d)}</div></div>`).join("");
+      const cur = on.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}<div>${this.svName(d)} · ${DATA.maps[(d.ts || {}).a] ? this.svTsRegName(d.ts.a, d.ts.r) : "未选地点"}<br><small>${this.svStTxt(d)}</small><br><small>${left(d)}</small>${got(d)}</div></div></div>`).join("");
       const cand = L.map((d, i) => [d, i]).filter(([d]) => d.job !== "ts" && (this._svAll || !d.job));
       this.modal(`<h2 style="display:flex;justify-content:space-between;align-items:center">${C.JOB.ts.name}<small> ${on.length} 个道童</small><button class="sm primary" onclick="G.openSvTsPick(-1)">全部前往</button></h2>
         ${this.svPickHead(`G.openSvJob('ts',${this._svAll ? 0 : 1})`)}
-        ${cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}${this.svName(d)}<br><small>${this.svStTxt(d)}</small>${d.job ? `<small>${C.JOB[d.job].name}中</small>` : ""}</div><button class="sm primary" onclick="G.openSvTsPick(${i})">探索</button></div>`).join("") : `<p>没有${this._svAll ? "可派遣" : "空闲"}的道童。</p>`}
+        ${cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}<div>${this.svName(d)}${d.job ? `<small> ${C.JOB[d.job].name}中</small>` : ""}<br><small>${this.svStTxt(d)}</small></div></div><button class="sm primary" onclick="G.openSvTsPick(${i})">探索</button></div>`).join("") : `<p>没有${this._svAll ? "可派遣" : "空闲"}的道童。</p>`}
         <h3 style="margin-top:8px">正在探索</h3>${cur || "<p>还没有派道童外出探索。</p>"}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
