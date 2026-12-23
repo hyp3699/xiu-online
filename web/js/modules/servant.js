@@ -154,7 +154,7 @@ G.module({
     svTsRegName(a, r) { const m = DATA.maps[a] || {}, g = ((CFG.monster.regions || [])[a] || [])[r] || {}; return `${m.name || ""}${g.name || DATA.regionDirs[r] + "域"}`; },
     svTsTick(d) {
       const x = d.ts, now = this.now(); if (!x || !DATA.maps[x.a]) return;
-      const day = this.bjDay(); if (x.day !== day) { x.day = day; x.n = 0; }
+      const day = this.bjDay(); if (x.day !== day) { x.day = day; x.n = 0; x.got = {}; }   // 每天北京 0 点清空次数和已得（2026-12-23 用户定）
       if (!(x.t > 0) || x.t > now) x.t = now;
       const iv = this.svTsSec(d) * 1000; if (now - x.t < iv) return;
       if ((x.n || 0) >= this.svSt(d, 2) || this.svSt(d, 0) < this.svTsReq(x.a, x.r)) { x.t = now; return; }   // 今天次数用完 / 力量不够：不累积，等下一天
@@ -237,10 +237,10 @@ G.module({
     openSvTs(all) {
       if (all !== undefined) this._svAll = all ? 1 : 0;
       const C = CFG.servant, L = this.s.servants, on = L.map((d, i) => [d, i]).filter(([d]) => d.job === "ts");
-      const got = (d) => { const g = (d.ts || {}).got || {}, k = Object.keys(g).sort((a, b) => (b === "灵石") - (a === "灵石")); return k.length ? `<br><small>已得：${k.map(n => n === "灵石" ? `灵石 ${U.fmt(g[n])}` : `${n}×${U.fmt(g[n])}`).join("、")}</small>` : ""; };
+      const got = (d) => { const g = (d.ts || {}).day === this.bjDay() && d.ts.got || {}, k = Object.keys(g).sort((a, b) => (b === "灵石") - (a === "灵石")); return k.length ? `<br><small>今日已得：${k.map(n => n === "灵石" ? `灵石 ${U.fmt(g[n])}` : `${n}×${U.fmt(g[n])}`).join("、")}</small>` : ""; };
       const left = d => { const x = d.ts || {}, n = x.day === this.bjDay() ? x.n || 0 : 0, m = Math.max(0, this.svSt(d, 2) - n), iv = this.svTsSec(d) * 1000, w = Math.max(0, (x.t || this.now()) + iv - this.now());
         return `剩余 ${m} 次 · ${m ? (this.svSt(d, 0) < this.svTsReq(x.a, x.r) ? "力量不足" : `${U.dur(Math.ceil(w / 1000))}后完成本次`) : "今日已完成"}`; };
-      const cur = on.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}<div>${this.svName(d)} · ${DATA.maps[(d.ts || {}).a] ? this.svTsRegName(d.ts.a, d.ts.r) : "未选地点"}<br><small>${this.svStTxt(d)}</small><br><small>${left(d)}</small>${got(d)}</div></div></div>`).join("");
+      const cur = on.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "ts")}<div>${this.svName(d)}<small> ${this.svStTxt(d)}</small><br><small>${DATA.maps[(d.ts || {}).a] ? this.svTsRegName(d.ts.a, d.ts.r) : "未选地点"} · ${left(d)}</small>${got(d) || "<br><small>今日已得：无</small>"}</div></div></div>`).join("");
       const cand = L.map((d, i) => [d, i]).filter(([d]) => d.job !== "ts" && (this._svAll || !d.job));
       this.modal(`<h2 style="display:flex;justify-content:space-between;align-items:center">${C.JOB.ts.name}<small> ${on.length} 个道童</small><button class="sm primary" onclick="G.openSvTsPick(-1)">全部前往</button></h2>
         ${this.svPickHead(`G.openSvJob('ts',${this._svAll ? 0 : 1})`)}
