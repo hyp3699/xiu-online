@@ -147,6 +147,7 @@ button.sm.active{background:#5a4220;border-color:#c9a45c;color:#f3d48b}   /* 功
 .sv-li{display:flex;align-items:center;gap:6px}
 .sv-li img{width:32px;height:32px;border-radius:50%;background:var(--c-card3)}
 .sv-li img.sv-av{cursor:pointer}
+.sv-tx{line-height:1.4}.sv-tx .sv-a{font-size:12px;color:var(--t-dim);margin-left:6px}.sv-tx .sv-s{font-size:12px;color:var(--t-dim)}
 .room-grid.sv-jobs{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;position:sticky;bottom:0;z-index:3;background:var(--c-deep);padding:8px 0 6px;border-top:1px solid var(--c-line)}
 #view:has(.sv-jobs){display:flex;flex-direction:column;padding-bottom:0}
 #view:has(.sv-jobs)>*{flex-shrink:0}
