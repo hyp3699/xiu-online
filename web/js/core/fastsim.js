@@ -92,6 +92,13 @@
       for (const f of s.fields || []) if (f.g >= 0 && !f.wait) ev.push(f.start + this.fieldTime(f.g, f));
       // 道童选拔
       if (s.svPick && s.svPick.end) ev.push(s.svPick.end);
+      // 道童外出探索（servant.js svTsTick）：快进到本次探索完成那一刻再逐个结算，不能跳过奖励
+      // 跨天 / 时间戳无效 / 时间戳过远（>24h）先逐个结算，让 svTsTick 完成跨天重置或修正时间戳
+      for (const d of s.servants || []) {
+        if (d.job !== "ts") continue; const x = d.ts; if (!x || !DATA.maps[x.a]) continue;
+        if (x.day !== this.bjDay() || !(x.t > 0) || x.t > tk + 86400000) return -Infinity;
+        if ((x.n || 0) < this.svSt(d, 2) && this.svSt(d, 0) >= this.svTsReq(x.a, x.r)) ev.push(x.t + this.svTsSec(d) * 1000);
+      }
       return Math.min(...ev);
     },
 

@@ -158,7 +158,7 @@ G.module({
       if (!(x.t > 0) || x.t > now + 86400000) x.t = now;
       const iv = this.svTsSec(d) * 1000; if (now - x.t < iv) return;
       if ((x.n || 0) >= this.svSt(d, 2) || this.svSt(d, 0) < this.svTsReq(x.a, x.r)) { x.t = now; return; }   // 今天次数用完 / 力量不够：不累积，等下一天
-      x.t = now - x.t >= 2 * iv ? now : x.t + iv; x.n = (x.n || 0) + 1;
+      x.t = x.t + iv; x.n = (x.n || 0) + 1;
       const D = this.exDrop(x.a, x.r, 1),   /* 境界加的最多数、神行、太虚采灵经等都不影响道童探索（用户定 2026-12-22） */ pool = DATA.mapPool(x.a), T = CFG.dropTotal || {}, got = x.got = x.got || {};
       const kn = r => Array.isArray(r) ? U.rand(r[0], r[1]) : (r || 0), few = L => { const a = L.slice(), n = kn(T.KINDS); if (!n || n >= a.length) return a; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
       for (const k of ["herb", "ore"]) { const L = few(pool[k] || []), r = D[k]; if (!L.length || !r) continue; const cnt = {};
@@ -200,7 +200,9 @@ G.module({
     svTsAll(a, r) {
       a = Math.floor(+a); r = Math.floor(+r); if (!DATA.maps[a] || !(r >= 0 && r < DATA.regionCount)) return;
       const q = this.svTsReq(a, r), go = this.svTsAllCand().filter(([d]) => this.svSt(d, 0) >= q); if (!go.length) return this.log("没有力量够的道童。", "sys");
-      go.forEach(([d]) => { const old = d.job === "ts" && d.ts ? d.ts : null; d.job = "ts"; d.ts = { a, r, t: old ? old.t : this.now(), day: old ? old.day : this.bjDay(), n: old ? old.n : 0, got: old && old.a === a && old.r === r ? old.got || {} : {} }; });
+      const day = this.bjDay();
+      go.forEach(([d]) => { const old = d.job === "ts" && d.ts ? d.ts : null, same = old && old.day === day;
+        d.job = "ts"; d.ts = same ? { a, r, t: old.t, day, n: old.n || 0, got: old.got || {} } : { a, r, t: this.now(), day, n: 0, got: {} }; });
       this.log(`${go.length} 个道童前往${this.svTsRegName(a, r)}探索。`, "good"); this.after(); this.openSvJob("ts");
     },
     svStTxt(d) { return `力量 ${this.svSt(d, 0)} · 速度 ${this.svSt(d, 1)} · 体力 ${this.svSt(d, 2)}`; },
@@ -222,15 +224,17 @@ G.module({
       const show = rows.filter(x => !hid.includes(x.key));
       this.modal(`<h2>${ttl}</h2>${all ? `<p class="desc">探索中和空闲的道童一起前往，力量不够的留在原地。</p>` : ""}
         <div class="row small" style="align-items:center"><span>${all ? "最高" : ""}力量 ${zl} · 可探索 ${rows.length} 处${nh ? ` · 已隐藏 ${nh} 处` : ""}</span><button class="sm pill" onclick="G.openSvTsPick(${i},1)">隐藏</button></div>
-        <div class="runlist">${show.map(x => `<div class="line"><div>${x.name}</div><div><button class="sm pill${x.on ? " on" : ""}" onclick="G.${all ? "svTsAll(" : `svTsGo(${i},`}${x.a},${x.r})">${x.on ? "当前" : "探索"}</button></div></div>`).join("") || `<p class="desc" style="text-align:center">都隐藏了。</p>`}</div>
+        <div class="runlist">${show.map(x => `<div class="line"><div>${x.name}</div><div><button class="sm pill${x.on ? " on" : ""}" ${x.on ? "disabled" : ""} onclick="G.${all ? "svTsAll(" : `svTsGo(${i},`}${x.a},${x.r})">${x.on ? "当前" : "探索"}</button></div></div>`).join("") || `<p class="desc" style="text-align:center">都隐藏了。</p>`}</div>
         <div class="btns"><button onclick="G.openSvJob('ts')">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svTsGo(i, a, r) {
       const d = this.s.servants[i]; a = Math.floor(+a); r = Math.floor(+r); if (!d || !DATA.maps[a] || !(r >= 0 && r < DATA.regionCount)) return;
+      if (d.job === "ts" && d.ts && d.ts.a === a && d.ts.r === r) return;   // 误点「当前」：无操作，不清空当日探索获得、不刷日志
       if (this.svSt(d, 0) < this.svTsReq(a, r)) return this.log("力量不足。", "sys");
       if (d.job === "lk" && this.lkSettle) { this.lkSettle(true); delete d.lkA; }
-      const old = d.job === "ts" && d.ts ? d.ts : null;
-      d.job = "ts"; d.ts = { a, r, t: old ? old.t : this.now(), day: old ? old.day : this.bjDay(), n: old ? old.n : 0, got: {} };
+      const old = d.job === "ts" && d.ts ? d.ts : null, day = this.bjDay(), same = old && old.day === day;
+      d.job = "ts";
+      d.ts = same ? { a, r, t: old.t, day, n: old.n || 0, got: old.got || {} } : { a, r, t: this.now(), day, n: 0, got: {} };
       this.log(`${this.svName(d)}前往${this.svTsRegName(a, r)}探索。`, "good"); this.after(); this.openSvJob("ts");
     },
     svTsInfo(d) { const x = d.ts; if (!x || !DATA.maps[x.a]) return "未选地点"; return `${this.svTsRegName(x.a, x.r)} · 今日 ${x.day === this.bjDay() ? x.n || 0 : 0}/${this.svSt(d, 2)} 次 · 每次 ${U.dur(this.svTsSec(d))}`; },

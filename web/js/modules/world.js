@@ -386,6 +386,7 @@ G.module({
         if (d.job === "lk" && d.lkA === a) return this.log(`${this.svName(d)}已在管理这座灵矿。`, "sys");
         if (this.lkSvIdxs(a).length >= N) return this.log(`每座灵矿最多 ${N} 个道童。`, "sys");
         this.lkSettle(true);   // 先按旧的管理情况结到现在，已经产出的不丢（道童从别的灵矿调来也一样）
+        if (d.job === "ts") delete d.ts;
         d.job = "lk"; d.lkA = a; this.log(`派${this.svName(d)}管理${DATA.maps[a].name}灵矿。`, "good"); }
       else { const old = this.lkSvs(a); if (old.length) { this.lkSettle(true); old.forEach(d => { d.job = null; delete d.lkA; }); this.log(`撤回${old.map(d => this.svName(d)).join("、")}。`, "sys"); } }
       if (!(s.lkAt > 0) && this.lkRate() > 0) s.lkAt = this.now();
