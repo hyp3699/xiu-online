@@ -2418,10 +2418,10 @@ G.module({
       const pool = DATA.mapPool(this.matPoolMap(x));
       x.mpK = { herb: few(pool.herb || [], T.KINDS), ore: few(pool.ore || [], T.KINDS), el: {} };
       for (const k of DATA.SM_GRADED) { if (k === "zq" || k === "jx") continue; const nk = ((CFG.mijing.items[k] || {}).names || DATA.elements).length; x.mpK.el[k] = few([...Array(nk).keys()], CFG.mijing.EL_KINDS); }
-      // 灵元：凡界秘境一次合计 LINGYUAN.N 个，随机分到各怪物步（普通、精英、首领）
+      // 灵元：凡界秘境 / 四界灵地一次合计 LINGYUAN.N 个（灵地 2026-12-24 用户定也掉），随机分到各怪物步（普通、精英、首领）；宗门秘境不掉
       x.lyp = {};
-      if (x.mj !== undefined && !x.mk) {
-        const LY = CFG.mijing.LINGYUAN || {}, N = LY.N || [LY.MIN || 0, LY.MAX || 0], n = kn(N), idx = [];
+      if (x.mj !== undefined && x.mk !== "ys") {
+        const LY = (x.mk === "ld" ? CFG.lingdi : CFG.mijing).LINGYUAN || {}, N = LY.N || [LY.MIN || 0, LY.MAX || 0], n = kn(N), idx = [];
         for (let i = 0; i < plan.length; i++) if ("meb".includes(plan[i])) idx.push(i);
         if (idx.length) for (let k = 0; k < n; k++) { const i = U.pick(idx); x.lyp[i] = (x.lyp[i] || 0) + 1; }
       }
