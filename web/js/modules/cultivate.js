@@ -288,7 +288,7 @@ G.module({
     openBody(on) { this.cultView = on ? "body" : ""; this.render(); },
     // 人物头像：点头像打开人物属性
     openProfile() {
-      const s = this.s, st = this.stats(), sp = this.speed(), R0 = this.regen(false), R1 = this.regenStep();
+      const s = this.s, st = this.stats(), sp = this.speed(), R0 = this.regen(false, 1), R1 = this.regenStep();
       this.modal(`<h2>${s.name}<small>${this.realmName()}</small></h2>
         <div class="stats">
           <div><span>生命</span><b id="pf-hp" style="font-weight:normal">${U.int(s.hp)}<i class="pf-sl">  /  </i>${U.int(st.hp)}</b></div><div><span>法力</span><b id="pf-mana" style="font-weight:normal">${U.int(s.mana)}<i class="pf-sl">  /  </i>${U.int(st.mana)}</b></div>
@@ -303,7 +303,7 @@ G.module({
           <div><span>功德</span>${U.fmt(s.merit || 0)}</div><div><span>愿力</span>${U.fmt(s.yuanli || 0)}</div>
           ${["xian", "ming", "mo", "shen"].map(w => { const W = (DATA.worlds || []).find(x => x.id === w); const g = this.xjGxMap ? this.xjGxMap()[w] || 0 : 0; return `<div><span>${W ? W.name : w}贡献</span>${U.fmt(g)}</div>`; }).join("")}
         </div>
-        <p class="desc" style="margin-top:6px">平时每 10 秒恢复 生命 ${U.num(R0.hp)}% · 法力 ${U.num(R0.mana)}%；历练/探索每走一步恢复 生命 ${U.num(R1.hp)}%${R1.hpFlat ? ` + ${U.fmt(R1.hpFlat)}` : ""} · 法力 ${U.num(R1.mana)}%${R1.manaFlat ? ` + ${U.fmt(R1.manaFlat)}` : ""}</p>
+        <p class="desc" style="margin-top:6px">平时每 10 秒恢复 生命 ${U.num(R0.hp)}% · 法力 ${U.num(R0.mana)}%${this.inFight() ? "（历练/探索中暂停）" : ""}；历练/探索每走一步恢复 生命 ${U.num(R1.hp)}%${R1.hpFlat ? ` + ${U.fmt(R1.hpFlat)}` : ""} · 法力 ${U.num(R1.mana)}%${R1.manaFlat ? ` + ${U.fmt(R1.manaFlat)}` : ""}</p>
         ${this.oriOf && this.oriOf().length ? `<div style="height:3em"></div><div class="ori-sec"><div class="ori-sec-t">出身</div><div class="ori-tags">${this.oriOf().map(o => `<button class="ori-tag" onclick="G.oriTip('${o.id}')">${o.name}</button>`).join("")}</div></div>` : ""}
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
