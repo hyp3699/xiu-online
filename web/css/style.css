@@ -1451,4 +1451,3 @@ html .rgmap .rgs.q-dong.cur{background:radial-gradient(ellipse at 80% 50%,rgba(2
 
 .sv-filt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:6px}
 .sv-filt button.sm{width:100%;padding:4px 0;min-width:0;font-size:14px}
-.sv-tm{margin-left:8px;padding:2px 8px;vertical-align:middle}
