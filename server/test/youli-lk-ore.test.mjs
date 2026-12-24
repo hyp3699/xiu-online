@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GameEngine } from "../game-engine.mjs";
 
-// 灵矿升级矿石（config/youli.js LK.ORE_PER，用户定 2026-12-16）：升到第 L 级，ORE_N(3) 种矿石各 51 × L 个，
-// 3 种合计 153 × L。原本每种 81 × L（115 → 81 是 2026-12-06 定的）。
-const ORE_PER = 51, ORE_N = 3;
+// 灵矿升级矿石（config/youli.js LK.ORE_PER，用户定 2026-12-16）：升到第 L 级，ORE_N(3) 种矿石各 36 × L 个，
+// 3 种合计 108 × L。原本每种 81 × L（115 → 81 是 2026-12-06 定的）。
+const ORE_PER = 36, ORE_N = 3;
 
 const mk = (T = 1_800_006_000_000) => {
   const e = new GameEngine(), G = e.G;
@@ -15,14 +15,14 @@ const mk = (T = 1_800_006_000_000) => {
   return { e, G, s, D: e.DATA, C: e.CFG.youli };
 };
 
-test("config/youli.js：LK.ORE_PER 已改为 51", () => {
+test("config/youli.js：LK.ORE_PER 已改为 36", () => {
   const { D, C } = mk();
   assert.equal(C.LK.ORE_PER, ORE_PER);
   assert.equal(D.LK().ORE_PER, ORE_PER);                    // 生效值（config 覆盖 data 里的兜底默认）
   assert.equal(C.LK.ORE_N, ORE_N);
 });
 
-test("DATA.lkMats：每级 3 种矿石各 51 × L 个，合计 153 × L", () => {
+test("DATA.lkMats：每级 3 种矿石各 36 × L 个，合计 108 × L", () => {
   const { D } = mk();
   for (const a of [0, 3, 8]) {                              // 凡界不同图：矿石从第 (图序 + L) 种起轮换，个数不变
     assert.equal(D.maps[a].w, "fan");
@@ -54,7 +54,7 @@ test("DATA.lkMats：0 级 / 越界不再给矿石", () => {
   assert.equal(D.lkMats(0, 0).length, 0);
 });
 
-test("G.lkUp：升级实际扣 51 × L 个（0→1 级各 51，1→2 级各 102）", () => {
+test("G.lkUp：升级实际扣 36 × L 个（0→1 级各 36，1→2 级各 72）", () => {
   const { e, G, D } = mk();
   const add = n => { for (let g = 0; g < 12; g++) { const nm = D.matName("ore", g); if (nm) G.addMat("ore", nm, g, n); } };
   add(20000);
