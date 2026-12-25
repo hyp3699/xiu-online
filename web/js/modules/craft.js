@@ -346,7 +346,7 @@ G.module({
         this.craftRec("forgeLog", { at: j.end, name: DATA.smName("zq", j.ft), ok: j.ok ? 1 : 0 });
         return true; }
       if (j.kind === "lz") { if (!this.addSm("lz", 1, j.ft)) return false; j.ok = true; this.log(`炼成${DATA.smName("lz", j.ft)}。`, "gold"); return true; }   // 灵珠必定成功，不加炼器经验
-      if (j.stop) { const e = j.item; if (!this.rfLive(e.uid)) this.addEquip(e); this.dirty(); return true; }   // 连续精炼提前停：只退回那件
+      if (j.stop) { const e = j.item; this.rfPutBack(j, e); this._cache = null; this.dirty(); return true; }   // 连续精炼提前停：只退回那件
       // 成功率判定（只判一次，背包满等待时不重复判定、不重复加经验）
       if (j.ok === undefined) {
         j.ok = Math.random() < this.forgeRate(j.kind, j.g);
@@ -373,7 +373,7 @@ G.module({
           return true;
         }
         if (j.ok) e.rj = DATA.rjCount(e) + 1;
-        this.addEquip(e); this.dirty();
+        this.rfPutBack(j, e); this._cache = null; this.dirty();
         this.log(j.ok ? `精炼成功：<span class="q${e.q}">${this.itemName({ t: "eq", e })}</span> ${DATA.rjName(e)}。` : `精炼${this.itemName({ t: "eq", e })}失败，材料已耗尽，仍是${DATA.rjName(e)}。`, j.ok ? "gold" : "bad");
         return true;
       }
@@ -586,7 +586,7 @@ G.module({
     fabaoAnyBase(g) { return g === 0 || this.prevList("fabao", g).length > 0; },   // 有没有能炼这一星法宝的底子：一星不需要，二星起 = 身上 / 法宝栏 / 背包里任意一件上一星法宝
     // 退回：按开始时实际扣的专用材料 q.sm
     // free = 测试模式免材料，不退材料（法宝、装备照退）
-    refundJob(q) { if (!q.free) { this.giveBack(this.jobMats(q)); (q.sm || []).forEach(x => this.addSm(x.k, x.n, x.ft)); } if (q.prev) this.addEquipOnce(q.prev); if (q.item && !q.worn) this.addEquipOnce(q.item); if (q.mat) this.addEquipOnce(q.mat); },
+    refundJob(q) { if (!q.free) { this.giveBack(this.jobMats(q)); (q.sm || []).forEach(x => this.addSm(x.k, x.n, x.ft)); } if (q.prev) this.addEquipOnce(q.prev); if (q.item && !q.worn) (q.kind === "rf" ? this.rfPutBack(q, q.item) : this.addEquipOnce(q.item)); if (q.mat) this.addEquipOnce(q.mat); },
     // 取消队列中的一项，退回材料
     cancelForgeQ(i) {
       const q = this.s.forgeQueue[i]; if (!q) return;
@@ -612,11 +612,19 @@ G.module({
     },
     // 把这件从原来的格子拿走（身上 / 法宝栏 / 背包，各处同 uid 的都清掉），返回是否拿到
     rfTake(e) {
-      const s = this.s, same = x => x && (x === e || (e.uid && x.uid === e.uid)); let got = false;
-      for (const k in s.equip || {}) if (same(s.equip[k])) { s.equip[k] = null; got = true; }
-      (s.fabao || []).forEach((x, i) => { if (same(x)) { s.fabao[i] = null; got = true; } });
-      s.bag.forEach((x, i) => { if (x && x.t === "eq" && same(x.e)) { s.bag[i] = null; got = true; } });   // 固定格子：拿走后该格留空，不往前挪
+      const s = this.s, same = x => x && (x === e || (e.uid && x.uid === e.uid)); let got = false;   // 返回原来在哪："eq:部位" / "fb:序号" / "bag"，没拿到 = false
+      for (const k in s.equip || {}) if (same(s.equip[k])) { s.equip[k] = null; got = got || "eq:" + k; }
+      (s.fabao || []).forEach((x, i) => { if (same(x)) { s.fabao[i] = null; got = got || "fb:" + i; } });
+      s.bag.forEach((x, i) => { if (x && x.t === "eq" && same(x.e)) { s.bag[i] = null; got = got || "bag"; } });   // 固定格子：拿走后该格留空，不往前挪
       return got;
+    },
+    // 精炼出炉 / 取消：原来穿在身上或在法宝栏的，那格还空着就放回原处（2026-12-25 修：以前一律进背包，法宝栏看着像消失了）
+    rfPutBack(j, e) {
+      const s = this.s, f = String(j.from || "");
+      if (e && e.uid && this.rfLive(e.uid)) return true;
+      if (f.startsWith("fb:")) { const i = +f.slice(3); if (Array.isArray(s.fabao) && i >= 0 && i < s.fabao.length && !s.fabao[i]) { s.fabao[i] = e; return true; } }
+      else if (f.startsWith("eq:")) { const k = f.slice(3); if (s.equip && Object.prototype.hasOwnProperty.call(s.equip, k) && !s.equip[k]) { s.equip[k] = e; return true; } }
+      return this.addEquipOnce(e);
     },
     refineEq(uid, n, ys) {   // n：连续精炼次数（只占一个队列位，每次出炉后再扣下一次的材料）；ys = 选的耀石种类（装备 / 戒指，可多选平分，空 = 自动）
       const s = this.s, e = this.rfLive(uid);
@@ -631,12 +639,13 @@ G.module({
       if (!this.smHave(sm)) return this.log(`缺少${sm.filter(x => this.smCount(x.k, x.ft) < x.n).map(x => DATA.smName(x.k, x.ft)).join("、")}（秘境、灵地掉落）。`, "sys");
       const free = this.craftFree(), gotSm = [];
       if (!free) { mats.forEach(m => this.takeMat(m.kind, m.g, m.n, false, m.ft)); sm.forEach(x => { const got = this.takeSm(x.k, x.n, x.ft); if (got) gotSm.push(...got); }); }
-      if (!this.rfTake(e)) {   // 扣完材料后再按 uid 拿走；拿不到就不建炉、退回材料
+      const from = this.rfTake(e); this._cache = null;
+      if (!from) {   // 扣完材料后再按 uid 拿走；拿不到就不建炉、退回材料
         if (!free) { this.giveBack(mats); gotSm.forEach(x => this.addSm(x.k, x.n, x.ft)); }
         return this.log("精炼失败：那件已不在，材料已退回。", "sys");
       }
       this.dirty();
-      const job = { kind: "rf", g: e.g, item: e, sm: gotSm }; if (free) job.free = 1; if (e.slot !== "fabao" && this.ysParse(ys).length) job.ys = this.ysParse(ys);
+      const job = { kind: "rf", g: e.g, item: e, sm: gotSm }; if (from !== "bag") job.from = from; if (free) job.free = 1; if (e.slot !== "fabao" && this.ysParse(ys).length) job.ys = this.ysParse(ys);
       n = Math.max(1, Math.min(Math.floor(+n) || 1, DATA.rjCap(e) - DATA.rjCount(e))); if (n > 1) { job.n = n; job.done = 0; }
       if (s.forgeJob) { s.forgeQueue.push(job); this.log(`${this.jobName(job)}加入队列。`, "sys"); }
       else { s.forgeJob = Object.assign(job, { end: this.now() + this.forgePer("rf", e.g) }); this.log(`开始${this.jobName(job)}。`, "good"); }
