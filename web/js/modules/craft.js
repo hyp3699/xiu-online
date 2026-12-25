@@ -365,7 +365,7 @@ G.module({
         // 去重兜底：原物若已在背包里（旧存档、入炉未删干净等），只就地改精炼次数，不再新塞一件；
         // 同一引用或同一 uid 都算同一件，避免出炉时复制。
         // 身上、法宝栏也查（身上的也能精炼）
-        const de = this.rfLive(e.uid) || ((this.s.bag.find(x => x && x.t === "eq" && x.e === e) || {}).e);
+        const de = this.rfLiveSame(e) || ((this.s.bag.find(x => x && x.t === "eq" && x.e === e) || {}).e);
         if (de) {
           if (j.ok) de.rj = Math.min(DATA.rjCap(de), DATA.rjCount(de) + 1);
           this.dirty();
@@ -612,16 +612,19 @@ G.module({
     },
     // 把这件从原来的格子拿走（身上 / 法宝栏 / 背包，各处同 uid 的都清掉），返回是否拿到
     rfTake(e) {
-      const s = this.s, same = x => x && (x === e || (e.uid && x.uid === e.uid)); let got = false;   // 返回原来在哪："eq:部位" / "fb:序号" / "bag"，没拿到 = false
+      const s = this.s, same = x => x && (x === e || (e.uid && x.uid === e.uid && this.rfSame(x, e))); let got = false;   // 同 uid 不同件不拿；返回原来在哪："eq:部位" / "fb:序号" / "bag"，没拿到 = false
       for (const k in s.equip || {}) if (same(s.equip[k])) { s.equip[k] = null; got = got || "eq:" + k; }
       (s.fabao || []).forEach((x, i) => { if (same(x)) { s.fabao[i] = null; got = got || "fb:" + i; } });
       s.bag.forEach((x, i) => { if (x && x.t === "eq" && same(x.e)) { s.bag[i] = null; got = got || "bag"; } });   // 固定格子：拿走后该格留空，不往前挪
       return got;
     },
     // 精炼出炉 / 取消：原来穿在身上或在法宝栏的，那格还空着就放回原处（2026-12-25 修：以前一律进背包，法宝栏看着像消失了）
+    // 同 uid 但不是同一件（属性 / 星级 / 五行不同）：说明 uid 撞了，给炉里这件换新 uid，不能把它当成「已在背包」丢掉（2026-12-25 修）
+    rfSame(a, b) { if (!a || !b) return false; if (a === b) return true; const k = x => JSON.stringify([x.slot, x.g, x.ft, x.el, x.r, x.attrs]); return k(a) === k(b); },
+    rfLiveSame(e) { const d = e && e.uid ? this.rfLive(e.uid) : null; if (!d) return null; if (this.rfSame(d, e)) return d; e.uid = DATA.newUid(); return null; },
     rfPutBack(j, e) {
       const s = this.s, f = String(j.from || "");
-      if (e && e.uid && this.rfLive(e.uid)) return true;
+      if (this.rfLiveSame(e)) return true;
       if (f.startsWith("fb:")) { const i = +f.slice(3); if (Array.isArray(s.fabao) && i >= 0 && i < s.fabao.length && !s.fabao[i]) { s.fabao[i] = e; return true; } }
       else if (f.startsWith("eq:")) { const k = f.slice(3); if (s.equip && Object.prototype.hasOwnProperty.call(s.equip, k) && !s.equip[k]) { s.equip[k] = e; return true; } }
       return this.addEquipOnce(e);
