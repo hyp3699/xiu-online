@@ -40,6 +40,7 @@ G.module({
     fabaoNames() {
       const s = this.s, f = e => { if (e && e.slot === "fabao" && e.attrs) { e.name = DATA.fabaoName(e.ft, e.g); if (!e.uid) e.uid = DATA.newUid(); } };
       s.bag.forEach(it => it && it.t === "eq" && f(it.e)); (s.fabao || []).forEach(f); [s.bm && s.bm.e, s.bmJob && s.bmJob.e].forEach(e => { if (e) { const nm = e.name; f(e); e.name = nm; } });
+      this.eqUidFix();   // 补 uid、拆开撞号的 uid（2026-12-25）
     },
     // 背包是固定格子：用掉一件后该格留空（null），后面的物品不往前挪；
     // 只有手动整理时才把非空物品按原规则排序并紧缩到前面，空位留在最后。
@@ -207,12 +208,41 @@ G.module({
     },
     // 返还 / 出炉用：同一件（同一引用或同一 uid）已在背包里时不再新塞一件，
     // 防止精炼、炼制取消等返还路径把同一件装备复制成两件。
+    // 同 uid 只有属性也完全相同（rfSame）才算同一件；同 uid 不同件 = uid 撞了，给要放回的这件换新 uid 再放（2026-12-25 修：升星失败 / 取消时退回的上一星会被当成「已在」丢掉）
     addEquipOnce(e) {
       if (!e || !e.attrs) return this.addEquip(e);
-      const dup = this.s.bag.find(x => x && x.t === "eq" && x.e && (x.e === e || (e.uid && x.e.uid === e.uid)));
-      if (dup) return true;
-      if (e.uid && this.rfLive && this.rfLive(e.uid)) return true;   // 身上、法宝栏已有同一件也不再放
+      const live = this.eqLive(), same = x => x === e || (e.uid && x.uid === e.uid && (!this.rfSame || this.rfSame(x, e)));
+      if (live.some(same)) return true;   // 背包、身上、法宝栏已有同一件就不再放
+      if (e.uid && live.some(x => x.uid === e.uid)) e.uid = DATA.newUid();
       return this.addEquip(e);
+    },
+    // 身上、法宝栏、背包里的全部炼制装备 / 法宝 / 戒指
+    eqLive() {
+      const s = this.s, out = [], add = e => { if (e && e.attrs) out.push(e); };
+      for (const k in s.equip || {}) add(s.equip[k]);
+      (s.fabao || []).forEach(add);
+      (s.bag || []).forEach(it => { if (it && it.t === "eq") add(it.e); });
+      return out;
+    },
+    // 存档修复（服务器每次载入存档时跑，见 fabaoNames）：炼制装备没有 uid 的补上；两件不同的装备 uid 相同时，后面那件换新 uid
+    //   顺序：身上 → 法宝栏 → 背包 → 传音 → 炼器室（上一星、精炼中的）→ 本命，先出现的保留原 uid。
+    //   属性完全相同（rfSame）的不换；旧存档「精炼身上穿着的」（worn）按 uid 找身上那件，炉里的快照不算、那个 uid 也不动。
+    eqUidFix() {
+      const s = this.s, seen = new Map(), worn = new Set(), jobs = [s.forgeJob, ...(Array.isArray(s.forgeQueue) ? s.forgeQueue : [])].filter(Boolean);
+      jobs.forEach(q => { if (q.kind === "rf" && q.worn) { const u = q.uid || (q.item && q.item.uid); if (u) worn.add(u); } });
+      let n = 0;
+      const chk = e => {
+        if (!e || typeof e !== "object" || !e.attrs) return;
+        if (!e.uid) { e.uid = DATA.newUid(); n++; }
+        else if (seen.has(e.uid)) { const o = seen.get(e.uid); if (o === e || worn.has(e.uid) || (this.rfSame && this.rfSame(o, e))) return; e.uid = DATA.newUid(); n++; }
+        seen.set(e.uid, e);
+      };
+      this.eqLive().forEach(chk);
+      (Array.isArray(s.mailbox) ? s.mailbox : []).forEach(x => { if (x && x.it && x.it.t === "eq") chk(x.it.e); });
+      jobs.forEach(q => { chk(q.prev); if (!q.worn) chk(q.item); chk(q.mat); });
+      chk(s.bmJob && s.bmJob.e); chk(s.bm && s.bm.e);
+      if (n && this.dirty) this.dirty();
+      return n;
     },
     // ---------- 传音领取 ----------
     mailboxCount() { const now = this.now(); return this.mailboxList().filter(x => x && now < this.mailboxDue(x)).length; },
