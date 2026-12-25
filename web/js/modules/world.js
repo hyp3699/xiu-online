@@ -3160,6 +3160,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
       let k = 0;
       for (; k < n; k++) {
         if (this.s.stone < it.price) { this.log("灵石不足。", "sys"); break; }
+        if (it.kind === "eq" && this.bagFull() && this.mailboxList().length >= this.MAILBOX_MAX) { this.log(`背包和传音都满了（传音最多 ${this.MAILBOX_MAX} 件），先领取或整理再买。`, "sys"); break; }   // 装备每件占一条传音，再买会把传音里最早的挤掉 = 花了灵石东西却丢了（2026-12-25 审查修）
         const ok = it.kind === "pill" ? this.addPill(it.type, it.g) : this.addEquip(DATA.rollForged(it.slot, 0)); // 头盔~吊坠：一阶炼器装备（随机属性）
         if (!ok) break;
         this.s.stone -= it.price;

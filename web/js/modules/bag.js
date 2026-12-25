@@ -157,6 +157,20 @@ G.module({
       if (!quiet && !this.silent) this.log(`背包已满，已暂存到传音。`, "bad");
       return true;
     },
+    // 背包满时溢出的堆叠物品：先并进传音里同一种、没写来源、还没满一格（max）的那条，并不下再新开一条。
+    //   以前每次溢出都新开一条：炼丹一炉 100 枚、坊市连买 500 枚丹药就是 100 / 500 条，超过 MAILBOX_MAX 条后最早的被清掉 = 东西白丢（2026-12-25 审查修）
+    //   每条最多一格的量，领取时一条只占一格，不会因为合并得太大而领不出来
+    mailStack(it, max) {
+      const sig = x => { const o = Object.assign({}, x); delete o.n; return JSON.stringify(o); }, k = sig(it), now = this.now();
+      let n = +it.n || 0;
+      if (n > 0) for (const x of this.mailboxList()) {
+        if (n <= 0) break;
+        if (!x || x.src || !x.it || !(x.it.n > 0) || x.it.n >= max || now >= this.mailboxDue(x) || sig(x.it) !== k) continue;
+        const add = Math.min(n, max - x.it.n); x.it.n += add; x.at = now; n -= add;
+      }
+      if (n <= 0) return true;
+      it.n = n; return this.mailboxAdd(it, true);
+    },
     // 单件物品：能进背包就进背包，否则进传音；返回 "bag" / "mail"
     bagPutOrMail(it) { return this.bagPut(it) ? "bag" : (this.mailboxAdd(it), "mail"); },
     // 放进背包：先补满同种的格子，剩下的每 stackMax 个开一格；make(k) 造一格 k 个。背包放不下的剩余部分进传音并返回 true（不能返回 false：已补进堆叠的部分会被调用方当失败白拿）。lost 参数现已不用。
@@ -178,7 +192,7 @@ G.module({
         if (noMail) {   // 领取时专用：前面已做原子预检，理论上走不到这里；走到这里也一分不动，不算成功
           return false;
         }
-        while (n > 0) { const k = Math.min(n, max); this.mailboxAdd(make(k), true); n -= k; } if (!this.silent) this.log(`背包已满，剩余物品已暂存到传音。`, "bad");
+        while (n > 0) { const k = Math.min(n, max); this.mailStack(make(k), max); n -= k; } if (!this.silent) this.log(`背包已满，剩余物品已暂存到传音。`, "bad");
       }
       return true;
     },
