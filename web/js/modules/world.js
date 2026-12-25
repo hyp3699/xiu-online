@@ -98,6 +98,7 @@ G.module({
       if (this.gridJie(r)) {   // 神界界：每走一格耗小世界令牌
         if (i === this.sjSxCell(r) && this.sjSxSeen(a, r)) return this.log("中间是神像，点神像查看 / 升级。", "sys");   // 神像格：发现后不走、不耗令牌
         const c = (CFG.shenjie || {}).JIE_LP || 1, o = this.sjJieG(a, r), known = this.gridJieKnown(a, r, i);   // 已发现的怪（打输过）：直接打，不耗令牌（用户定）
+        if (this.tribBusy && this.tribBusy()) return this.log("渡劫中，不能进界探索。", "sys");   // 同灵矿守卫：界里可能遇怪，渡劫中战死会扣修为 / 跌境界（不耗令牌）
         if (!known) {
           if (this.smCount("sjlp") < c) { this.log(`${DATA.smName("sjlp")}不足（每步消耗 ${c} 个），去愿力祠兑换。`, "sys"); return; }
           this.takeSm("sjlp", c);
@@ -328,6 +329,7 @@ G.module({
       if (!Number.isInteger(a) || !this.lkMap(a)) throw new Error("没有这座灵矿");
       if (!this.lkEnter(a)) return this.log("需先通过东西南北四域历练。", "sys");
       if (this.lkOwned(a)) return this.log("这座灵矿已占领。", "sys");
+      if (this.tribBusy && this.tribBusy()) return this.log("渡劫中，不能挑战灵矿守卫。", "sys");   // 战死会扣修为 / 跌境界，渡劫成功时再扣突破修为会变负、层数错乱
       const m = this.lkBoss(a), res = this.battle(m, { foe: "boss", useSet: true, syDie: 1 });
       if (res.win) { if (!s.lkOwn || typeof s.lkOwn !== "object") s.lkOwn = {}; s.lkOwn[a] = 1; s.kills = (s.kills || 0) + 1; }
       const txt = res.win ? `击败${m.name}，占领了${DATA.maps[a].name}灵矿！` : `${res.timeout ? `${res.rounds} 回合未能击败` : "不敌"}${m.name}，可以再来挑战。`;
@@ -2620,6 +2622,9 @@ G.module({
     startChuqiao(a, r, nAuto) {
       if (this.s.trib && !this.s.trib.result) return this.log("渡劫中，不能外出。", "sys");   // nAuto：自动任务直接给次数（不弹窗）
       if (!this.regionOk(a, r)) return this.log("该区域不存在。", "sys");
+      if (!this.s.cqLearn) return this.log(`需先在宗门宝库兑换${CFG.chuqiao.NAME}。`, "sys");   // 和 openChuqiao 同样的条件：startChuqiao 是可直接调用的操作，不能只靠弹窗把关
+      if (!this.realmOK(CFG.chuqiao.REALM)) return this.log(`出窍需要${DATA.realmLabel(CFG.chuqiao.REALM)}。`, "sys");
+      if (!this.isTrained(a, r) || !this.regionOpen(a, r)) return this.log("需先在此区域历练通过，才能出窍探索。", "sys");
       const s = this.s, max = this.cqLeftToday(), k = Math.floor(+(nAuto || ($("#cq-n") && $("#cq-n").value) || 0)), n = Math.min(max, Number.isFinite(k) ? k : 0);
       if (!(n >= 1)) return;
       if (!nAuto) this.closeModal();
@@ -2643,6 +2648,7 @@ G.module({
     stopExplore(why) {
       const x = this.s.explore; if (!x) return;
       if (x.cq) { const back = Math.max(0, x.cq - x.count - (x.rest ? 0 : 1)); this.cqRefund(back); if (back) why += `，返还 ${back} 次出窍`; }   // 正在进行的这次扣除，剩下的返还
+      if (x.lostWait) x.loot = this.newLoot();   // 已战败、还在等「探索失败」结算的这一步：本次收获已丢，停止 / 更换不能把它领走
       const got = this.giveLoot(x.loot, 1);
       this.log(`${why}，${x.mj !== undefined ? `离开${this.exName(x)}` : `共完成 ${x.count} 次探索`}${got ? "，本次收获 " + got : ""}。`, "sys");
       this.s.explore = null;
@@ -2713,7 +2719,7 @@ G.module({
       const si = x.step;
       if (x.loot) { const k = this.incMul(x); if (k !== 1) x.loot.k = k; else delete x.loot.k; }
       const c = x.plan[x.step]; x.step++;
-      if (c === "h" || c === "o") { this.rollEvent(x.loot, c === "h" ? "herbEvent" : "oreEvent", a); this.stepMats(x, si); }
+      if (c === "h" || c === "o") { const ev = c === "h" ? "herbEvent" : "oreEvent"; if (x.mj !== undefined) this.rollMj(x.loot, ev, x.mj, x.mk, x); else this.rollEvent(x.loot, ev, a); this.stepMats(x, si); }   // 秘境 / 灵地按秘境的 extra 掉（同 exploreStep），不是 mapFixed(-1)
       else if (c === "m" || c === "e" || c === "b") {
         const kind = c === "m" ? "normal" : c === "e" ? "elite" : "boss", mj = x.mj, key = (mj !== undefined ? "mj" + (x.mk || "") + mj : a + "_" + r) + "_" + kind, M = this._awMob || (this._awMob = {});
         const m = M[key] || (M[key] = mj !== undefined ? this.makeMjMob(mj, kind, x.mk) : this.makeMob(a, r, kind)); if (mj === undefined) m.a = a;
@@ -2810,7 +2816,7 @@ G.module({
           if (this.exAutoFast(x)) {
             const run = T * x.ms + W, end = Math.min(limit, this.now()), first = x.start + run;
             if (end < first) break;   // 这一次还没到时间：等到时再一次给
-            if (x.mj !== undefined) { while (x.step < T) this.exploreStepFast(); const st = this.stats(); this.s.hp = st.hp; this.s.mana = st.mana; continue; }   // 秘境 / 灵地：这一处的掉落一次给齐
+            if (x.mj !== undefined || x.step > 0) { while (x.step < T) this.exploreStepFast(); const st = this.stats(); this.s.hp = st.hp; this.s.mana = st.mana; continue; }   // 秘境 / 灵地：这一处的掉落一次给齐；地图这一趟已经走了几步（在线走到一半转离线补算）：只补走剩下的步，不再按整趟平均数重复给已走过那几步的掉落
             let N = 1 + Math.floor((end - first) / run);   // 补算时间里一共走完几次
             if (x.cq) N = Math.max(1, Math.min(N, x.cq - x.count));   // 出窍：最多走到出窍次数
             this.exAvgLoot(x, N);
@@ -2953,6 +2959,7 @@ exCfg(x) { return x && x.mj !== undefined ? this.mjCfg(x.mk) : CFG.explore; },
     toggleMj(i, once, k) {
       const s = this.s, x = s.explore, L = this.mjLabel(k);
       if (x && x.mj === i && (x.mk || "mj") === (k || "mj")) { this.stopExplore(once ? "放弃历练" : "停止探索"); return this.after(); }
+      if (k === "ys") return this.log("宗门秘境请从隐世宗门进入。", "sys");   // 宗门秘境每次进入要扣好感度（ysEnterMj），不能从这里绕过
       const d = this.mjDef(i, k), m = this.mjState(k);
       if (!d || !m.found.includes(i)) return;
       if (!this.realmOK(d.realm)) return;
