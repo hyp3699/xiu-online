@@ -107,13 +107,21 @@ G.module({
 
     /* ---------- 存取物品 ---------- */
     // 固定格子：已用格数按非空物品算，不是数组长度（用掉后留空，长度不变但格子是空的）。
+    // 背包数组比格子数长（超出部分界面不显示）：把超出的物品挪进前面的空格，放不下进传音，再截到格子数（2026-12-25 修：精炼出炉的法宝被放进看不见的格子）
+    bagFix() {
+      const s = this.s, cap = s.bagCap; if (!Array.isArray(s.bag) || s.bag.length <= cap) return;
+      const extra = s.bag.slice(cap).filter(Boolean); s.bag.length = cap;
+      for (const it of extra) { const h = s.bag.findIndex(x => !x); if (h >= 0) s.bag[h] = it; else this.mailboxAdd(it, true, "背包整理"); }
+      if (this.dirty) this.dirty();
+    },
     bagUsed() { return this.s.bag.reduce((n, it) => n + (it ? 1 : 0), 0); },
     bagFull() { return this.bagUsed() >= this.s.bagCap; },
     // 新物品先填第一个空格，空格不够且数组还没到上限才往后追加；满了返回 false。
     bagPut(it) {
       if (this.bagFull()) return false;
+      this.bagFix();
       const hole = this.s.bag.findIndex(x => !x);
-      if (hole >= 0) { this.s.bag[hole] = it; return true; }
+      if (hole >= 0 && hole < this.s.bagCap) { this.s.bag[hole] = it; return true; }
       if (this.s.bag.length < this.s.bagCap) { this.s.bag.push(it); return true; }
       return false;
     },

@@ -203,7 +203,7 @@ G.module({
     },
     // 改了配置（炉子种类、阶数、丹方）后清掉存档里无效的数据
     fixCraft() {
-      const s = this.s;
+      const s = this.s; if (this.bagFix) this.bagFix();
       for (const k of DATA.FURNACE_KINDS) {
         if (!s.blueprints[k]) s.blueprints[k] = [];
         if (!s.furnaces[k]) s.furnaces[k] = [];
@@ -625,7 +625,7 @@ G.module({
     rfPutBack(j, e) {
       const s = this.s, f = String(j.from || "");
       if (this.rfLiveSame(e)) return true;
-      if (f.startsWith("fb:")) { const i = +f.slice(3); if (Array.isArray(s.fabao) && i >= 0 && i < s.fabao.length && !s.fabao[i]) { s.fabao[i] = e; return true; } }
+      if (f.startsWith("fb:")) { const i = +f.slice(3); if (Array.isArray(s.fabao) && i >= 0 && i < s.fabao.length && i < this.slotCount() && !s.fabao[i]) { s.fabao[i] = e; return true; } }
       else if (f.startsWith("eq:")) { const k = f.slice(3); if (s.equip && Object.prototype.hasOwnProperty.call(s.equip, k) && !s.equip[k]) { s.equip[k] = e; return true; } }
       return this.addEquipOnce(e);
     },
