@@ -94,6 +94,8 @@
       if (s.svPick && s.svPick.end) ev.push(s.svPick.end);
       // 道童外出探索（servant.js svTsTick）：快进到本次探索完成那一刻再逐个结算，不能跳过奖励
       // 跨天 / 时间戳无效 / 时间戳过远（>24h）先逐个结算，让 svTsTick 完成跨天重置或修正时间戳
+      // 天品道童准备遣散到期（servant.js tick 正式遣散）：到点逐个结算，否则阵法辅助的固定聚灵、灵矿产量会多算到下一个事件
+      for (const d of s.servants || []) if (d && d.fire && this.svFireAt) ev.push(this.svFireAt(d));
       for (const d of s.servants || []) {
         if (d.job !== "ts") continue; const x = d.ts; if (!x || !DATA.maps[x.a]) continue;
         if (x.day !== this.bjDay() || !(x.t > 0) || x.t > tk + 86400000) return -Infinity;

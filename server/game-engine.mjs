@@ -405,6 +405,9 @@ export class GameEngine {
       const m = this.G.wdStarts();
       for (const dao of Object.keys(m)) { const r = m[dao]; if (r) shiftNum(r, "at"); }
     } catch {}
+    // 灵矿上次结算时刻（不平移会把停机这段的灵矿产出也补发）、道童准备遣散开始时刻、道童外出探索上次结算时刻
+    shiftNum(s, "lkAt");
+    if (Array.isArray(s.servants)) for (const d of s.servants) { if (!d) continue; shiftNum(d, "fire"); if (d.ts && typeof d.ts === "object") shiftNum(d.ts, "t"); }
     // 道童上次领俸日：按停机跨过的北京时间日历天数平移（免得停机几天算成欠薪几天、道童出走）
     if (Array.isArray(s.servants) && s.servants.length) {
       const B = 8 * 3600000, D = 86400000;

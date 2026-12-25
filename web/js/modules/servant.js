@@ -117,7 +117,7 @@ G.module({
       if (list.length) { s.svPick = { list }; this.after(); this.openSvPick(); } else { s.svPick = null; this.closeModal(); this.after(); }
     },
     svPay(i) {
-      const s = this.s, d = s.servants[i]; if (!d) return;
+      i = this.svI(i); const s = this.s, d = s.servants[i]; if (!d) return;
       const c = this.svOwed(d) * this.svSalary(d); if (!c) return;
       if (s.stone < c) return this.log("灵石不足。", "sys");
       s.stone -= c; d.paid = this.bjDay();
@@ -125,16 +125,18 @@ G.module({
     },
     svAutoToggle(i) { this.s.svAuto = !this.s.svAuto; /* 不调 tickAll：否则每切一次多结算一个周期（可刷修为） */ this.after(); if (i != null) this.openSv(i); },
     svUp(i) {
-      const s = this.s, d = s.servants[i]; if (!d || d.lv >= CFG.servant.MAX_LV) return;
+      i = this.svI(i); const s = this.s, d = s.servants[i]; if (!d || d.lv >= CFG.servant.MAX_LV) return;
       const c = this.svUpCost(d), ly = this.svUpLy(d), ft = this.svLyFt(d); if (s.stone < c) return this.log("灵石不足。", "sys");
       if (this.smCount("ly", ft) < ly) return this.log(`${DATA.smName("ly", ft)}不足（要 ${U.fmt(ly)} 个）。`, "sys");
       if (d.job === "lk" && this.lkSettle) this.lkSettle(true);   // 管灵矿的：等级改产量，先按旧等级结到现在
       this.takeSm("ly", ly, ft); s.stone -= c; d.lv++; this.after(); this.openSv(i);
     },
+    // 道童序号：只认非负整数（"length" 之类的字符串会让 splice 删掉第 0 个、或对数字原型扣费）
+    svI(i) { const k = +i; return Number.isInteger(k) && k >= 0 ? k : -1; },
     svFireDelay(d) { return (CFG.servant.FIRE_DELAY_Q || [0]).includes(this.svQ(d)) && (+CFG.servant.FIRE_DAYS || 0) > 0; },
     svFireAt(d) { return (+d.fire || 0) + (+CFG.servant.FIRE_DAYS || 0) * 86400000; },
     svFire(i) {
-      const d = this.s.servants[i]; if (!d) return;
+      i = this.svI(i); const d = this.s.servants[i]; if (!d) return;
       if (this.svFireDelay(d)) {   // 天品：准备遣散，FIRE_DAYS 天后才生效，期间照常干活，可撤销
         if (d.fire) return;
         if (!confirm(`遣散这个天品道童？要 ${CFG.servant.FIRE_DAYS} 天后才正式生效，期间可以随时撤销。`)) return;   // 浏览器里的确认框在 core/api.js CONFIRMS.svFire
@@ -144,7 +146,7 @@ G.module({
       if (d.job === "lk" && this.lkSettle) this.lkSettle(true);   // 管灵矿的：先结算
       this.s.servants.splice(i, 1); this.closeModal(); this.after();
     },
-    svFireCancel(i) { const d = this.s.servants[i]; if (!d || !d.fire) return; delete d.fire; this.log(`已撤销遣散${this.svName(d)}。`, "good"); this.after(); this.openSv(i); },
+    svFireCancel(i) { i = this.svI(i); const d = this.s.servants[i]; if (!d || !d.fire) return; delete d.fire; this.log(`已撤销遣散${this.svName(d)}。`, "good"); this.after(); this.openSv(i); },
     // ===== 外出探索（2026-12-22 用户定，数值 CFG.servant.TS）=====
     svSt(d, k) { return Math.max(0, Math.min(CFG.servant.TS.MAX, Math.floor(+((d.st || [])[k]) || 0))); },   // k 0 力量 1 速度 2 体力
     svTsSec(d) { const T = CFG.servant.TS; return Math.max(1, T.BASE_SEC - this.svSt(d, 1) * T.SPD_SEC); },
@@ -172,7 +174,7 @@ G.module({
     svStCost(d, k, lei) { const T = CFG.servant.TS, n = this.svSt(d, k) + 1, el = DATA.elIdx(d.el);
       return { n, stone: T.STONE * n, lyFt: lei ? 5 : el, ly: lei ? Math.ceil(T.LY * n * T.LEI_MUL) : T.LY * n, ljFt: el, lj: T.LJ * n }; },
     svStUp(i, k, lei) {
-      const s = this.s, d = s.servants[i], T = CFG.servant.TS; k = Math.floor(+k); if (!d || !(k >= 0 && k <= 2)) return;
+      i = this.svI(i); const s = this.s, d = s.servants[i], T = CFG.servant.TS; k = Math.floor(+k); if (!d || !(k >= 0 && k <= 2)) return;
       if (this.svSt(d, k) >= T.MAX) return this.log("已达上限。", "sys");
       const c = this.svStCost(d, k, +lei ? 1 : 0); if (s.stone < c.stone) return this.log("灵石不足。", "sys");
       if (this.smCount("ly", c.lyFt) < c.ly) return this.log(`${DATA.smName("ly", c.lyFt)}不足（要 ${U.fmt(c.ly)} 个）。`, "sys");
@@ -228,7 +230,7 @@ G.module({
         <div class="btns"><button onclick="G.openSvJob('ts')">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svTsGo(i, a, r) {
-      const d = this.s.servants[i]; a = Math.floor(+a); r = Math.floor(+r); if (!d || !DATA.maps[a] || !(r >= 0 && r < DATA.regionCount)) return;
+      i = this.svI(i); const d = this.s.servants[i]; a = Math.floor(+a); r = Math.floor(+r); if (!d || !DATA.maps[a] || !(r >= 0 && r < DATA.regionCount)) return;
       if (d.job === "ts" && d.ts && d.ts.a === a && d.ts.r === r) return;   // 误点「当前」：无操作，不清空当日探索获得、不刷日志
       if (this.svSt(d, 0) < this.svTsReq(a, r)) return this.log("力量不足。", "sys");
       if (d.job === "lk" && this.lkSettle) { this.lkSettle(true); delete d.lkA; }
@@ -262,7 +264,7 @@ G.module({
         <div class="btns"><button onclick="G.openSv(${i})">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svSetEl(i, el) {
-      const s = this.s, L = s.servants, d = L[i], C = CFG.servant, K = C.CHG_EL; if (!d || !Object.prototype.hasOwnProperty.call(C.EL, el) || el === d.el) return;
+      i = this.svI(i); const s = this.s, L = s.servants, d = L[i], C = CFG.servant, K = C.CHG_EL; if (!d || !Object.prototype.hasOwnProperty.call(C.EL, el) || el === d.el) return;
       const ft = DATA.elIdx(el); if (s.stone < K.STONE) return this.log("灵石不足。", "sys");
       if (this.smCount("ly", ft) < K.LY) return this.log(`${DATA.smName("ly", ft)}不足（要 ${U.fmt(K.LY)} 个）。`, "sys");
       const J = d.job && C.JOB[d.job];
@@ -313,7 +315,9 @@ G.module({
         <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svSetJob(i, job, back) {
-      const L = this.s.servants, d = L[i]; if (!d) return;
+      i = this.svI(i); const L = this.s.servants, d = L[i]; if (!d) return;
+      job = job || null; const JOB = CFG.servant.JOB;   // 只收配置里有的差事、且收这个道童的五行（界面只列能派的，防伪造请求塞 "toString" / 五行不符）
+      if (job && (!Object.prototype.hasOwnProperty.call(JOB, job) || !(JOB[job].els || []).includes(d.el))) return this.log("这个道童不能派这个差事。", "sys");
       if (job === "lk") return this.log("驻守灵矿请在灵矿里选择道童。", "sys");
       if (job === "ts") return this.openSvTsPick(i);   // 外出探索：先选地点（svTsGo）
       if (d.job === "lk" && this.lkSettle) { this.lkSettle(true); delete d.lkA; }   // 原来管灵矿：先结算再改差事
