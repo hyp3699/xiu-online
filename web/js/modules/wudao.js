@@ -40,7 +40,7 @@ G.module({
     mifaLearnMs(star) { const Q = CFG.gongfa.LEARN_Q || {}; return DATA.gfLearnMin(star) * (Q.MIFA_MUL === undefined ? 5 : Q.MIFA_MUL) * 60000; },
     learnMifa(kind, star) {   // star 不写 = 本宗门星级；可学本星及以下的秘法
       const s = this.s, sect = this.sectInfo(); if (!sect) return;
-      star = Math.floor(+star || sect.star); if (star < 1 || star > sect.star || !DATA.mifaKindById[kind]) return;
+      star = Math.floor(+star || sect.star); if (star < 1 || star > sect.star || !DATA.mifaKindById[kind] || DATA.mifaKindById[kind].off) return;   // 已去掉的秘法（悟法 spStudy）秘法殿不显示也不能学：学了不生效，白扣灵石贡献
       const id = DATA.mifaId(star, kind), c = DATA.mifaLearnCost(star, kind);
       if (s.gongfa[id]) return;
       if (!this.lqCan("gf", id)) return;   // 学习队列：首次学习要时间（同星级功法 × MIFA_MUL）

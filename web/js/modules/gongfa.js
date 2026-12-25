@@ -341,8 +341,8 @@ G.module({
       const all = [];
       const IC = DATA._gfaInfo || (DATA._gfaInfo = new Map());   // 只用到静态字段（类型、星级、上限），按 id|层 缓存，不随玩家变
       for (const id of ids) { const ck = id + "|" + (s.gongfa[id] || 0); let info = IC.get(ck);
-        if (info === undefined) { const g = DATA.skillInfo(id, s.gongfa[id]); info = g ? { kind: g.kind, type: g.type, star: g.star, noEl: g.noEl, max: g.max } : null; if (IC.size > 50000) IC.clear(); IC.set(ck, info); }
-        if (!info) continue; const p = (s.gongfa[id] || 0) + (plan[id] || 0), mx = info.max || DATA.GONGFA_MAX; if (p < mx) all.push({ id, info, plan: p, mx, ord: this.gfAutoOrd(info) }); }
+        if (info === undefined) { const g = DATA.skillInfo(id, s.gongfa[id]); info = g ? { kind: g.kind, type: g.type, star: g.star, noEl: g.noEl, max: g.max, off: !!(g.mk && g.mk.off) } : null; if (IC.size > 50000) IC.clear(); IC.set(ck, info); }
+        if (!info || info.off) continue; const p = (s.gongfa[id] || 0) + (plan[id] || 0), mx = info.max || DATA.GONGFA_MAX; if (p < mx) all.push({ id, info, plan: p, mx, ord: this.gfAutoOrd(info) }); }
       let added = 0;
       while (s.gfQueue.length < NQ) {
         let pick = null, ri = 0;
