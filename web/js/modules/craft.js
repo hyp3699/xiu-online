@@ -942,7 +942,7 @@ G.module({
     },
     // 服用记录键：丹 type|阶；上古丹（sg）另记 type|阶|sg，和自己炼的同阶丹各算各的上限（用户定）
     danKey(type, g, sg) { return type + "|" + g + (sg ? "|sg" : ""); },
-    danLeft(type, g, sg) { return DATA.danLimit(type, g) - (this.s.danEaten[this.danKey(type, g, sg)] || 0); },
+    danLeft(type, g, sg) { return DATA.danLimit(type, g, sg) - (this.s.danEaten[this.danKey(type, g, sg)] || 0); },
     eatDan(i, n) {
       if (this.tribBusy && this.tribBusy()) return this.log("渡劫中不能服用丹药。", "sys");
       const it = this.s.bag[i]; if (!it || it.t !== "dan") return;
@@ -950,7 +950,7 @@ G.module({
       if (!(n >= 1)) return this.log(`${DATA.danName(it.type, it.g, it.sg)}已达服用上限。`, "sys");
       const key = this.danKey(it.type, it.g, it.sg), d = DATA.dans[it.type];
       this.s.danEaten[key] = (this.s.danEaten[key] || 0) + n;
-      this.log(`服下${DATA.danName(it.type, it.g, it.sg)} ×${n}，${d.label} +${U.num(DATA.danVal(it.type, it.g) * n)}。`, "good");
+      this.log(`服下${DATA.danName(it.type, it.g, it.sg)} ×${n}，${d.label} +${U.num(DATA.danVal(it.type, it.g, it.sg) * n)}。`, "good");
       this.removeAt(i, n); this.closeModal(); this.after();
     },
     // 悟真丹：效果不叠加（pct 固定 studyPct，默认 120%），时间可叠加——生效中再服，结束时间 += studyMin（默认 360）分钟
@@ -968,8 +968,8 @@ G.module({
     danBonus() {
       const b = { atk: 0, def: 0, hp: 0, mana: 0, hit: 0, dodge: 0, crit: 0, speed: 0, res: 0 };   // speed：魔丹 / 冥丹；res：六系抗性
       b.resEl = {};   // 六系抗性丹（stat res_属性）：只加这一系抗性
-      for (const key in this.s.danEaten) { const [t, g] = key.split("|"), k = DATA.danStat(t); if (!DATA.dans[t]) continue;
-        const v = (DATA.danVal(t, +g) || 0) * this.s.danEaten[key];
+      for (const key in this.s.danEaten) { const [t, g, sg] = key.split("|"), k = DATA.danStat(t); if (!DATA.dans[t]) continue;
+        const v = (DATA.danVal(t, +g, sg) || 0) * this.s.danEaten[key];
         if (k in b) b[k] += v; else if (k.startsWith("res_")) b.resEl[k.slice(4)] = (b.resEl[k.slice(4)] || 0) + v; }
       const q = this.qlBonus ? this.qlBonus() : {}; for (const k in q) if (k in b) b[k] += q[k];   // 宗主清灵丹
       const jd = this.jdBonus ? this.jdBonus() : {}; for (const k in jd) if (k in b) b[k] += jd[k]; else if (k.startsWith("res_")) b.resEl[k.slice(4)] = (b.resEl[k.slice(4)] || 0) + jd[k];   // 讲道室听讲加的属性

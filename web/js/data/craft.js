@@ -30,6 +30,12 @@ DATA.parseMats = list => list.map(([name, n]) => {
 (() => { const M = _AL.HERB_MULT || {}, SK = _AL.HERB_MULT_SKIP || [];
   for (const [t, r] of Object.entries(_AL.recipes)) { const m = +M[r.cat || 0]; if (!m || m === 1 || SK.includes(t) || r._herbMulted || !Array.isArray(r.herbs)) continue;
     r.herbs = r.herbs.map(row => Array.isArray(row) ? row.map(h => [h[0], Math.max(1, Math.round(h[1] * m))]) : row); r._herbMulted = 1; } })();
+// 炼制的属性丹倍率（config/alchemy.js ATTR_MULT）：上限、效果、时间载入时乘一次；原数存 val0 / limit0（上古丹、清灵丹用）
+(() => { const A = _AL.ATTR_MULT; if (!A) return;
+  for (const r of Object.values(_AL.recipes)) { if (r.speed || r.item || r._attrMulted || !Array.isArray(r.val) || !Array.isArray(r.limit)) continue;
+    r.val0 = r.val.slice(); r.limit0 = r.limit.slice();
+    if (A.VAL) r.val = r.val.map(v => v * A.VAL); if (A.LIMIT) r.limit = r.limit.map(v => Math.round(v * A.LIMIT));
+    if (A.TIME && Array.isArray(r.time)) r.time = r.time.map(v => v * A.TIME); r._attrMulted = 1; } })();
 // 隐世宗门丹方（config/yinshi.js 的 DAN）：每个宗门每种一张，id ys_宗门id_k，名字 = 宗门名 + 丹名；只有一阶（g = 宗门所在地图序号 − 1，凡界宗门 0），
 //   药材、效果、服用上限、时间照本界同阶丹（DAN.CAT：凡、仙 → 仙丹，冥 → 冥丹，魔 → 魔丹，神 → 神丹）
 (() => { const Y = CFG.yinshi || {}, D = Y.DAN || {}, CAT = D.CAT || { fan: 1, xian: 1, ming: 2, mo: 3, shen: 4 }, PRE = ["", "xian", "ming", "mo", "shen"];
@@ -65,8 +71,8 @@ DATA.wzCfg = g => { const R = _AL.recipes.wuzhen || {}, U0 = g === 1 ? (R.up || 
 DATA.danName = (type, g, sg) => type === "wuzhen" && g === 1 ? DATA.wzCfg(1).name : type === "wuzhen" || DATA.danYs(type) ? _AL.recipes[type].name : DATA.recipeItem(type) ? _AL.recipes[type].name : DATA.JIE[g] + (sg ? DATA.sgDanBase(type) : _AL.recipes[type].name) + (DATA.isSpeedRecipe(type) ? `（${DATA.realmLabel(DATA.pillGrade(type, g))}）` : "");
 // 丹方效果说明
 DATA.recipeEffect = (type, g) => type === "wuzhen" ? (g === 1 ? `功法/法术/秘法修炼时间 -${DATA.wzCfg(1).pct}%（持续${DATA.wzCfg(1).min}分钟）` : _AL.recipes[type].effect || "") : DATA.recipeItem(type) ? (_AL.recipes[type].effect || "养神用") : DATA.isSpeedRecipe(type) ? `修炼速度+${Math.round(DATA.pillPct(type, DATA.pillGrade(type, g)))}%` : `${_AL.recipes[type].label}+${U.num(_AL.recipes[type].val[g])}`;
-DATA.danVal = (type, g) => (_AL.recipes[type].val || [])[g] || 0;
-DATA.danLimit = (type, g) => (_AL.recipes[type].limit || [])[g] || 0;
+DATA.danVal = (type, g, orig) => ((orig && _AL.recipes[type].val0) || _AL.recipes[type].val || [])[g] || 0;   // orig：上古丹 / 清灵丹用 ATTR_MULT 之前的原数
+DATA.danLimit = (type, g, orig) => ((orig && _AL.recipes[type].limit0) || _AL.recipes[type].limit || [])[g] || 0;
 DATA.danRecipe = (type, g) => DATA.parseMats(_AL.recipes[type].herbs[g]);
 DATA.danTime = (type, g) => _AL.recipes[type].time[g] * 60000;     // 毫秒（未算炉子加成）
 DATA.danLearnTime = (type, g) => _AL.recipes[type].learnTime[g] * 60000;
@@ -150,7 +156,7 @@ DATA.qlVals = sectId => {
   if (DATA._qlV[sectId]) return DATA._qlV[sectId];
   const Q = CFG.sect.qingling, o = DATA.sectById[sectId], out = {}; if (!o) return out;
   const cat = Q.CAT[o.star - 1] || 0, g = (Q.TIER[o.star - 1] || 1) - 1;
-  for (const k of Q.STATS) { const t = Object.keys(DATA.dans).find(x => (DATA.dans[x].cat || 0) === cat && DATA.danStat(x) === k); out[k] = t ? DATA.danVal(t, g) || 0 : 0; }
+  for (const k of Q.STATS) { const t = Object.keys(DATA.dans).find(x => (DATA.dans[x].cat || 0) === cat && DATA.danStat(x) === k); out[k] = t ? DATA.danVal(t, g, 1) || 0 : 0; }
   return DATA._qlV[sectId] = out;
 };
 DATA.QL_LABEL = { hp: "生命", atk: "攻击", def: "防御", mana: "法力", hit: "命中", dodge: "闪避", speed: "速度" };
