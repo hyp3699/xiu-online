@@ -842,7 +842,8 @@ G.module({
       } else if (it.t === "gfb") {
         const g = DATA.skillInfo(it.id, 1), has = this.hasGongfa(it.id), need = this.ssCost(it.id), left = Math.max(0, this.lsLeft());
         const yl = g && (g.src === "yl" || g.src === "ys");   // 游历功法、隐世宗门功法（隐世的功诀/心法/秘诀/炼体秘诀占灵识点，按 need 显示）
-        h += `<p>${g && g.lsj ? "悟道室神魂之道 · 无星级" : g && g.src === "ori" ? `出身功法 · ${g.star}星 · 学习 ${U.dur(DATA.gfLearnMsOf(g) / 1000)}` : yl ? `${g.src === "ys" ? "隐世宗门功法 · " : ""}${g.star}星` : "试炼塔秘诀"}${g && g.label ? ` · ${g.label}每层 +${this.gfValue(g, g.perLv)}` : ""}${need > 0 ? `<br>学习占用灵识点 ${need}（剩余 ${left}）` : ""}${has ? "<br><span class='q5'>已学会。</span>" : need > 0 && left < need ? "<br><span class='q5'>灵识点不足，可在「修炼 → 神识」增加或遗忘功法。</span>" : ""}</p>
+        const gfbHead = g && g.lsj ? "悟道室神魂之道 · 无星级" : g && g.src === "ori" ? `出身功法 · ${g.star}星 · 学习 ${U.dur(DATA.gfLearnMsOf(g) / 1000)}` : yl ? `${g.src === "ys" ? "隐世宗门功法 · " : ""}${g.star}星` : "";   // 试炼塔秘诀不写来源（用户定 2026-12-27 删「试炼塔秘诀」几字）
+        h += `<p>${gfbHead}${g && g.label ? `${gfbHead ? " · " : ""}${g.label}每层 +${this.gfValue(g, g.perLv)}` : ""}${need > 0 ? `<br>学习占用灵识点 ${need}（剩余 ${left}）` : ""}${has ? "<br><span class='q5'>已学会。</span>" : need > 0 && left < need ? "<br><span class='q5'>灵识点不足，可在「修炼 → 神识」增加或遗忘功法。</span>" : ""}</p>
           <div class="btns">${this.bagLearnBtn(it, "gf", it.id, `G.learnGfBook(${i})`, has, g ? DATA.gfLearnMsOf(g) : 0)}</div>`;
       } else if (it.t === "dfb") {
         const key = it.type + "|" + it.g, has = this.s.recipes.includes(key);

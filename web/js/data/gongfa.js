@@ -292,16 +292,22 @@ DATA.gfPrefixName = (sect, type) => {
   if (rank >= pool.length) return null;   // 前缀不够用，回落到算名字（不会重名）
   return pool[rank] + suf;
 };
+// 宗门传承命名：宗门名前两字 + 随机两字 + 后缀；随机词从词池按种类序号确定性取（同门派各本不重、名字固定不随刷新变）
+DATA.ccGfName = (sect, type) => {
+  const C = CFG.sect.chuancheng, k = type.base || type.id, head = (sect.name || sect.prefix || "").slice(0, 2);
+  const types = DATA.gfTypesOf("cc", sect.star), idx = type.id === "spell" ? types.length : Math.max(0, types.findIndex(t => t.id === type.id));
+  const w = DATA.sectWords(sect, "cc").filter(x => x !== head && x.length === 2);
+  return head + w[(idx * 7 + 3) % w.length] + (C.NAME[type.id] || C.NAME[k] || type.suffix);
+};
 DATA.gongfaName = (sect, type) => {
   const ov = (DATA.GF_NAMES || {})[sect.id + ":" + type.id];
   if (ov) return ov;   // 個別書名優先（池子拼出來會跟出身功法重名的 8 本）
+  if (sect.src === "cc") return DATA.ccGfName(sect, type);   // 传承不走前缀池（池里是旧的「宗门名+传承」前缀）
   const pn = DATA.gfPrefixName(sect, type);
   if (pn) return pn;   // 前缀池拼名字（web/js/data/namegongfa.js，改前缀就生效）
   if (sect.src === "yl") return DATA.jieYlGfName(sect, type);   // 游历功法新命名（二字词 + 后缀）
   if (sect.src === "ys" && DATA.ysGfName) return DATA.ysGfName(sect, type);   // 隐世宗门功法（data/yinshi.js）
   if (sect.src === "ori") return DATA.oriGfName(sect, type);   // 出身功法去重（只改重名的字）
-  if (sect.src === "cc") { const C = CFG.sect.chuancheng, k = type.base || type.id;   // 宗门传承（真经带属性：青阳宗传承火真经）
-    return sect.name + C.WORD + (type.fam === "zhenjue" ? (DATA.elById[(sect.els || {})[type.id]] || {}).name || "" : "") + (C.NAME[type.id] || C.NAME[k] || type.suffix); }
   if (sect.src === "wdroom") { const W = CFG.wudaoRoom || {}, NM = (sect.dao && W[sect.dao] && W[sect.dao].NAME) || W.xiulian.NAME || {}; return `${NM[type.id] || type.suffix}·第${DATA.cnNum(sect.juan)}卷`; }   // 悟道室秘诀（修炼之道 / 战斗之道各用自己的名字）
   if (sect.book) return DATA.towerBookName(sect.id || "", type.id);   // 试炼塔秘诀：天元秘诀·第N卷（用户定 2026-12-08）
   if (["shop", "jshop", "gd"].includes(sect.src)) return DATA.jieYlGfName(sect, type);   // 坊市 / 功德司 / 愿力祠 / 神市功法新命名（二字词 + 后缀）
@@ -336,7 +342,7 @@ DATA.gongfaName = (sect, type) => {
 // 法术名：门派前缀 + 本属性词 + 后缀，不从通用词里抽（养元、清心、吐纳这类修炼词不会变成法术名，
 // 如火系法术只从火系词里出：青阳烈焰术、青阳焚天术，而不是青阳养元术）
 DATA.spellName = (sect, el) => {
-  if (sect.src === "cc") return sect.name + CFG.sect.chuancheng.WORD + CFG.sect.chuancheng.SPELL;   // 宗门传承法术
+  if (sect.src === "cc") return DATA.ccGfName(sect, { id: "spell", suffix: CFG.sect.chuancheng.SPELL });   // 宗门传承法术：同功法命名（前两字 + 随机两字 + 后缀）
   const W = DATA.gfWordsOf(sect.star), key = sect.id + ":spell:" + el.id;
   if (!DATA._words[key]) {
     const list = [...(W[el.id] || W.jin || [])].filter(w => w !== sect.prefix);
