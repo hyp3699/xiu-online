@@ -55,6 +55,7 @@ G.module({
     // 1 级 a、满级 b，中间每级 × 同一个倍率
     svGeo(a, b, lv) { const M = CFG.servant.MAX_LV; return M <= 1 ? b : a * Math.pow(b / a, (Math.min(lv, M) - 1) / (M - 1)); },
     // 升级：灵石 UP_FIRST → UP_LAST、同五行灵元 LY_FIRST → LY_LAST，每次 × 同一倍率（config/servant.js）
+    svUpLingye(d) { return Math.ceil(this.svUpCost(d) * (+CFG.servant.UP_LINGYE_PCT || 0) / 100); },
     svUpCost(d) { const C = CFG.servant; return Math.round(DATA.geoStep(C.UP_FIRST ?? 100, C.UP_LAST ?? 50000, d.lv - 1, C.MAX_LV - 1) * this.svQMul(d)); },
     svUpLy(d) { const C = CFG.servant; return Math.round(DATA.geoStep(C.LY_FIRST ?? 1, C.LY_LAST ?? 1000, d.lv - 1, C.MAX_LV - 1) * this.svQMul(d)); },
     svLyFt(d) { return DATA.elIdx(d.el); },
@@ -128,8 +129,20 @@ G.module({
       i = this.svI(i); const s = this.s, d = s.servants[i]; if (!d || d.lv >= CFG.servant.MAX_LV) return;
       const c = this.svUpCost(d), ly = this.svUpLy(d), ft = this.svLyFt(d); if (s.stone < c) return this.log("灵石不足。", "sys");
       if (this.smCount("ly", ft) < ly) return this.log(`${DATA.smName("ly", ft)}不足（要 ${U.fmt(ly)} 个）。`, "sys");
+      const lq = this.svUpLingye(d); if (this.smCount("lingye") < lq) return this.log(`灵液不足（要 ${U.fmt(lq)}）。`, "sys");
       if (d.job === "lk" && this.lkSettle) this.lkSettle(true);   // 管灵矿的：等级改产量，先按旧等级结到现在
-      this.takeSm("ly", ly, ft); s.stone -= c; d.lv++; this.after(); this.openSv(i);
+      this.takeSm("ly", ly, ft); if (lq) this.takeSm("lingye", lq); s.stone -= c; d.lv++; this.after(); d.lv >= CFG.servant.MAX_LV ? this.openSv(i) : this.openSvUp(i);
+    },
+    // 消耗格子（带图、有 / 要，不够标红；同灵田地块升级的 cpk-mat）
+    svCell(src, have, need, name) { return `<div class="cpk-mat${have >= need ? "" : " lack"}"><img src="${src}" alt=""><b>${name}</b><span>${U.fmt(have)}/${U.fmt(need)}</span></div>`; },
+    // 升级弹窗：列出灵石、灵液、灵元消耗（有 / 要），哪样不够标红（用户定 2026-12-28）
+    openSvUp(i) {
+      i = this.svI(i); const d = this.s.servants[i]; if (!d) return; if (d.lv >= CFG.servant.MAX_LV) return this.openSv(i);
+      const c = this.svUpCost(d), lq = this.svUpLingye(d), ly = this.svUpLy(d), ft = this.svLyFt(d), s = this.s;
+      const L = [[DATA.iconImg("stone"), "灵石", s.stone, c], [DATA.smIcon("lingye"), DATA.smName("lingye"), this.smCount("lingye"), lq], [DATA.smIcon("ly", ft), DATA.smName("ly", ft), this.smCount("ly", ft), ly]].filter(x => x[3] > 0);
+      const ok = L.every(x => x[2] >= x[3]);
+      this.modal(`<h2>${this.svName(d)} · 升级</h2><p class="zf-cost-t">升到 ${d.lv + 1} 级消耗</p><div class="cpk-mats zf-cost">${L.map(([src, n, h, q]) => this.svCell(src, h, q, n)).join("")}</div>
+        <div class="btns"><button class="primary" onclick="G.svUp(${i})" ${ok ? "" : "disabled"}>升级</button><button onclick="G.openSv(${i})">返回</button></div>`);
     },
     // 道童序号：只认非负整数（"length" 之类的字符串会让 splice 删掉第 0 个、或对数字原型扣费）
     svI(i) { const k = +i; return Number.isInteger(k) && k >= 0 ? k : -1; },
@@ -172,26 +185,28 @@ G.module({
       this.dirty();
     },
     svStCost(d, k, lei) { const T = CFG.servant.TS, n = this.svSt(d, k) + 1, el = DATA.elIdx(d.el);
-      return { n, stone: T.STONE * n, lyFt: lei ? 5 : el, ly: lei ? Math.ceil(T.LY * n * T.LEI_MUL) : T.LY * n, ljFt: el, lj: T.LJ * n }; },
+      return { n, stone: T.STONE * n, lingye: Math.ceil(T.STONE * n * (T.LINGYE_PCT || 0) / 100), lyFt: lei ? 5 : el, ly: lei ? Math.ceil(T.LY * n * T.LEI_MUL) : T.LY * n, ljFt: el, lj: T.LJ * n }; },
     svStUp(i, k, lei) {
       i = this.svI(i); const s = this.s, d = s.servants[i], T = CFG.servant.TS; k = Math.floor(+k); if (!d || !(k >= 0 && k <= 2)) return;
       if (this.svSt(d, k) >= T.MAX) return this.log("已达上限。", "sys");
       const c = this.svStCost(d, k, +lei ? 1 : 0); if (s.stone < c.stone) return this.log("灵石不足。", "sys");
+      if (this.smCount("lingye") < c.lingye) return this.log(`灵液不足（要 ${U.fmt(c.lingye)}）。`, "sys");
       if (this.smCount("ly", c.lyFt) < c.ly) return this.log(`${DATA.smName("ly", c.lyFt)}不足（要 ${U.fmt(c.ly)} 个）。`, "sys");
       if (this.smCount("lj", c.ljFt) < c.lj) return this.log(`${DATA.smName("lj", c.ljFt)}不足（要 ${U.fmt(c.lj)} 个）。`, "sys");
-      this.takeSm("ly", c.ly, c.lyFt); this.takeSm("lj", c.lj, c.ljFt); s.stone -= c.stone;
+      this.takeSm("ly", c.ly, c.lyFt); this.takeSm("lj", c.lj, c.ljFt); if (c.lingye) this.takeSm("lingye", c.lingye); s.stone -= c.stone;
       d.st = [0, 1, 2].map(j => this.svSt(d, j)); d.st[k]++; this.after(); this.openSvSt(i);
     },
     openSvSt(i) {
       const d = this.s.servants[i]; if (!d) return; const T = CFG.servant.TS, NM = ["力量", "速度", "体力"], s = this.s;
       const tip = [v => `可探索到 ${v ? this.svTsMaxName(v) : "无"}`, v => `每次探索 ${U.dur(T.BASE_SEC - v * T.SPD_SEC)}`, v => `每天最多探索 ${v} 次`];
       const rows = NM.map((nm, k) => { const v = this.svSt(d, k); if (v >= T.MAX) return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small></div><button class="sm" disabled>已满</button></div>`;
-        const a = this.svStCost(d, k, 0), b = this.svStCost(d, k, 1), okA = s.stone >= a.stone && this.smCount("ly", a.lyFt) >= a.ly && this.smCount("lj", a.ljFt) >= a.lj, okB = s.stone >= b.stone && this.smCount("ly", b.lyFt) >= b.ly && this.smCount("lj", b.ljFt) >= b.lj;
-        return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small><br><small>升级：${U.fmt(a.stone)} 灵石、${DATA.smName("lj", a.ljFt)} ${U.fmt(a.lj)}、${DATA.smName("ly", a.lyFt)} ${U.fmt(a.ly)}（或${DATA.smName("ly", 5)} ${U.fmt(b.ly)}）</small></div>
+        const a = this.svStCost(d, k, 0), b = this.svStCost(d, k, 1), hs = s.stone >= a.stone, hy = this.smCount("lingye") >= a.lingye, hj = this.smCount("lj", a.ljFt) >= a.lj, ha = this.smCount("ly", a.lyFt) >= a.ly, hb = this.smCount("ly", b.lyFt) >= b.ly,
+          okA = hs && hy && hj && ha, okB = hs && hy && hj && hb, red = (t, ok) => ok ? t : `<span style="color:var(--t-bad)">${t}</span>`;   // 哪样不够哪样标红（用户定 2026-12-28）
+        return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small><br><small>升级：${red(U.fmt(a.stone) + " 灵石", hs)}${a.lingye ? "、" + red(U.fmt(a.lingye) + " 灵液", hy) : ""}、${red(DATA.smName("lj", a.ljFt) + " " + U.fmt(a.lj), hj)}、${red(DATA.smName("ly", a.lyFt) + " " + U.fmt(a.ly), ha)}（或${red(DATA.smName("ly", 5) + " " + U.fmt(b.ly), hb)}）</small></div>
           <div class="btns"><button class="sm primary" onclick="G.svStUp(${i},${k},0)" ${okA ? "" : "disabled"}>升级</button><button class="sm" onclick="G.svStUp(${i},${k},1)" ${okB ? "" : "disabled"}>用雷灵元</button></div></div>`; }).join("");
       const el = DATA.elIdx(d.el);
       this.modal(`<h2>${this.svName(d)} · 探索属性</h2>${rows}
-        <p class="desc">${DATA.smName("ly", el)} ${U.fmt(this.smCount("ly", el))} · ${DATA.smName("ly", 5)} ${U.fmt(this.smCount("ly", 5))} · ${DATA.smName("lj", el)} ${U.fmt(this.smCount("lj", el))} · 灵石 ${U.fmt(s.stone)}</p>
+        <p class="desc">${DATA.smName("ly", el)} ${U.fmt(this.smCount("ly", el))} · ${DATA.smName("ly", 5)} ${U.fmt(this.smCount("ly", 5))} · ${DATA.smName("lj", el)} ${U.fmt(this.smCount("lj", el))} · 灵液 ${U.fmt(this.smCount("lingye"))} · 灵石 ${U.fmt(s.stone)}</p>
         <div class="btns"><button onclick="G.openSv(${i})">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svTsList() { const o = []; for (const w of ["fan", "xian", "ming", "mo", "shen"]) for (const a of DATA.worldMapIdx[w] || []) for (let r = 0; r < DATA.regionCount; r++) o.push([a, r, this.svTsReq(a, r)]); return o; },
@@ -283,12 +298,12 @@ G.module({
       const C = CFG.servant, max = d.lv >= C.MAX_LV, c = this.svUpCost(d), ly = this.svUpLy(d), lyf = this.svLyFt(d), lyOk = this.smCount("ly", lyf) >= ly, J = C.JOB[d.job], ow = this.svOwed(d), owc = ow * this.svSalary(d), au = this.s.svAuto;
       this.modal(`<h2 style="display:flex;justify-content:space-between;align-items:center">${this.svName(d)}<button class="sm" onclick="G.openSvEl(${i})">改变属性</button></h2><div class="sv-pick"><img src="${this.svImg(d)}" alt=""><div>
         资质 ${this.svQName(d)} · 五行 ${C.EL[d.el]}<br>等级 ${d.lv} / ${C.MAX_LV}<br>差事：${d.job === "ts" ? `${J.name} · ${this.svTsInfo(d)}` : J && d.job === "lk" ? `${J.name}${DATA.maps[d.lkA] ? " · " + DATA.maps[d.lkA].name : ""} 产量 +${U.num(DATA.lkSvPct(d.lv))}%` : J ? `${J.name} ${this.svEffTxt(d.job, this.svEff(d, d.job), d.job === "zhen" ? this.svFlat(d) : 0, this.svEff(d, d.job, "YIELD_"))}` : "空闲"}<br>力量 ${this.svSt(d, 0)} · 速度 ${this.svSt(d, 1)} · 体力 ${this.svSt(d, 2)}<br>每日俸禄 ${U.fmt(this.svSalary(d))} 灵石${ow ? `<br><span class="q5">欠发 ${ow} 天</span>` : ""}</div></div>
-        <div class="btns"><button class="${au ? "on" : ""}" onclick="G.svAutoToggle(${i})">自动发放俸禄：${au ? "开" : "关"}</button><button onclick="G.svPay(${i})" ${owc && this.s.stone >= owc ? "" : "disabled"}>发放俸禄${owc ? `（${U.fmt(owc)} 灵石）` : ""}</button></div>
-        <div class="btns"><button class="primary" onclick="G.svUp(${i})" ${max || this.s.stone < c || !lyOk ? "disabled" : ""}>${max ? "已满级" : `升级（${U.fmt(c)} 灵石、${DATA.smName("ly", lyf)} ${U.fmt(ly)}）`}</button>
+        <div class="btns g2" style="grid-auto-rows:1fr"><button class="${au ? "on" : ""}" onclick="G.svAutoToggle(${i})">自动发放俸禄：${au ? "开" : "关"}</button><button onclick="G.svPay(${i})" ${owc && this.s.stone >= owc ? "" : "disabled"}>发放俸禄</button>
+        <button class="primary" onclick="G.openSvUp(${i})" ${max ? "disabled" : ""}>${max ? "已满级" : "升级"}</button>
         <button onclick="G.openSvSt(${i})">探索属性</button>
         ${d.fire ? `<button onclick="G.svFireCancel(${i})">撤销遣散</button>` : `<button onclick="G.svFire(${i})">遣散</button>`}${this._svBack ? `<button onclick="G.svBackGo()">返回</button>` : ""}<button onclick="G.closeModal()">关闭</button></div>
         ${d.fire ? `<p class="desc c-red">准备遣散，${U.dur(Math.max(0, (this.svFireAt(d) - this.now()) / 1000))} 后正式生效。</p>` : ""}
-        ${max ? "" : `<p class="desc">${DATA.li(DATA.smIcon("ly", lyf))}${DATA.smName("ly", lyf)}：有 ${U.fmt(this.smCount("ly", lyf))} 个${lyOk ? "" : `，<span class="q5">不足</span>`}</p>`}`);
+        ${owc ? `<p class="desc">欠发俸禄 ${U.fmt(owc)} 灵石</p>` : ""}`);
     },
     // 差事：点开后选道童，每种五行一个位置
     // 「选择道童」标题 + 右边「列出所有 / 只列空闲」切换（2026-12-07 用户定：默认只列空闲道童）

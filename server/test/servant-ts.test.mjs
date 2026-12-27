@@ -11,7 +11,8 @@ test("道童探索：战力序号、升级花费、每天次数", () => {
   s.servants = [{ uid: "a", q: 0, el: "mu", av: 0, name: "甲", lv: 1, job: null, paid: G.bjDay() }];
   const d = s.servants[0], mu = D.elIdx("mu");
   s.stone = 1e9; G.addSm("ly", 100, mu); G.addSm("lj", 100, mu); G.addSm("ly", 100, 5);
-  G.svStUp(0, 0, 0); assert.equal(JSON.stringify(d.st), JSON.stringify([1, 0, 0])); assert.equal(G.smCount("ly", mu), 99); assert.equal(G.smCount("lj", mu), 99);   // 灵元 / 灵晶 = 等级 ×1（用户定 2026-12-24）
+  G.svStUp(0, 0, 0); assert.equal(JSON.stringify(d.st || [0, 0, 0]), JSON.stringify([0, 0, 0]));   // 没灵液升不了（灵液 = 灵石 50%，用户定 2026-12-28）
+  G.addSm("lingye", 9000); G.svStUp(0, 0, 0); assert.equal(G.smCount("lingye"), 9000 - 1500); assert.equal(JSON.stringify(d.st), JSON.stringify([1, 0, 0])); assert.equal(G.smCount("ly", mu), 99); assert.equal(G.smCount("lj", mu), 99);   // 灵元 / 灵晶 = 等级 ×1（用户定 2026-12-24）
   assert.equal(s.stone, 1e9 - 3000);
   G.svStUp(0, 2, 1); assert.equal(JSON.stringify(d.st), JSON.stringify([1, 0, 1])); assert.equal(G.smCount("ly", 5), 98);   // 雷灵元 ceil(1×1.5)=2
   G.svStUp(0, 2, 0); assert.equal(JSON.stringify(d.st), JSON.stringify([1, 0, 2])); assert.equal(G.smCount("ly", mu), 97); assert.equal(s.stone, 1e9 - 3000 * 2 - 6000);
@@ -20,7 +21,7 @@ test("道童探索：战力序号、升级花费、每天次数", () => {
   const herbs = () => s.bag.filter(x => x.t === "mat").reduce((t, x) => t + x.n, 0);
   let now = Date.now(); const t0 = now; G.now = () => now;
   for (let k = 0; k < 360 * 4; k++) { now += 10000; G.svTsTick(d); }   // 4 小时，体力 2：只探索 2 次
-  assert.equal(d.ts.n, 2); assert.ok(herbs() >= 2 * 16, "两次探索拿到药材矿石");
+  assert.equal(d.ts.n, 2); assert.ok(herbs() >= 2 * 12, "两次探索拿到药材矿石")   // 初始 6~10（2026-12-28 改）;
   const g = Object.entries(d.ts.got).filter(([k]) => k !== "灵石").map(([, v]) => v).reduce((a, b) => a + b, 0); assert.equal(g, herbs());
 });
 
@@ -111,7 +112,7 @@ test("道童探索：fastNextEvent 停在探索完成时刻，离线补算不会
   e.advance(s, T0 + 2 * iv + 60000);         // 离线 2 小时 1 分钟：应完成 2 次探索（体力上限）
   assert.equal(d.ts.day, G.bjDay());
   assert.equal(d.ts.n, 2);
-  assert.ok(gotMats(d.ts) >= 2 * 16, `离线应拿到两次探索的药材矿石：${JSON.stringify(d.ts.got)}`);
+  assert.ok(gotMats(d.ts) >= 2 * 12, `离线应拿到两次探索的药材矿石：${JSON.stringify(d.ts.got)}`);
   assert.equal(gotMats(d.ts), herbCount(s) - h0, "探索获得应与背包一致");
   assert.ok(s.stone > before, "探索获得灵石");
   e.advance(s, T0 + 2 * iv + 120000);        // 次数已到体力上限，不再多探索
@@ -126,7 +127,7 @@ test("道童探索：错过多周期时按日体力上限补跑，次数用完�
   const h0 = herbCount(s);
   for (let k = 1; k <= 20; k++) { e.setNow(T0 + k * 10000); G.svTsTick(d); }
   assert.equal(d.ts.n, 3, "补跑不超过当日体力 3 次");
-  assert.ok(herbCount(s) - h0 >= 3 * 16, "3 次探索都拿到药材矿石");
+  assert.ok(herbCount(s) - h0 >= 3 * 12, "3 次探索都拿到药材矿石");
   assert.equal(gotMats(d.ts), herbCount(s) - h0);
   assert.equal(d.ts.t, T0 + 40000, "次数用完时 x.t 回到当前，不再累积");
 
