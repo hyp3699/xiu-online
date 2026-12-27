@@ -71,8 +71,10 @@ DATA.wzCfg = g => { const R = _AL.recipes.wuzhen || {}, U0 = g === 1 ? (R.up || 
 DATA.danName = (type, g, sg) => type === "wuzhen" && g === 1 ? DATA.wzCfg(1).name : type === "wuzhen" || DATA.danYs(type) ? _AL.recipes[type].name : DATA.recipeItem(type) ? _AL.recipes[type].name : DATA.JIE[g] + (sg ? DATA.sgDanBase(type) : _AL.recipes[type].name) + (DATA.isSpeedRecipe(type) ? `（${DATA.realmLabel(DATA.pillGrade(type, g))}）` : "");
 // 丹方效果说明
 DATA.recipeEffect = (type, g) => type === "wuzhen" ? (g === 1 ? `功法/法术/秘法修炼时间 -${DATA.wzCfg(1).pct}%（持续${DATA.wzCfg(1).min}分钟）` : _AL.recipes[type].effect || "") : DATA.recipeItem(type) ? (_AL.recipes[type].effect || "养神用") : DATA.isSpeedRecipe(type) ? `修炼速度+${Math.round(DATA.pillPct(type, DATA.pillGrade(type, g)))}%` : `${_AL.recipes[type].label}+${U.num(_AL.recipes[type].val[g])}`;
-DATA.danVal = (type, g, orig) => ((orig && _AL.recipes[type].val0) || _AL.recipes[type].val || [])[g] || 0;   // orig：上古丹 / 清灵丹用 ATTR_MULT 之前的原数
-DATA.danLimit = (type, g, orig) => ((orig && _AL.recipes[type].limit0) || _AL.recipes[type].limit || [])[g] || 0;
+// orig："ql" 清灵丹总用 ATTR_MULT 之前的原数；其他真值 = 上古丹，ATTR_MULT.SG 为真时也跟着变（用户定 2026-12-28），否则用原数
+DATA._danOrig = orig => orig === "ql" || (!!orig && !(_AL.ATTR_MULT || {}).SG);
+DATA.danVal = (type, g, orig) => ((DATA._danOrig(orig) && _AL.recipes[type].val0) || _AL.recipes[type].val || [])[g] || 0;
+DATA.danLimit = (type, g, orig) => ((DATA._danOrig(orig) && _AL.recipes[type].limit0) || _AL.recipes[type].limit || [])[g] || 0;
 DATA.danRecipe = (type, g) => DATA.parseMats(_AL.recipes[type].herbs[g]);
 DATA.danTime = (type, g) => _AL.recipes[type].time[g] * 60000;     // 毫秒（未算炉子加成）
 DATA.danLearnTime = (type, g) => _AL.recipes[type].learnTime[g] * 60000;
@@ -156,7 +158,7 @@ DATA.qlVals = sectId => {
   if (DATA._qlV[sectId]) return DATA._qlV[sectId];
   const Q = CFG.sect.qingling, o = DATA.sectById[sectId], out = {}; if (!o) return out;
   const cat = Q.CAT[o.star - 1] || 0, g = (Q.TIER[o.star - 1] || 1) - 1;
-  for (const k of Q.STATS) { const t = Object.keys(DATA.dans).find(x => (DATA.dans[x].cat || 0) === cat && DATA.danStat(x) === k); out[k] = t ? DATA.danVal(t, g, 1) || 0 : 0; }
+  for (const k of Q.STATS) { const t = Object.keys(DATA.dans).find(x => (DATA.dans[x].cat || 0) === cat && DATA.danStat(x) === k); out[k] = t ? DATA.danVal(t, g, "ql") || 0 : 0; }
   return DATA._qlV[sectId] = out;
 };
 DATA.QL_LABEL = { hp: "生命", atk: "攻击", def: "防御", mana: "法力", hit: "命中", dodge: "闪避", speed: "速度" };
