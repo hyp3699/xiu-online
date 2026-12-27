@@ -201,12 +201,13 @@ G.module({
       const tip = [v => `可探索到 ${v ? this.svTsMaxName(v) : "无"}`, v => `每次探索 ${U.dur(T.BASE_SEC - v * T.SPD_SEC)}`, v => `每天最多探索 ${v} 次`];
       const rows = NM.map((nm, k) => { const v = this.svSt(d, k); if (v >= T.MAX) return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small></div><button class="sm" disabled>已满</button></div>`;
         const a = this.svStCost(d, k, 0), b = this.svStCost(d, k, 1), hs = s.stone >= a.stone, hy = this.smCount("lingye") >= a.lingye, hj = this.smCount("lj", a.ljFt) >= a.lj, ha = this.smCount("ly", a.lyFt) >= a.ly, hb = this.smCount("ly", b.lyFt) >= b.ly,
-          okA = hs && hy && hj && ha, okB = hs && hy && hj && hb, red = (t, ok) => ok ? t : `<span style="color:var(--t-bad)">${t}</span>`;   // 哪样不够哪样标红（用户定 2026-12-28）
-        return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small><br><small>升级：${red(U.fmt(a.stone) + " 灵石", hs)}${a.lingye ? "、" + red(U.fmt(a.lingye) + " 灵液", hy) : ""}、${red(DATA.smName("lj", a.ljFt) + " " + U.fmt(a.lj), hj)}、${red(DATA.smName("ly", a.lyFt) + " " + U.fmt(a.ly), ha)}（或${red(DATA.smName("ly", 5) + " " + U.fmt(b.ly), hb)}）</small></div>
-          <div class="btns"><button class="sm primary" onclick="G.svStUp(${i},${k},0)" ${okA ? "" : "disabled"}>升级</button><button class="sm" onclick="G.svStUp(${i},${k},1)" ${okB ? "" : "disabled"}>用雷灵元</button></div></div>`; }).join("");
+          okA = hs && hy && hj && ha, okB = hs && hy && hj && hb;   // 消耗用带图格子，不够标红（用户定 2026-12-28）
+        const C = (src, h, q, n) => this.svCell(src, h, q, n);
+        return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small></div>
+          <div class="btns" style="margin-top:0"><button class="sm primary" onclick="G.svStUp(${i},${k},0)" ${okA ? "" : "disabled"}>升级</button><button class="sm" onclick="G.svStUp(${i},${k},1)" ${okB ? "" : "disabled"}>用雷灵元</button></div></div>
+          <div class="cpk-mats zf-cost">${C(DATA.iconImg("stone"), s.stone, a.stone, "灵石")}${a.lingye ? C(DATA.smIcon("lingye"), this.smCount("lingye"), a.lingye, DATA.smName("lingye")) : ""}${C(DATA.smIcon("lj", a.ljFt), this.smCount("lj", a.ljFt), a.lj, DATA.smName("lj", a.ljFt))}${C(DATA.smIcon("ly", a.lyFt), this.smCount("ly", a.lyFt), a.ly, DATA.smName("ly", a.lyFt))}${C(DATA.smIcon("ly", 5), this.smCount("ly", 5), b.ly, "或" + DATA.smName("ly", 5))}</div>`; }).join("");
       const el = DATA.elIdx(d.el);
       this.modal(`<h2>${this.svName(d)} · 探索属性</h2>${rows}
-        <p class="desc">${DATA.smName("ly", el)} ${U.fmt(this.smCount("ly", el))} · ${DATA.smName("ly", 5)} ${U.fmt(this.smCount("ly", 5))} · ${DATA.smName("lj", el)} ${U.fmt(this.smCount("lj", el))} · 灵液 ${U.fmt(this.smCount("lingye"))} · 灵石 ${U.fmt(s.stone)}</p>
         <div class="btns"><button onclick="G.openSv(${i})">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
     svTsList() { const o = []; for (const w of ["fan", "xian", "ming", "mo", "shen"]) for (const a of DATA.worldMapIdx[w] || []) for (let r = 0; r < DATA.regionCount; r++) o.push([a, r, this.svTsReq(a, r)]); return o; },
