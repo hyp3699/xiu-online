@@ -261,7 +261,8 @@ G.jmXuePop = function (node, x) {
   node = Math.floor(+node); x = Math.floor(+x); const d = this.jmNodes()[node]; if (!d || x < 0 || x >= this.jmXN()) return;
   const ly = this.jmLy(), cur = this.jmCur(node), [nm, k] = this.jmXue(node, x), lv = this.jmGet(node, x), v = this.jmVal(node, x), full = lv >= ly;
   const fx = (this.s.jmx || {})[node * this.jmXN() + x];
-  const st = `<div class="stats"><div><span>${this.jmStatName(k)}</span>${U.num(lv * v)} / ${U.num(ly * v)}</div>${fx ? `<div><span>修炼速度</span>+${U.fmt(+fx[0] || 0)}</div><div><span>练体速度</span>+${U.fmt(+fx[1] || 0)}</div>` : ""}</div>`;
+  const t = [[this.jmStatName(k), U.num(lv * v)]]; if (fx) { t.push(["修炼速度", U.fmt(+fx[0] || 0)]); t.push(["练体速度", U.fmt(+fx[1] || 0)]); }   // 同光点页「已增加属性」样式
+  const st = `<div class="jm-nst pop"><div class="jm-nst-t">已增加属性</div><div class="jm-nst-g">${t.map(([a, b]) => `<span>${a} <b>${b}</b></span>`).join("")}</div></div>`;
   const cell = (src, have, need, name) => `<div class="cpk-mat${have >= need ? "" : " lack"}"><img src="${src}" alt=""><b>${name}</b><span>${U.fmt(have)}/${U.fmt(need)}</span></div>`;
   let body = "", btn = "";
   if (full) body = `<p class="desc">已冲满 ${ly} 层。</p>`;

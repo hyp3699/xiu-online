@@ -1160,9 +1160,10 @@ html[data-bg] .trib,html.bg-light .trib{--c-deep:#14110f;--c-bar:#1b1713;--c-car
 .cpk-tag{color:var(--t-orange)!important}.cpk-nm,.cpk-nm span,.cpk-name,.cpk-name span{color:var(--t-good)!important}   /* 炼丹/炼器/精炼选择窗口：星级红、名字固定绿，不看品质 */
 /* 经脉光点页：穴位圈上移，下方显示这个光点加的属性 */
 .jm-ringbox{position:absolute;top:6%;left:0;right:0;z-index:1}.jm-ringbox .jm-svg.jm-ring{position:static;display:block;width:100%;height:auto;aspect-ratio:1/1}
-.jm-nst{position:relative;margin:-1% 10px 0;text-align:center;color:#e8d8b8;text-shadow:0 0 4px #000;font-size:13px}
+.jm-nst{position:relative;margin:5% 10px 0;text-align:center;color:#e8d8b8;text-shadow:0 0 4px #000;font-size:13px}
 .jm-nst-t{color:#ffe8b0;margin-bottom:4px}
 .jm-nst-g{display:grid;grid-template-columns:repeat(4,auto);justify-content:center;gap:4px 14px}.jm-nst-g span{white-space:nowrap;text-align:left}
+.jm-nst.pop{margin:8px 0;color:inherit;text-shadow:none;font-size:14px}.jm-nst.pop .jm-nst-t{color:#8a5a20;font-weight:bold}
 .jm-nst-g b{color:var(--t-good)}.jm-nst-g small{color:#a89878;font-size:11px}
 
 /* 人物属性：当前/总 生命法力中间的斜杠加粗加深，前后各空一格（用户定） */
