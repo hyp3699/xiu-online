@@ -55,9 +55,13 @@ G.module({
       if (b <= a) return Math.round(a); const m = Math.max(a, Math.min(b, 3 * avg - a - b)), u = Math.random(), f = (m - a) / (b - a);
       return Math.round(u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m))); },
     jmFull() { const X = this.s.jmx || {}, r = { cult: 0, body: 0 }; for (const k in X) { const v = X[k] || []; r.cult += +v[0] || 0; r.body += +v[1] || 0; } return r; },
-    jmDan(n) { const C = CFG.jingmai || {}; n = n === undefined ? this.jmDone() : n; return Math.min(+C.DAN_MAX || 1, (+C.DAN_MIN || 0) + Math.floor(n / Math.max(1, +C.DAN_STEP || 1))); },
-    jmLyNeed(n) { const C = CFG.jingmai || {}, a = +C.LY_FIRST || 0, z = +C.LY_LAST || 0, N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n;
-      if (N <= 1 || a <= 0 || z <= 0) return Math.round(a); return Math.round(a * Math.pow(z / a, Math.min(1, n / (N - 1)))); },
+    // 冲穴消耗按阶段（2026-12-29 用户定）：总层数分 STAGES 段，jmStage(n) = 0 起的阶段序号
+    jmStage(n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 36), N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n;
+      return Math.min(S - 1, Math.floor(n / Math.max(1, Math.ceil(N / S)))); },
+    jmGeo(a, z, n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 36), k = this.jmStage(n); a = +a || 0; z = +z || 0; if (S <= 1 || a <= 0 || z <= 0) return Math.round(a); return Math.round(a * Math.pow(z / a, k / (S - 1))); },
+    jmDan(n) { const C = CFG.jingmai || {}, a = +C.DAN_MIN || 1, z = +C.DAN_MAX || a, S = Math.max(1, +C.STAGES || 36); return Math.round(a + (z - a) * (S <= 1 ? 0 : this.jmStage(n) / (S - 1))); },
+    jmLyNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.LY_FIRST, C.LY_LAST, n); },
+    jmQxNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.QX_FIRST, C.QX_LAST, n); },   // 气血
     // 冲穴：光点 node 的第 x 个穴位冲一层（只能冲当前那个）
     jmOpen(node, x) {
       const s = this.s, d = this.jmNodes()[node]; if (!d) return;
@@ -72,7 +76,8 @@ G.module({
       const dan = this.jmDan(), lq = this.jmLyNeed();
       if (this.smCount("cmd") < dan) return this.log(`${DATA.smName("cmd")}不足，这一层需要 ${dan} 颗。`, "sys");
       if (this.smCount("lingye") < lq) return this.log(`灵液不足，这一层需要 ${U.fmt(lq)} 灵液。`, "sys");
-      if (dan) this.takeSm("cmd", dan); if (lq) this.takeSm("lingye", lq);
+      const qx = this.jmQxNeed(); if ((+s.bodyExp || 0) < qx) return this.log(`气血不足，这一层需要 ${U.fmt(qx)} 气血。`, "sys");
+      if (dan) this.takeSm("cmd", dan); if (lq) this.takeSm("lingye", lq); if (qx) s.bodyExp = (+s.bodyExp || 0) - qx;
       if (!Array.isArray(s.jmv)) s.jmv = []; const k = node * this.jmXN() + x; s.jmv[k] = (+s.jmv[k] || 0) + 1; this._jmFx = Date.now();
       let ex = "";
       if (s.jmv[k] >= ly) { const c = this.jmRollFull(), b = this.jmRollFull(); (s.jmx = s.jmx || {})[k] = [c, b]; ex = `，额外修炼速度 +${U.fmt(c)}、练体速度 +${U.fmt(b)}`; }
@@ -188,8 +193,8 @@ G.jmMini = function () {
 };
 
 G.jmCostBar = function () {
-  const dan = this.jmDan(), lq = this.jmLyNeed(), hd = this.smCount("cmd"), hl = this.smCount("lingye");
-  return `<div class="jm-cost"><span><img src="${DATA.smIcon("cmd")}" alt="">${DATA.smName("cmd")} <b class="${hd >= dan ? "" : "q5"}">${U.fmt(hd)}/${dan}</b></span><span><img src="${DATA.smIcon("lingye")}" alt="">灵液 <b class="${hl >= lq ? "" : "q5"}">${U.fmt(hl)}/${U.fmt(lq)}</b></span></div>`;
+  const dan = this.jmDan(), lq = this.jmLyNeed(), qx = this.jmQxNeed(), hd = this.smCount("cmd"), hl = this.smCount("lingye"), hq = +this.s.bodyExp || 0;
+  return `<div class="jm-cost"><span>第 ${this.jmStage() + 1} / ${+(CFG.jingmai || {}).STAGES || 36} 阶段</span><span><img src="${DATA.smIcon("cmd")}" alt="">${DATA.smName("cmd")} <b class="${hd >= dan ? "" : "q5"}">${U.fmt(hd)}/${dan}</b></span><span><img src="${DATA.smIcon("lingye")}" alt="">灵液 <b class="${hl >= lq ? "" : "q5"}">${U.fmt(hl)}/${U.fmt(lq)}</b></span><span>气血 <b class="${hq >= qx ? "" : "q5"}">${U.fmt(hq)}/${U.fmt(qx)}</b></span></div>`;
 };
 
 G.jmSumTxt = function () {
@@ -229,7 +234,7 @@ G.jmNodeView = function (node) {
   const d = this.jmNodes()[node], ly = this.jmLy(), xn = this.jmXN(), cur = this.jmCur(node), col = d.m.color;
   const pts = []; for (let x = 0; x < xn; x++) { const a = -Math.PI / 2 + x * 2 * Math.PI / xn; pts.push([200 + 165 * Math.cos(a), 200 + 165 * Math.sin(a)]); }   // 外圈半径 165
   const lines = [], dots = [], rq = this.jmReq(node), st = this.jmStarted(node), rr = this.s.mortal ? -1 : this.r(),
-    can = cur < xn && (st || ((rq < 0 || rr >= rq) && this.jmUsed() < this.jmCap())) && this.smCount("cmd") >= this.jmDan() && this.smCount("lingye") >= this.jmLyNeed();   // 物品够才闪（用户定）
+    can = cur < xn && (st || ((rq < 0 || rr >= rq) && this.jmUsed() < this.jmCap())) && this.smCount("cmd") >= this.jmDan() && this.smCount("lingye") >= this.jmLyNeed() && (+this.s.bodyExp || 0) >= this.jmQxNeed();   // 物品够才闪（用户定）
   for (let x = 0; x < xn; x++) { const [px, py] = pts[x], nm = this.jmXue(node, x)[0], lv = this.jmGet(node, x), on = lv >= ly, nx = x === cur;
     if (x > 0) { const [qx, qy] = pts[x - 1], lit = this.jmGet(node, x - 1) >= ly && lv > 0;
       lines.push(`<line x1="${qx}" y1="${qy}" x2="${px}" y2="${py}" stroke="${lit ? col : "#c8a878"}" stroke-opacity="${lit ? 1 : 0.25}" stroke-width="${lit ? 3 : 1.5}"${lit ? ` filter="url(#jmGlow)"` : ""}/>`); }
