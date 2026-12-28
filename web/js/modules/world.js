@@ -1246,6 +1246,7 @@ G.module({
       const roll = (A, D, rawFn, k, sp, stHit) => {
         act = { k, sp, f: 0 };
         lastCut = null; const pre = rawFn.length >= 2, raw = pre ? rawFn(D, 1) : rawFn(D), lc0 = lastCut; if (altD && raw > 0) act.altR = (pre ? rawFn(altD, 1) : rawFn(altD)) / raw;
+        if (dodgeQ[1 - rSide] > 0) { dodgeQ[1 - rSide]--; act.f = 1; act.dq = 1; return 0; }   // 闪避累计攒下的必定闪避（2026-12-28 用户定）：下次被攻击 100% 闪避
         if (!tfOf(A, "bizhong") && Math.random() * 100 < DATA.dodgeChance(A.hit, D.dodge, k, A === st ? myL : mL, A === st ? mL : myL)) { act.f = 1; return 0; } // 闪避看命中与闪避之比 + 境界命中；法术（含主动神通，人物怪物都是，2026-12-02 用户定，原固定 99%）+SPELL_HIT_ADD，法宝（含本命法宝）+FABAO_HIT_ADD
         let c = rnd();
         if (critQ[rSide] > 0) { critQ[rSide]--; c *= A.critMul ? A.critMul / 100 : BT.CRIT_MULT; act.f = 2; act.cq = 1; }   // 命中累计攒下的必定暴击（2026-12-02 用户定）：命中了才用掉，无视幸运
@@ -1436,7 +1437,7 @@ G.module({
       };
       // 本场人物速度 × 随机 SPEED_RAND%（config/battle.js，怪物不随机），谁快谁先出手
       const SR = BT.SPEED_RAND || [100, 100], spMe = (SR[0] + Math.random() * (SR[1] - SR[0])) / 100, spMob = 1;
-      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0], hitAcc = [0, 0], ddAcc = [0, 0], critQ = [0, 0], stunR = [-1, -1]; let rSide = 0;   // 命中 / 闪避累计、存着的必定暴击次数（0 你 / 1 怪物），rSide = 当前出手方   // 速度额外出手的累计值（0 你 / 1 怪物）
+      const hp0 = s.hp, mana0 = s.mana; let meFirst = st.speed * spMe >= m.speed * spMob; const spAcc = [0, 0], hitAcc = [0, 0], ddAcc = [0, 0], critQ = [0, 0], dodgeQ = [0, 0], stunR = [-1, -1]; let rSide = 0;   // 命中 / 闪避累计、存着的必定暴击次数（0 你 / 1 怪物），rSide = 当前出手方   // 速度额外出手的累计值（0 你 / 1 怪物）
       // 怪物法术 / 法宝出手（mCast）：伤害按 防御×RES_RATE + 该系抗性×RES_EL_RATE 减免；选哪种出手见下面 mobHit
       let mSp = 0, mFb = 0;
       const mUpK = (el, up = 1) => Math.max(0, up + (tf("lingxing") ? (TL.LINGXING || 0) / 100 : 0) + (tf(el + "ling") ? (TL.EL_LING ?? 18) / 100 : 0) + jmDn(el) - 1);   // 灵性、X灵、经脉腿部减伤 % 相加（用户定）
@@ -1653,6 +1654,7 @@ G.module({
           if (BT.HIT_EXTRA !== 0) { const w = hM >= hO ? 0 : 1, n = w ? acc(hitAcc, hO, hM, 1) : acc(hitAcc, hM, hO, 0);
             critQ[w] += n; }   // 后台计算，不写战斗记录（用户定）
           if (BT.DODGE_EXTRA !== 0) { const w = dM >= dO ? 0 : 1, n = w ? acc(ddAcc, dO, dM, 1) : acc(ddAcc, dM, dO, 0), P = (BT.DODGE_HEAL ?? 2) / 100, Q = (BT.DODGE_MANA ?? 2) / 100;   // 人物、怪物相同：每扣一次回生命上限 P、法力上限 Q（2026-12-07 用户定）
+            if (n > 0) dodgeQ[w] += n;   // 每扣一次存一次必定闪避
             if (n > 0) { let v, u; if (w) { const mx = m.maxMana || mMana0; v = Math.max(0, Math.min(m.hp - mhp, m.hp * P * n)); mhp += v; u = Math.max(0, Math.min(mx - (m.mana || 0), mx * Q * n)); m.mana = (m.mana || 0) + u; }
               else { v = Math.max(0, Math.min(st.hp - php, st.hp * P * n)); php += v; u = Math.max(0, Math.min(st.mana - s.mana, st.mana * Q * n)); s.mana += u; }
               if (v >= 1 || u >= 1) { act = { k: 7, sp: 1, f: 0 }; rec(w, v); } } }   // 同一回合多次回复合成一条记录（满血满法不记）
