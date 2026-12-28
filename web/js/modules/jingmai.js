@@ -56,10 +56,10 @@ G.module({
       return Math.round(u < f ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m))); },
     jmFull() { const X = this.s.jmx || {}, r = { cult: 0, body: 0 }; for (const k in X) { const v = X[k] || []; r.cult += +v[0] || 0; r.body += +v[1] || 0; } return r; },
     // 冲穴消耗按阶段（2026-12-29 用户定）：总层数分 STAGES 段，jmStage(n) = 0 起的阶段序号
-    jmStage(n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 36), N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n;
-      return Math.min(S - 1, Math.floor(n / Math.max(1, Math.ceil(N / S)))); },
-    jmGeo(a, z, n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 36), k = this.jmStage(n); a = +a || 0; z = +z || 0; if (S <= 1 || a <= 0 || z <= 0) return Math.round(a); return Math.round(a * Math.pow(z / a, k / (S - 1))); },
-    jmDan(n) { const C = CFG.jingmai || {}, a = +C.DAN_MIN || 1, z = +C.DAN_MAX || a, S = Math.max(1, +C.STAGES || 36); return Math.round(a + (z - a) * (S <= 1 ? 0 : this.jmStage(n) / (S - 1))); },
+    jmStage(n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 108), N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n;
+      return Math.max(0, Math.min(S - 1, Math.floor(n * S / Math.max(1, N)))); },   // 平均分段，最后一层一定是最后阶段
+    jmGeo(a, z, n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 108), k = this.jmStage(n); a = +a || 0; z = +z || 0; if (S <= 1 || a <= 0 || z <= 0) return Math.round(a); return Math.round(a * Math.pow(z / a, k / (S - 1))); },
+    jmDan(n) { const C = CFG.jingmai || {}, a = +C.DAN_MIN || 1, z = +C.DAN_MAX || a, S = Math.max(1, +C.STAGES || 108); return Math.round(a + (z - a) * (S <= 1 ? 0 : this.jmStage(n) / (S - 1))); },
     jmLyNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.LY_FIRST, C.LY_LAST, n); },
     jmQxNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.QX_FIRST, C.QX_LAST, n); },   // 气血
     // 冲穴：光点 node 的第 x 个穴位冲一层（只能冲当前那个）
@@ -194,7 +194,7 @@ G.jmMini = function () {
 
 G.jmCostBar = function () {
   const dan = this.jmDan(), lq = this.jmLyNeed(), qx = this.jmQxNeed(), hd = this.smCount("cmd"), hl = this.smCount("lingye"), hq = +this.s.bodyExp || 0;
-  return `<div class="jm-cost"><span>第 ${this.jmStage() + 1} / ${+(CFG.jingmai || {}).STAGES || 36} 阶段</span><span><img src="${DATA.smIcon("cmd")}" alt="">${DATA.smName("cmd")} <b class="${hd >= dan ? "" : "q5"}">${U.fmt(hd)}/${dan}</b></span><span><img src="${DATA.smIcon("lingye")}" alt="">灵液 <b class="${hl >= lq ? "" : "q5"}">${U.fmt(hl)}/${U.fmt(lq)}</b></span><span>气血 <b class="${hq >= qx ? "" : "q5"}">${U.fmt(hq)}/${U.fmt(qx)}</b></span></div>`;
+  return `<div class="jm-cost"><span><img src="${DATA.smIcon("cmd")}" alt="">${DATA.smName("cmd")} <b class="${hd >= dan ? "" : "q5"}">${U.fmt(hd)}/${dan}</b></span><span><img src="${DATA.smIcon("lingye")}" alt="">灵液 <b class="${hl >= lq ? "" : "q5"}">${U.fmt(hl)}/${U.fmt(lq)}</b></span><span>气血 <b class="${hq >= qx ? "" : "q5"}">${U.fmt(hq)}/${U.fmt(qx)}</b></span></div>`;
 };
 
 G.jmSumTxt = function () {
