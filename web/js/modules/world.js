@@ -50,7 +50,7 @@ G.module({
       if (this.lkMap(sel)) {   // 凡界（用户定）：每张图一整幅地图 img/map/fm_<图>.webp（风格随图名），东西南北四域 + 正中灵矿各自是独立按钮；点域进去还是各自的格子图
         const Q = ["dong", "xi", "nan", "bei"], lv = this.lkLv(sel), fi = ((DATA.worldMapIdx || {}).fan || []).indexOf(sel);
         const rows = DATA.regionDirs.map((d, r) => this.rgTile(sel, r, "q-" + (Q[r] || "dong"), true)).join("");
-        const lk = `<button class="rglk" onclick="G.openLk(${sel})"><img src="${DATA.iconImg("stone")}" alt=""><b>灵矿</b><small>${!this.lkEnter(sel) ? "未开启" : !this.lkOwned(sel) ? "有守卫" : lv + " 级"}</small></button>`;
+        const lk = `<button class="rglk" onclick="G.openLk(${sel},'')"><img src="${DATA.iconImg("stone")}" alt=""><b>灵矿</b><small>${!this.lkEnter(sel) ? "未开启" : !this.lkOwned(sel) ? "有守卫" : lv + " 级"}</small></button>`;
         return `<div class="card rgcard rgmapc">${noTitle ? "" : `<h3>${DATA.maps[sel].name}</h3>`}<div class="rgmap" style="background-image:url(img/map/fm_${fi < 0 ? 0 : fi}.webp)">${rows}${lk}</div></div>`;
       }
       const rows = DATA.regionDirs.map((d, r) => this.rgTile(sel, r)).join("");   // 四界：四域图片格子
@@ -423,8 +423,8 @@ G.module({
         ${n >= N ? `<p>这座灵矿已满 ${N} 个道童，先撤回一个再派。</p>` : cand.length ? cand.map(([d, i]) => `<div class="line"><div class="sv-li">${this.svAv(d, i, "lkp:" + a + ":" + bk)}${this.svName(d)} · ${C.EL[d.el]} · ${d.lv}级<small>产量 +${U.num(DATA.lkSvPct(d.lv))}%</small>${d.job ? `<small>${C.JOB[d.job] ? C.JOB[d.job].name : ""}${d.job === "lk" && DATA.maps[d.lkA] ? "·" + DATA.maps[d.lkA].name : ""}中</small>` : ""}</div><button class="sm primary" onclick="G.lkSetSv(${a},${i},'${bk}')">派遣</button></div>`).join("") : `<p>${all ? "没有可派遣的道童（洞府 · 道童居选拔）。" : "没有空闲道童，可点「列出所有」。"}</p>`}
         <div class="btns"><button onclick="${bk ? "G.openSvJob('lk')" : `G.openLk(${a})`}">返回</button><button onclick="G.closeModal()">关闭</button></div>`);
     },
-    openLk(a) {
-      a = Number(a); if (!this.lkMap(a)) return; this._svAll = 0;
+    openLk(a, back) {   // back：'lk' = 从道童居「驻守灵矿」打开，关闭回到那里；'' = 从世界地图打开；不传 = 保持上次（灵矿内部重开）
+      a = Number(a); if (!this.lkMap(a)) return; this._svAll = 0; if (back !== undefined) this._lkBk = back === "lk" ? 1 : 0;
       if (!this.lkEnter(a)) return this.modal(`<img class="item-img" src="${DATA.iconImg("stone")}" alt=""><h2>${DATA.maps[a].name} · 灵矿</h2><p class="desc">需先通过东西南北四域历练。</p><div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
       if (!this.lkOwned(a)) { const m = this.lkBoss(a);   // 没占领：显示守卫和挑战
         return this.modal(`<img class="item-img" src="${DATA.iconImg("stone")}" alt=""><h2>${DATA.maps[a].name} · 灵矿</h2><p class="desc">灵矿有守卫把守，打败它才能占领灵矿（升级、派道童、产出灵石）。</p>
@@ -437,7 +437,7 @@ G.module({
         <h3 style="margin-top:8px">管理道童 ${n} / ${N}</h3>${this.lkSlotsHtml(a, "")}
         <p class="desc">至少派 1 个道童才产出。</p>
         ${cost}
-        <div class="btns">${full ? "" : `<button class="primary" onclick="G.lkUp(${a});G.openLk(${a})" ${ok && open ? "" : "disabled"}>升级</button>`}<button onclick="G.closeModal()">关闭</button></div>`);
+        <div class="btns">${full ? "" : `<button class="primary" onclick="G.lkUp(${a});G.openLk(${a})" ${ok && open ? "" : "disabled"}>升级</button>`}<button onclick="${this._lkBk ? "G.openSvJob('lk')" : "G.closeModal()"}">关闭</button></div>`);
     },
 
     /* ---------- 隐世宗门（config/yinshi.js）：s.ysPos = { 宗门id: { r 域, i 格子 } }，第一次游历时随机定下，以后不变 ---------- */

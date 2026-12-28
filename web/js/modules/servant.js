@@ -316,7 +316,7 @@ G.module({
       if (job === "lk") {   // 灵矿管理：凡界每座灵矿一个位置，五行不限（选人走 world.js openLkSv）
         const N = DATA.lkSvN(), rows = ((DATA.worldMapIdx || {}).fan || []).map(a => { const n = this.lkSvIdxs(a).length;
           if (!this.lkOwned(a)) return `<div class="line"><div>${DATA.maps[a].name}灵矿：未占领</div></div>`;
-          return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #2f2721"><div style="flex:1"><b>${DATA.maps[a].name}灵矿 ${this.lkLv(a)} 级</b><br><small>${n ? `每日产出 ${U.fmt(Math.round(this.lkOutA(a)))} 灵石` : "不产出"}</small></div><button onclick="G.openLk(${a})">管理</button></div>`; }).join("");   // 2026-12-28 用户定：不列道童，点管理直接打开灵矿
+          return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #2f2721"><div style="flex:1"><b>${DATA.maps[a].name}灵矿 ${this.lkLv(a)} 级</b><br><small>${n ? `每日产出 ${U.fmt(Math.round(this.lkOutA(a)))} 灵石` : "不产出"}</small></div><button onclick="G.openLk(${a},'lk')">管理</button></div>`; }).join("");   // 2026-12-28 用户定：不列道童，点管理直接打开灵矿
         return this.modal(`<h2>${J.name}</h2>${rows}
           <div class="btns"><button onclick="G.closeModal()">关闭</button></div>`);
       }
