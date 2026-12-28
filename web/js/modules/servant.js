@@ -204,7 +204,7 @@ G.module({
           okA = hs && hy && hj && ha, okB = hs && hy && hj && hb;   // 消耗用带图格子，不够标红（用户定 2026-12-28）
         const C = (src, h, q, n) => this.svCell(src, h, q, n);
         return `<div class="line"><div>${nm} ${v} / ${T.MAX}<small> ${tip[k](v)}</small></div>
-          <div class="btns" style="margin-top:0"><button class="sm primary" onclick="G.svStUp(${i},${k},0)" ${okA ? "" : "disabled"}>升级</button><button class="sm" onclick="G.svStUp(${i},${k},1)" ${okB ? "" : "disabled"}>用雷灵元</button></div></div>
+          <div class="btns" style="margin-top:0;flex-wrap:nowrap;gap:6px"><button class="sm primary" style="flex:0 0 auto" onclick="G.svStUp(${i},${k},0)" ${okA ? "" : "disabled"}>升级</button><button class="sm" style="flex:0 0 auto" onclick="G.svStUp(${i},${k},1)" ${okB ? "" : "disabled"}>用雷灵元</button></div></div>
           <div class="cpk-mats zf-cost">${C(DATA.iconImg("stone"), s.stone, a.stone, "灵石")}${a.lingye ? C(DATA.smIcon("lingye"), this.smCount("lingye"), a.lingye, DATA.smName("lingye")) : ""}${C(DATA.smIcon("lj", a.ljFt), this.smCount("lj", a.ljFt), a.lj, DATA.smName("lj", a.ljFt))}${C(DATA.smIcon("ly", a.lyFt), this.smCount("ly", a.lyFt), a.ly, DATA.smName("ly", a.lyFt))}${C(DATA.smIcon("ly", 5), this.smCount("ly", 5), b.ly, "或" + DATA.smName("ly", 5))}</div>`; }).join("");
       const el = DATA.elIdx(d.el);
       this.modal(`<h2>${this.svName(d)} · 探索属性</h2>${rows}
@@ -302,7 +302,7 @@ G.module({
         <div class="btns g2" style="grid-auto-rows:1fr"><button class="${au ? "on" : ""}" onclick="G.svAutoToggle(${i})">自动发放俸禄：${au ? "开" : "关"}</button><button onclick="G.svPay(${i})" ${owc && this.s.stone >= owc ? "" : "disabled"}>发放俸禄</button>
         <button class="primary" onclick="G.openSvUp(${i})" ${max ? "disabled" : ""}>${max ? "已满级" : "升级"}</button>
         <button onclick="G.openSvSt(${i})">探索属性</button>
-        ${d.fire ? `<button onclick="G.svFireCancel(${i})">撤销遣散</button>` : `<button onclick="G.svFire(${i})">遣散</button>`}${this._svBack ? `<button onclick="G.svBackGo()">返回</button>` : ""}<button onclick="G.closeModal()">关闭</button></div>
+        ${d.fire ? `<button onclick="G.svFireCancel(${i})">撤销遣散</button>` : `<button onclick="G.svFire(${i})">遣散</button>`}${this._svBack ? `<button onclick="G.svBackGo()">返回</button>` : `<button onclick="G.closeModal()">关闭</button>`}</div>
         ${d.fire ? `<p class="desc c-red">准备遣散，${U.dur(Math.max(0, (this.svFireAt(d) - this.now()) / 1000))} 后正式生效。</p>` : ""}
         ${owc ? `<p class="desc">欠发俸禄 ${U.fmt(owc)} 灵石</p>` : ""}`);
     },
