@@ -16,7 +16,7 @@
  * 光点页中间的窍穴（INNER）见下面 INNER 的说明。
  *
  * 每冲一层消耗（按总共已冲的层数 n 算，n = 0 是第一次）：
- *   分 STAGES（108）个阶段：冲脉丹第 k 阶段 k 颗；灵液 LY_FIRST→LY_LAST、气血 QX_FIRST→QX_LAST 每层等差增长，每层多加的一样 =(LAST−FIRST)÷(3600−1)（不按阶段，2026-12-30）
+ *   分 STAGES（108）个阶段：冲脉丹第 k 阶段 k 颗；灵液 LY_FIRST→LY_LAST 每层等差增长，每层多加的一样 =(LAST−FIRST)÷(3600−1)；气血 QX_FIRST→QX_LAST 按平方曲线 FIRST+(LAST−FIRST)×(n÷3599)²（都不按阶段，2026-12-30）
  * 冲脉丹：2 星宗门炼丹房用贡献学丹方（丹方材料、贡献在 config/alchemy.js 的 chongmai），洞府炼丹房炼制。
  * 灵液：经脉页右上「灵液兑换」用药材换，每个药材换 LY_RATE[药材名] 灵液（没写的药材不能换）。
  * 主脉可写 realm / gfCut（按 nodes 顺序，一个光点一个数）：

@@ -61,7 +61,7 @@ G.module({
     jmGeo(a, z, n) { const N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n; a = +a || 0; z = +z || 0; if (N <= 1 || a <= 0 || z <= 0) return Math.round(a); n = Math.max(0, Math.min(N - 1, n)); return Math.round(a + (z - a) * n / (N - 1)); },   // 灵液、气血每层等差增长：每层多 (LAST−FIRST)÷(总层数−1)（2026-12-30 用户定）
     jmDan(n) { const C = CFG.jingmai || {}, a = +C.DAN_MIN || 1, z = +C.DAN_MAX || a, S = Math.max(1, +C.STAGES || 108); return Math.round(a + (z - a) * (S <= 1 ? 0 : this.jmStage(n) / (S - 1))); },
     jmLyNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.LY_FIRST, C.LY_LAST, n); },
-    jmQxNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.QX_FIRST, C.QX_LAST, n); },   // 气血
+    jmQxNeed(n) { const C = CFG.jingmai || {}, N = this.jmNodes().length * this.jmXN() * this.jmLy(), a = +C.QX_FIRST || 0, z = +C.QX_LAST || 0; n = n === undefined ? this.jmDone() : n; if (N <= 1 || a <= 0 || z <= 0) return Math.round(a); n = Math.max(0, Math.min(N - 1, n)); const t = n / (N - 1); return Math.round(a + (z - a) * t * t); },   // 气血：平方曲线 FIRST→LAST（2026-12-30 用户定）
     // 冲穴：光点 node 的第 x 个穴位冲一层（只能冲当前那个）
     jmOpen(node, x) {
       const s = this.s, d = this.jmNodes()[node]; if (!d) return;
