@@ -238,7 +238,7 @@ G.jmNodeView = function (node) {
   for (let x = 0; x < xn; x++) { const [px, py] = pts[x], nm = this.jmXue(node, x)[0], lv = this.jmGet(node, x), on = lv >= ly, nx = x === cur;
     if (x > 0) { const [qx, qy] = pts[x - 1], lit = this.jmGet(node, x - 1) >= ly && lv > 0;
       lines.push(`<line x1="${qx}" y1="${qy}" x2="${px}" y2="${py}" stroke="${lit ? col : "#c8a878"}" stroke-opacity="${lit ? 1 : 0.25}" stroke-width="${lit ? 3 : 1.5}"${lit ? ` filter="url(#jmGlow)"` : ""}/>`); }
-    dots.push(`<g class="jm-pt${nx ? " nx" : ""}${nx && can ? " fl" : ""}" onclick="G.jmXuePop(${node},${x})"><circle cx="${px}" cy="${py}" r="26" fill="transparent"/>
+    dots.push(`<g class="jm-pt${nx ? " nx" : ""}${nx && can ? " fl" : ""}" onclick="G.openJmXue(${node},${x})"><circle cx="${px}" cy="${py}" r="26" fill="transparent"/>
       <circle cx="${px}" cy="${py}" r="${nx ? 13 : 11}" fill="${on || lv ? col : "#3a3028"}" fill-opacity="${on ? 1 : lv ? 0.4 + lv / ly * 0.5 : 1}" stroke="${on || nx ? "#fff" : "#a89070"}" stroke-width="${nx ? 2 : 1.2}"${on || nx || lv ? ` filter="url(#jmGlow)"` : ""}/>
       <text x="${px}" y="${py + 30}" class="jm-xn">${nm}</text><text x="${px}" y="${py + 46}" class="jm-xs">${lv}/${ly}</text></g>`); }
   const inOk = this.jmInOk(node), inn = this.jmInList().map((X, j) => { const px = j ? 288 : 112, py = 200, o = this.jmInGet(node, j), cn = X.cost === "bodyExp" ? "气血" : "修为",
@@ -257,7 +257,7 @@ G.jmNodeView = function (node) {
 };
 
 /* 点外圈穴位：弹窗显示这个穴位已增加的属性、冲满后的额外速度、冲一层的消耗（带图），当前穴位可在弹窗里冲（2026-12-29 用户定） */
-G.jmXuePop = function (node, x) {
+G.openJmXue = function (node, x) {   // 名字以 open 开头：服务器操作返回后 refreshOpenModal 会重画，消耗和剩余实时更新（2026-12-30）
   node = Math.floor(+node); x = Math.floor(+x); const d = this.jmNodes()[node]; if (!d || x < 0 || x >= this.jmXN()) return;
   const ly = this.jmLy(), cur = this.jmCur(node), [nm, k] = this.jmXue(node, x), lv = this.jmGet(node, x), v = this.jmVal(node, x), full = lv >= ly;
   const fx = (this.s.jmx || {})[node * this.jmXN() + x];
@@ -269,7 +269,7 @@ G.jmXuePop = function (node, x) {
   else if (x > cur) body = `<p class="desc">需先冲满「${this.jmXue(node, cur)[0]}」。</p>`;
   else { const dan = this.jmDan(), lq = this.jmLyNeed(), qx = this.jmQxNeed(), hd = this.smCount("cmd"), hl = this.smCount("lingye"), hq = +this.s.bodyExp || 0;
     body = `<p class="zf-cost-t">冲第 ${lv + 1} 层消耗</p><div class="cpk-mats zf-cost">${cell(DATA.smIcon("cmd"), hd, dan, DATA.smName("cmd"))}${cell(DATA.smIcon("lingye"), hl, lq, "灵液")}${cell(DATA.iconImg("nav_body"), hq, qx, "气血")}</div>`;
-    btn = `<button class="primary" onclick="G.jmOpen(${node},${x});G.jmXuePop(${node},${x})" ${hd >= dan && hl >= lq && hq >= qx ? "" : "disabled"}>冲穴</button>`; }
+    btn = `<button class="primary" onclick="G.jmOpen(${node},${x})" ${hd >= dan && hl >= lq && hq >= qx ? "" : "disabled"}>冲穴</button>`; }
   this.modal(`<h2>${nm}<small> ${lv} / ${ly} 层</small></h2>${st}${body}<div class="btns">${btn}<button onclick="G.closeModal()">关闭</button></div>`);
 };
 
