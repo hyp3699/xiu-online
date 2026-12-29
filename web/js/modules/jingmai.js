@@ -58,7 +58,7 @@ G.module({
     // 冲穴消耗按阶段（2026-12-29 用户定）：总层数分 STAGES 段，jmStage(n) = 0 起的阶段序号
     jmStage(n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 108), N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n;
       return Math.max(0, Math.min(S - 1, Math.floor(n * S / Math.max(1, N)))); },   // 平均分段，最后一层一定是最后阶段
-    jmGeo(a, z, n) { const C = CFG.jingmai || {}, S = Math.max(1, +C.STAGES || 108), k = this.jmStage(n); a = +a || 0; z = +z || 0; if (S <= 1 || a <= 0 || z <= 0) return Math.round(a); return Math.round(a * Math.pow(z / a, k / (S - 1))); },
+    jmGeo(a, z, n) { const N = this.jmNodes().length * this.jmXN() * this.jmLy(); n = n === undefined ? this.jmDone() : n; a = +a || 0; z = +z || 0; if (N <= 1 || a <= 0 || z <= 0) return Math.round(a); n = Math.max(0, Math.min(N - 1, n)); return Math.round(a * Math.pow(z / a, n / (N - 1))); },   // 灵液、气血每层稳定增长（2026-12-30 用户定，不按阶段）
     jmDan(n) { const C = CFG.jingmai || {}, a = +C.DAN_MIN || 1, z = +C.DAN_MAX || a, S = Math.max(1, +C.STAGES || 108); return Math.round(a + (z - a) * (S <= 1 ? 0 : this.jmStage(n) / (S - 1))); },
     jmLyNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.LY_FIRST, C.LY_LAST, n); },
     jmQxNeed(n) { const C = CFG.jingmai || {}; return this.jmGeo(C.QX_FIRST, C.QX_LAST, n); },   // 气血
