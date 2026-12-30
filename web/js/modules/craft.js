@@ -288,7 +288,7 @@ G.module({
       if (kind === "zq") return Math.round(DATA.tierMin(CFG.zhenqi, DATA.zqT(g)) * 60000);   // 阵旗：同上
       if (kind === "rf") return Math.ceil(this.forgePer("eq", g) * ((CFG.forge.refine || {}).TIME_PCT ?? 20) / 100);   // 精炼：同星级装备炼制时间 × 20%（吃炼器速度）
       const base = kind === "eq" ? DATA.forgeEqTime(g) : kind === "ss" ? DATA.stoneTime(g) : kind === "ring" ? DATA.ringTime(g) : DATA.furnaceTime(kind, g);
-      return Math.ceil(base / this.spdDiv(this.qiSpd()));   // 炼器速度 = 炉子 + 炼器师 + 器火秘法 + 道童 + 心得（没上限）
+      return this.craftFloor(Math.ceil(base / this.spdDiv(this.qiSpd())), "qi");   // 炼器速度 = 炉子 + 炼器师 + 器火秘法 + 道童 + 心得（没上限）
     },
     // 秘境专用材料：空间石要空间晶核；装备 / 戒指 / 法宝要耀石（config/forge.js 的 YAOSHI）→ [{ k, ft, n }]
     //   法宝用同属性耀石（q.el），装备、戒指任意一种（ft = -1）
@@ -896,7 +896,9 @@ G.module({
     },
 
     /* ---------- 炼丹 ---------- */
-    danPer(type, g) { if (DATA.isTest()) return 1000; return Math.ceil(DATA.danTime(type, g) / this.spdDiv(this.danSpd(this.danFurn(DATA.danFu(type))))); },   // 炼丹速度 = 炉子 + 炼丹师 + 丹火秘法 + 道童 + 心得（没上限）
+    danPer(type, g) { if (DATA.isTest()) return 1000; return this.craftFloor(Math.ceil(DATA.danTime(type, g) / this.spdDiv(this.danSpd(this.danFurn(DATA.danFu(type))))), "dan"); },
+    // 百分比算完后再减道童固定秒数，最少 MIN_SEC 秒（原本就比 MIN_SEC 短的不加长）（2026-12-30 用户定）
+    craftFloor(ms, job) { const mn = (+(job === "dan" ? CFG.alchemy : CFG.forge).MIN_SEC || 0) * 1000, f = (this.svFlatSec ? this.svFlatSec(job) : 0) * 1000; return Math.max(Math.min(ms, mn), ms - f); },   // 炼丹速度 = 炉子 + 炼丹师 + 丹火秘法 + 道童 + 心得（没上限）
     // 炼丹：丹炉空闲就开炉，否则加入队列（都会先扣药材）
     startAlch(type, g, n) {
       const s = this.s, rec = DATA.danRecipe(type, g);
