@@ -470,6 +470,7 @@ export class GameEngine {
       let tot = 0;
       for (const x of this.G.bmStones()) { tot += this.G.herbCount(x.name) || 0; if (tot > 1000) throw new Error("熔炼石太多，一次最多熔炼 1000 颗，请分批熔炼"); }
     }
+    const vs = typeof this.G.vitSnap === "function" ? this.G.vitSnap() : null;
     let result;
     try { result = method.apply(this.G, args); }
     catch (err) {
@@ -477,7 +478,7 @@ export class GameEngine {
       if (err && ["TypeError", "RangeError", "ReferenceError"].includes(err.name)) { const e2 = new Error("操作参数无效"); e2.cause = err; throw e2; }
       throw err;
     }
-    if (typeof this.G.vitClamp === "function") this.G.vitClamp();   // 上限变低时生命、法力立即跟着压
+    if (vs) this.G.vitShift(vs);   // 上限变了多少，当前生命、法力跟着变多少
     if (!preBad) { const bad = this.insane(this.G.s); if (bad) { const err = new Error("操作数据异常，已取消"); err.detail = bad; throw err; } }
     if (result && typeof result.then === "function") throw new Error("异步 UI 方法不能作为游戏操作调用");
     // 只有 advance 没被截断时才能把 s.last 对齐到现在，否则会丢掉还没算的离线时间（见 advance）。
