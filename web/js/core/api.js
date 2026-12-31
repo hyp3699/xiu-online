@@ -630,7 +630,7 @@ const API = {
       // 服务器结果到了只对这些键按服务器值恢复，其余补丁和空闲心跳不会冲掉本地先改
       optKeys = this._optimisticKeys(name, args);
       const before = new Map(optKeys.map(k => [k, structuredClone(G.s[k])]));
-      try { this._originalActions.get(name).apply(G, args); G.dirty(); G.render(); G.bars(); this.refreshOpenModal(); } catch {}
+      try { this._originalActions.get(name).apply(G, args); G.dirty(); if (G.vitClamp) G.vitClamp(); G.render(); G.bars(); this.refreshOpenModal(); } catch {}
       for (const k of optKeys) this._recordLocalEdit(k, before.get(k), G.s[k], id);
     }
     return new Promise((resolve, reject) => {

@@ -165,6 +165,8 @@ G.module({
       s.brRandOk = 1; s.brRandV = 2;
     },
     brRand(kind, a) { const r = this.s.brRand; return (r && r[kind] && r[kind][a]) || 0; },
+    // 操作后上限变低（换装备、功法等）：当前生命、法力立即压到新上限（2026-12-31 用户定）
+    vitClamp() { const s = this.s; if (!s) return; this.dirty(); const st = this.stats(); if (s.hp > st.hp) s.hp = st.hp; if (s.mana > st.mana) s.mana = st.mana; },
     computeStats() {
       const L = this.s.mortal ? -1 : this.s.L, F = DATA.playerFixed, R = k => DATA.plRealmStat(L, k) + (L < 0 ? 0 : this.brRand("xw", k));   // 修为突破属性（config/realm.js 的 GAIN）+ 突破随机加减（brRoll）
       const eq = this.equipTotal(), gf = this.gongfaBonus(), dn0 = this.danBonus();
