@@ -31,6 +31,7 @@ G.module({
     const st = this.stats(), s = this.s;
     if (!s.born) s.born = this.now();   // 修炼年数起点（老存档从这次开始算，用户定）
     const R = this.regen(false);   // 平时恢复：每 10 秒 % 上限
+    if (s.hp > st.hp) s.hp = st.hp; if (s.mana > st.mana) s.mana = st.mana;   // 上限变低（换装备、功法等）时把当前值压回上限（2026-12-31）
     if (s.hp < st.hp) s.hp = Math.min(st.hp, s.hp + st.hp * R.hp / 100);
     if (s.mana < st.mana) s.mana = Math.min(st.mana, s.mana + st.mana * R.mana / 100);
     if (Array.isArray(s.mailbox) && s.mailbox.length && this.mailboxPrune) this.mailboxPrune();   // 传音清理（MAILBOX_DAYS 0 = 无期限，只按件数上限）
